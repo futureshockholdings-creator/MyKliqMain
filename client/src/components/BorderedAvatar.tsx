@@ -2,6 +2,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
 import { resolveAssetUrl } from "@/lib/apiConfig";
 import { uiText, useUiLanguage } from "@/i18n/interfaceText";
+import { Puzzle, Ribbon } from "lucide-react";
 
 interface BorderedAvatarProps {
   src: string | undefined;
@@ -29,7 +30,13 @@ const iconSizeClasses = {
   xl: "text-lg",
 };
 
-const streakBorderIcons: Record<string, { emoji: string; bg: string }> = {
+const streakBorderIcons: Record<string, {
+  emoji: string;
+  bg: string;
+  icon?: typeof Puzzle;
+  iconColor?: string;
+  iconFill?: string;
+}> = {
   "Bronze Medal": {
     emoji: "🥉",
     bg: "bg-gradient-to-br from-amber-400 to-amber-600"
@@ -143,19 +150,26 @@ const streakBorderIcons: Record<string, { emoji: string; bg: string }> = {
     bg: "bg-white"
   },
   "Autism Awareness": {
-    emoji: "🧩",
+    emoji: "",
+    icon: Puzzle,
+    iconColor: "#1d4ed8",
+    iconFill: "#3b82f6",
     bg: "bg-white"
   },
   "Hispanic Heritage": {
-    emoji: "❤️",
+    emoji: "🇲🇽",
     bg: "bg-white"
   },
   "Breast Cancer Awareness": {
-    emoji: "💗",
+    emoji: "",
+    icon: Ribbon,
+    iconColor: "#ec4899",
     bg: "bg-white"
   },
   "Alzheimers Awareness": {
-    emoji: "💜",
+    emoji: "",
+    icon: Ribbon,
+    iconColor: "#9333ea",
     bg: "bg-white"
   },
   "Interaction": {
@@ -796,13 +810,24 @@ export function BorderedAvatar({
   // Render streak icon badge if applicable
   const renderStreakBadge = () => {
     if (!streakIcon) return null;
-    const { emoji, bg } = streakIcon;
+    const { emoji, bg, icon: Icon, iconColor, iconFill } = streakIcon;
     return (
       <div className={cn(
         "absolute -top-1 -left-1 rounded-full p-1 shadow-lg z-10 flex items-center justify-center",
         bg
       )}>
-        <span className={cn(iconSize, "leading-none")}>{emoji}</span>
+        <span className={cn(iconSize, "leading-none inline-flex items-center justify-center")}>
+          {Icon ? (
+            <Icon
+              className="h-[1em] w-[1em]"
+              color={iconColor}
+              fill={iconFill ?? "none"}
+              strokeWidth={iconFill ? 1.5 : 3}
+              role="img"
+              aria-label={borderName ?? undefined}
+            />
+          ) : emoji}
+        </span>
       </div>
     );
   };
