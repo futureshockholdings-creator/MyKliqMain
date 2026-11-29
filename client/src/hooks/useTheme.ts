@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import type { UserTheme } from "@shared/schema";
 import { getAccessibleForeground } from "@/lib/colorUtils";
 import { resolveAssetUrl } from "@/lib/apiConfig";
+import { getGlitterBackground } from "@/lib/glitterBackground";
 import { useAuth } from "./useAuth";
 
 // localStorage key for theme persistence (survives hard refresh)
@@ -228,12 +229,32 @@ const applyTheme = (theme: Partial<UserTheme>) => {
   }
 
   // Apply background customization
+  // Clear only properties owned by Glitter when leaving it. Do not change the
+  // viewport, safe-area styling, navigation, or existing background modes.
+  if (theme.backgroundType !== "glitter" && root.dataset.glitterBackground === "true") {
+    delete root.dataset.glitterBackground;
+    for (const property of ["background-color", "background-image", "background-size", "background-repeat", "background-position"]) {
+      root.style.removeProperty(property);
+    }
+  }
   if (theme.backgroundType && theme.backgroundType === 'solid' && theme.backgroundColor) {
     const bgHsl = safeHexToHsl(theme.backgroundColor, 'backgroundColor');
     if (bgHsl) {
       root.style.setProperty('--background', `hsl(${bgHsl})`);
     }
     root.style.removeProperty('background-image');
+  } else if (theme.backgroundType === "glitter") {
+    const glitter = getGlitterBackground(theme.backgroundColor);
+    // The body and app shells use bg-background. Let them reveal the root's
+    // texture rather than covering it with an opaque solid color.
+    root.style.setProperty("--background", "transparent");
+    root.dataset.glitterBackground = "true";
+    root.style.setProperty("background-color", glitter.backgroundColor);
+    root.style.setProperty("background-image", glitter.backgroundImage);
+    root.style.setProperty("background-size", glitter.backgroundSize);
+    root.style.setProperty("background-repeat", glitter.backgroundRepeat);
+    root.style.setProperty("background-position", glitter.backgroundPosition);
+    root.style.removeProperty("background-attachment");
   } else if (theme.backgroundType === 'gradient' && theme.backgroundGradientStart && theme.backgroundGradientEnd) {
     const startHsl = safeHexToHsl(theme.backgroundGradientStart, 'backgroundGradientStart');
     const endHsl = safeHexToHsl(theme.backgroundGradientEnd, 'backgroundGradientEnd');

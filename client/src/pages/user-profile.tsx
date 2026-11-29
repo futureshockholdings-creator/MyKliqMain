@@ -15,6 +15,7 @@ import { useVideoCall } from "@/contexts/VideoCallContext";
 import { useAuth } from "@/hooks/useAuth";
 import { apiRequest } from "@/lib/queryClient";
 import { resolveAssetUrl } from "@/lib/apiConfig";
+import { getGlitterBackground } from "@/lib/glitterBackground";
 import { ImageGallery } from "@/components/ImageGallery";
 import { uiText, useUiLanguage } from "@/i18n/interfaceText";
 import { formatNativeDate, formatRelativeDate } from "@/i18n/formatting";
@@ -176,6 +177,8 @@ export default function UserProfile() {
     }
     
     switch (theme.backgroundType) {
+      case 'glitter':
+        return getGlitterBackground(theme.backgroundColor);
       case 'gradient':
         return { 
           background: `linear-gradient(135deg, ${theme.backgroundGradientStart || primaryColor}, ${theme.backgroundGradientEnd || secondaryColor})` 

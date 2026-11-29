@@ -26,3 +26,4 @@
 - [Social link embeds](social-link-embeds.md) — Facebook pasted-link embeds are not account imports; show Facebook/TikTok logos above content and preserve private-message behavior.
 - [Short signup experience](signup-experience.md) — two signup pages; policy acceptance on security page, interests added later through Profile Settings.
 - [Border ownership](border-ownership.md) — paid borders can be deleted without refund; monthly free borders expire and must be claimed again each year.
+- [Glitter background](glitter-background.md) — static reflective texture preserves mobile responsiveness without continuous particles or flashing.

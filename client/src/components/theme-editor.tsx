@@ -10,6 +10,7 @@ import { ObjectUploader } from "@/components/ObjectUploader";
 import { resolveAssetUrl } from "@/lib/apiConfig";
 import { apiRequest } from "@/lib/queryClient";
 import { uiText, useUiLanguage } from "@/i18n/interfaceText";
+import { getGlitterBackground } from "@/lib/glitterBackground";
 
 interface ThemeEditorProps {
   theme?: UserTheme | null;
@@ -146,6 +147,7 @@ export function ThemeEditor({ theme, onSave, onReset, onSurpriseMe, isSaving = f
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="solid">{uiText("Solid Color")}</SelectItem>
+                <SelectItem value="glitter">{uiText("Glitter")}</SelectItem>
                 <SelectItem value="gradient">{uiText("Gradient")}</SelectItem>
                 <SelectItem value="pattern">{uiText("Pattern")}</SelectItem>
                 <SelectItem value="image">{uiText("Image")}</SelectItem>
@@ -153,7 +155,7 @@ export function ThemeEditor({ theme, onSave, onReset, onSurpriseMe, isSaving = f
             </Select>
           </div>
 
-          {currentTheme.backgroundType === 'solid' && (
+          {(currentTheme.backgroundType === 'solid' || currentTheme.backgroundType === 'glitter') && (
             <div>
               <Label className="text-gray-400">{uiText("Background Color")}</Label>
               <div className="flex gap-2 mt-1">
@@ -169,6 +171,15 @@ export function ThemeEditor({ theme, onSave, onReset, onSurpriseMe, isSaving = f
                   className="flex-1 bg-gray-700 border-gray-600 text-white"
                 />
               </div>
+              {currentTheme.backgroundType === "glitter" && (
+                <div
+                  role="img"
+                  aria-label={uiText("Background preview")}
+                  className="mt-3 h-36 rounded-xl border border-white/20 shadow-inner"
+                  style={getGlitterBackground(currentTheme.backgroundColor)}
+                  data-testid="glitter-background-preview"
+                />
+              )}
             </div>
           )}
 
@@ -415,7 +426,9 @@ export function ThemeEditor({ theme, onSave, onReset, onSurpriseMe, isSaving = f
           <div 
             className="rounded-lg p-4 shadow-lg"
             style={{
-              background: `linear-gradient(45deg, ${currentTheme.primaryColor || "#FF1493"}, ${currentTheme.secondaryColor || "#00BFFF"})`,
+              ...(currentTheme.backgroundType === "glitter"
+                ? getGlitterBackground(currentTheme.backgroundColor)
+                : { background: `linear-gradient(45deg, ${currentTheme.primaryColor || "#FF1493"}, ${currentTheme.secondaryColor || "#00BFFF"})` }),
               color: currentTheme.fontColor || "#FFFFFF",
               fontFamily: (currentTheme.fontFamily || "comic") === "comic" ? "Comic Sans MS, cursive" :
                           currentTheme.fontFamily === "helvetica" ? "Helvetica, sans-serif" :
