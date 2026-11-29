@@ -24,3 +24,4 @@
 - [Support administration](admin-moderation.md) — the owner retired standalone Rules Reports in favor of the working Support Admin interface.
 - [TikTok playback boundaries](tiktok-playback.md) — owner accepted automatic nearby official players with autoplay off; private conversations remain manual.
 - [Social link embeds](social-link-embeds.md) — Facebook pasted-link embeds are not account imports; show Facebook/TikTok logos above content and preserve private-message behavior.
+- [Short signup experience](signup-experience.md) — two signup pages; policy acceptance on security page, interests added later through Profile Settings.

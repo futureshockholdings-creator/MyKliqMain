@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 
-type SignupStep = 1 | 2 | 3;
+type SignupStep = 1 | 2;
 
 /**
  * Keep browser/PWA Back on the previous signup step without unmounting the form.
@@ -18,7 +18,7 @@ export function useSignupSteps() {
 
     const handlePopState = (event: PopStateEvent) => {
       const entry = event.state?.mykliqSignupStep;
-      if (entry?.flowId === flowId && [1, 2, 3].includes(entry.step)) {
+      if (entry?.flowId === flowId && [1, 2].includes(entry.step)) {
         setCurrentStep(entry.step);
       }
     };

@@ -3,92 +3,15 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { Link } from "wouter";
 import { useSignupSteps } from "@/hooks/useSignupSteps";
 import { useInstallBannerInset } from "@/hooks/useInstallBannerInset";
-import { ArrowLeft, User, Heart, MapPin, Utensils, Music, Users, BookOpen, Film, Gamepad2, X, Plus, Calendar, Phone, Mail } from "lucide-react";
+import { ArrowLeft, User, Calendar, Phone, Mail } from "lucide-react";
 import { uiText, useUiLanguage } from "@/i18n/interfaceText";
-
-const TagInput = ({ 
-  label, 
-  items, 
-  setItems, 
-  newItem, 
-  setNewItem, 
-  placeholder,
-  icon: Icon,
-  addItem,
-  removeItem
-}: {
-  label: string;
-  items: string[];
-  setItems: (items: string[]) => void;
-  newItem: string;
-  setNewItem: (item: string) => void;
-  placeholder: string;
-  icon: any;
-  addItem: (items: string[], setItems: (items: string[]) => void, newItem: string, setNewItem: (item: string) => void) => void;
-  removeItem: (items: string[], setItems: (items: string[]) => void, itemToRemove: string) => void;
-}) => {
-  useUiLanguage();
-  return (
-  <div className="space-y-2">
-    <Label className="text-foreground flex items-center gap-2">
-      <Icon className="w-4 h-4" />
-      {uiText(label)}
-    </Label>
-    <div className="flex gap-2">
-      <Input
-        value={newItem}
-        onChange={(e) => setNewItem(e.target.value)}
-        placeholder={uiText(placeholder)}
-        className="bg-white text-gray-900 border-gray-300 placeholder:text-gray-500 flex-1"
-        onKeyDown={(e) => {
-          if (e.key === "Enter") {
-            e.preventDefault();
-            addItem(items, setItems, newItem, setNewItem);
-          }
-        }}
-      />
-      <Button
-        type="button"
-        variant="outline"
-        size="sm"
-        onClick={() => addItem(items, setItems, newItem, setNewItem)}
-        className="border-primary text-primary hover:bg-primary/20"
-      >
-        <Plus className="w-4 h-4" />
-      </Button>
-    </div>
-    <div className="flex flex-wrap gap-2">
-      {items.map((item, index) => (
-        <Badge
-          key={index}
-          variant="secondary"
-          className="bg-secondary text-secondary-foreground hover:bg-secondary/80"
-        >
-          {item}
-          <Button
-            variant="ghost"
-            size="sm"
-            className="ml-2 h-auto p-0 text-muted-foreground hover:text-foreground"
-            onClick={() => removeItem(items, setItems, item)}
-          >
-            <X className="w-3 h-3" />
-          </Button>
-        </Badge>
-      ))}
-    </div>
-  </div>
-  );
-};
 
 export default function Signup() {
   useUiLanguage();
@@ -124,40 +47,8 @@ export default function Signup() {
   const [securityAnswer3, setSecurityAnswer3] = useState("");
   const [securityPin, setSecurityPin] = useState("");
 
-  // Extended profile details - optional
-  const [interests, setInterests] = useState<string[]>([]);
-  const [favoriteLocations, setFavoriteLocations] = useState<string[]>([]);
-  const [favoriteFoods, setFavoriteFoods] = useState<string[]>([]);
-  const [musicGenres, setMusicGenres] = useState<string[]>([]);
-  const [hobbies, setHobbies] = useState<string[]>([]);
-  const [favoriteMovies, setFavoriteMovies] = useState<string[]>([]);
-  const [favoriteBooks, setFavoriteBooks] = useState<string[]>([]);
-  const [relationshipStatus, setRelationshipStatus] = useState("");
-  const [petPreferences, setPetPreferences] = useState("");
-  const [lifestyle, setLifestyle] = useState("");
-
-  // Input states for adding new items
-  const [newInterest, setNewInterest] = useState("");
-  const [newLocation, setNewLocation] = useState("");
-  const [newFood, setNewFood] = useState("");
-  const [newGenre, setNewGenre] = useState("");
-  const [newHobby, setNewHobby] = useState("");
-  const [newMovie, setNewMovie] = useState("");
-  const [newBook, setNewBook] = useState("");
-  
   // Terms acceptance checkbox
   const [termsAccepted, setTermsAccepted] = useState(false);
-
-  const addItem = (items: string[], setItems: (items: string[]) => void, newItem: string, setNewItem: (item: string) => void) => {
-    if (newItem.trim() && !items.includes(newItem.trim())) {
-      setItems([...items, newItem.trim()]);
-      setNewItem("");
-    }
-  };
-
-  const removeItem = (items: string[], setItems: (items: string[]) => void, itemToRemove: string) => {
-    setItems(items.filter(item => item !== itemToRemove));
-  };
 
   const handleNextStep = () => {
     if (currentStep === 1) {
@@ -171,48 +62,6 @@ export default function Signup() {
         return;
       }
       goToStep(2);
-    } else if (currentStep === 2) {
-      // Validate Security Setup before proceeding
-      if (!password || !confirmPassword || !securityAnswer1 || !securityAnswer2 || !securityAnswer3 || !securityPin) {
-        toast({
-          title: uiText("Missing Security Information"),
-          description: uiText("Please complete all security setup fields"),
-          variant: "destructive"
-        });
-        return;
-      }
-
-      // Validate password match
-      if (password !== confirmPassword) {
-        toast({
-          title: uiText("Password Mismatch"),
-          description: uiText("Passwords do not match"),
-          variant: "destructive"
-        });
-        return;
-      }
-
-      // Validate password strength
-      if (password.length < 10 || !/[a-zA-Z]/.test(password) || !/[0-9]/.test(password) || !/[^a-zA-Z0-9]/.test(password)) {
-        toast({
-          title: uiText("Weak Password"),
-          description: uiText("Password must be at least 10 characters with letters, numbers, and special characters"),
-          variant: "destructive"
-        });
-        return;
-      }
-
-      // Validate PIN (4 digits)
-      if (!/^\d{4}$/.test(securityPin)) {
-        toast({
-          title: uiText("Invalid PIN"),
-          description: uiText("Security PIN must be exactly 4 digits"),
-          variant: "destructive"
-        });
-        return;
-      }
-
-      goToStep(3);
     }
   };
 
@@ -293,16 +142,6 @@ export default function Signup() {
         securityAnswer2: securityAnswer2.trim(),
         securityAnswer3: securityAnswer3.trim(),
         securityPin: securityPin.trim(),
-        interests,
-        favoriteLocations,
-        favoriteFoods,
-        musicGenres,
-        hobbies,
-        favoriteMovies,
-        favoriteBooks,
-        relationshipStatus: relationshipStatus || null,
-        petPreferences: petPreferences || null,
-        lifestyle: lifestyle || null,
         inviteCode: inviteCode || undefined
       });
 
@@ -363,22 +202,16 @@ export default function Signup() {
                 <div className={`flex items-center justify-center w-8 h-8 rounded-full ${currentStep >= 2 ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground'}`}>
                   {uiText("2")}
                 </div>
-                <div className={`h-1 w-12 ${currentStep >= 3 ? 'bg-primary' : 'bg-muted'}`}></div>
-                <div className={`flex items-center justify-center w-8 h-8 rounded-full ${currentStep >= 3 ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground'}`}>
-                  {uiText("3")}
-                </div>
               </div>
 
               <div className="text-center">
                 <h3 className="text-lg font-semibold">
                   {currentStep === 1 && uiText("Basic Information")}
                   {currentStep === 2 && uiText("Security Setup")}
-                  {currentStep === 3 && uiText("About You")}
                 </h3>
                 <p className="text-sm text-muted-foreground">
                   {currentStep === 1 && uiText("Tell us who you are")}
                   {currentStep === 2 && uiText("Secure your account")}
-                  {currentStep === 3 && uiText("Share your interests (optional)")}
                 </p>
               </div>
 
@@ -572,150 +405,8 @@ export default function Signup() {
                 </div>
               )}
 
-              {/* Step 3: About You */}
-              {currentStep === 3 && (
-                <div className="space-y-6">
-                <div className="grid gap-6">
-                  <TagInput
-                    label={uiText("Interests & Hobbies")}
-                    items={interests}
-                    setItems={setInterests}
-                    newItem={newInterest}
-                    setNewItem={setNewInterest}
-                    placeholder={uiText("Add an interest")}
-                    icon={Heart}
-                    addItem={addItem}
-                    removeItem={removeItem}
-                  />
-
-                  <TagInput
-                    label={uiText("Hobbies")}
-                    items={hobbies}
-                    setItems={setHobbies}
-                    newItem={newHobby}
-                    setNewItem={setNewHobby}
-                    placeholder={uiText("Add a hobby")}
-                    icon={Gamepad2}
-                    addItem={addItem}
-                    removeItem={removeItem}
-                  />
-
-                  <TagInput
-                    label={uiText("Favorite Locations")}
-                    items={favoriteLocations}
-                    setItems={setFavoriteLocations}
-                    newItem={newLocation}
-                    setNewItem={setNewLocation}
-                    placeholder={uiText("Add a place")}
-                    icon={MapPin}
-                    addItem={addItem}
-                    removeItem={removeItem}
-                  />
-
-                  <TagInput
-                    label={uiText("Favorite Foods")}
-                    items={favoriteFoods}
-                    setItems={setFavoriteFoods}
-                    newItem={newFood}
-                    setNewItem={setNewFood}
-                    placeholder={uiText("Add a food")}
-                    icon={Utensils}
-                    addItem={addItem}
-                    removeItem={removeItem}
-                  />
-
-                  <TagInput
-                    label={uiText("Music Genres")}
-                    items={musicGenres}
-                    setItems={setMusicGenres}
-                    newItem={newGenre}
-                    setNewItem={setNewGenre}
-                    placeholder={uiText("Add a genre")}
-                    icon={Music}
-                    addItem={addItem}
-                    removeItem={removeItem}
-                  />
-
-                  <TagInput
-                    label={uiText("Favorite Movies")}
-                    items={favoriteMovies}
-                    setItems={setFavoriteMovies}
-                    newItem={newMovie}
-                    setNewItem={setNewMovie}
-                    placeholder={uiText("Add a movie")}
-                    icon={Film}
-                    addItem={addItem}
-                    removeItem={removeItem}
-                  />
-
-                  <TagInput
-                    label={uiText("Favorite Books")}
-                    items={favoriteBooks}
-                    setItems={setFavoriteBooks}
-                    newItem={newBook}
-                    setNewItem={setNewBook}
-                    placeholder={uiText("Add a book")}
-                    icon={BookOpen}
-                    addItem={addItem}
-                    removeItem={removeItem}
-                  />
-
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    <div className="space-y-2">
-                      <Label className="text-foreground">{uiText("Relationship Status")}</Label>
-                      <Select value={relationshipStatus} onValueChange={setRelationshipStatus}>
-                        <SelectTrigger className="bg-input border-border text-foreground">
-                          <SelectValue placeholder={uiText("Select status")} />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="single">{uiText("Single")}</SelectItem>
-                          <SelectItem value="taken">{uiText("In a relationship")}</SelectItem>
-                          <SelectItem value="married">{uiText("Married")}</SelectItem>
-                          <SelectItem value="complicated">{uiText("It's complicated")}</SelectItem>
-                          <SelectItem value="prefer-not-to-say">{uiText("Prefer not to say")}</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-
-                    <div className="space-y-2">
-                      <Label className="text-foreground">{uiText("Pet Preferences")}</Label>
-                      <Select value={petPreferences} onValueChange={setPetPreferences}>
-                        <SelectTrigger className="bg-input border-border text-foreground">
-                          <SelectValue placeholder={uiText("Select preference")} />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="dogs">{uiText("Dogs")}</SelectItem>
-                          <SelectItem value="cats">{uiText("Cats")}</SelectItem>
-                          <SelectItem value="both">{uiText("Both dogs and cats")}</SelectItem>
-                          <SelectItem value="other">{uiText("Other pets")}</SelectItem>
-                          <SelectItem value="none">{uiText("No pets")}</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-
-                    <div className="space-y-2">
-                      <Label className="text-foreground">{uiText("Lifestyle")}</Label>
-                      <Select value={lifestyle} onValueChange={setLifestyle}>
-                        <SelectTrigger className="bg-input border-border text-foreground">
-                          <SelectValue placeholder={uiText("Select lifestyle")} />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="active">{uiText("Active")}</SelectItem>
-                          <SelectItem value="relaxed">{uiText("Relaxed")}</SelectItem>
-                          <SelectItem value="adventurous">{uiText("Adventurous")}</SelectItem>
-                          <SelectItem value="homebody">{uiText("Homebody")}</SelectItem>
-                          <SelectItem value="social">{uiText("Social")}</SelectItem>
-                          <SelectItem value="creative">{uiText("Creative")}</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-                  </div>
-                </div>
-                </div>
-              )}
-
-              {/* Terms and Conditions Checkbox - Shown on Step 3 */}
-              {currentStep === 3 && (
+              {/* Policy acceptance completes signup on the security page. */}
+              {currentStep === 2 && (
                 <div className="space-y-4 pt-4 pb-2">
                   <div className="border border-border rounded-lg p-4 bg-muted/50">
                     <div className="flex items-start space-x-3">
@@ -793,14 +484,14 @@ export default function Signup() {
                 
                 <Button
                   type="button"
-                  onClick={currentStep === 3 ? handleSubmit : handleNextStep}
+                  onClick={currentStep === 2 ? handleSubmit : handleNextStep}
                   disabled={isSubmitting}
                   className="px-8"
-                  data-testid={currentStep === 3 ? "button-create-profile" : "button-next-step"}
+                  data-testid={currentStep === 2 ? "button-create-profile" : "button-next-step"}
                 >
                   {isSubmitting 
                     ? uiText("Creating Profile...")
-                    : currentStep === 3 
+                    : currentStep === 2 
                       ? uiText("Create Profile")
                       : uiText("Next Step")
                   }
