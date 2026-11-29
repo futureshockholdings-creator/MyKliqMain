@@ -44,28 +44,64 @@ function colorSeed(hex: string): number {
 
 function makeTexture(color: string): GlitterBackground {
   const random = seededRandom(colorSeed(color));
-  const specks: string[] = [];
+  const flecks: string[] = [];
 
-  // A tightly packed field of tiny facets gives the surface a true glitter
-  // grain instead of a regular polka-dot pattern.
-  for (let index = 0; index < 176; index += 1) {
+  // Hundreds of tiny, irregular reflective fragments create a foil-like
+  // surface. A minority are shaded facets, so even pale base colors retain
+  // their identity while the highlights remain crisp.
+  for (let index = 0; index < 560; index += 1) {
     const x = (random() * 512).toFixed(1);
     const y = (random() * 512).toFixed(1);
-    const radius = (0.35 + random() * 0.9).toFixed(2);
-    const opacity = (0.16 + random() * 0.52).toFixed(2);
-    const tone = random() > 0.78 ? "#ffd9fa" : "#fff8e9";
-    specks.push(`<circle cx="${x}" cy="${y}" r="${radius}" fill="${tone}" opacity="${opacity}"/>`);
+    const shape = random();
+    const lightFacet = random() > 0.24;
+    const tone = lightFacet
+      ? (random() > 0.82 ? "#fff0fb" : "#fff9e9")
+      : "#25142a";
+    const opacity = lightFacet
+      ? (0.34 + random() * 0.58).toFixed(2)
+      : (0.18 + random() * 0.2).toFixed(2);
+
+    if (shape < 0.32) {
+      const radius = (0.45 + random() * 1.15).toFixed(2);
+      flecks.push(`<circle cx="${x}" cy="${y}" r="${radius}" fill="${tone}" opacity="${opacity}"/>`);
+    } else {
+      const width = 0.7 + random() * 2.2;
+      const height = 0.8 + random() * 2.8;
+      const skew = (random() - 0.5) * width * 0.9;
+      const points = [
+        `${(Number(x) - width / 2).toFixed(1)},${(Number(y) - height * 0.36).toFixed(1)}`,
+        `${(Number(x) + skew).toFixed(1)},${(Number(y) - height / 2).toFixed(1)}`,
+        `${(Number(x) + width / 2).toFixed(1)},${(Number(y) + height * 0.28).toFixed(1)}`,
+        `${(Number(x) - skew * 0.5).toFixed(1)},${(Number(y) + height / 2).toFixed(1)}`,
+      ].join(" ");
+      flecks.push(`<polygon points="${points}" fill="${tone}" opacity="${opacity}"/>`);
+    }
   }
 
-  // Uneven clusters and fine glints make the sparkle feel reflective and
-  // dimensional, while their fixed positions keep the finish calm.
+  // Brighter little foil concentrations interrupt the fine grain with
+  // clustered reflections rather than an evenly spaced starfield.
+  for (let cluster = 0; cluster < 18; cluster += 1) {
+    const centerX = random() * 512;
+    const centerY = random() * 512;
+    const pieces = 3 + Math.floor(random() * 4);
+    for (let piece = 0; piece < pieces; piece += 1) {
+      const x = (centerX + (random() - 0.5) * 22).toFixed(1);
+      const y = (centerY + (random() - 0.5) * 22).toFixed(1);
+      const radius = (0.75 + random() * 1.4).toFixed(2);
+      const opacity = (0.7 + random() * 0.3).toFixed(2);
+      flecks.push(`<circle cx="${x}" cy="${y}" r="${radius}" fill="#fffdf4" opacity="${opacity}"/>`);
+    }
+  }
+
+  // Crisp, larger four-point reflections give the texture unmistakable
+  // sparkle without motion or a regular repeating constellation.
   const stars: string[] = [];
-  for (let index = 0; index < 12; index += 1) {
+  for (let index = 0; index < 22; index += 1) {
     const x = (random() * 512).toFixed(1);
     const y = (random() * 512).toFixed(1);
-    const radius = (2.2 + random() * 3.4).toFixed(1);
-    const opacity = (0.48 + random() * 0.4).toFixed(2);
-    const arm = (Number(radius) * 2.5).toFixed(1);
+    const radius = (2.8 + random() * 4.1).toFixed(1);
+    const opacity = (0.68 + random() * 0.3).toFixed(2);
+    const arm = (Number(radius) * 2.9).toFixed(1);
     const waist = (Number(radius) * 0.24).toFixed(1);
     stars.push(
       `<g transform="translate(${x} ${y})" opacity="${opacity}">` +
@@ -100,9 +136,9 @@ function makeTexture(color: string): GlitterBackground {
         `</linearGradient>` +
       `</defs>` +
       `<rect width="512" height="512" fill="url(#veil)"/>` +
-      `<rect width="512" height="512" filter="url(#grain)" opacity=".22"/>` +
+      `<rect width="512" height="512" filter="url(#grain)" opacity=".28"/>` +
       `<path d="M0 94 Q128 26 255 88 T512 72 M-30 364 Q108 295 249 361 T542 333" fill="none" stroke="url(#glint)" stroke-width="34" opacity=".32"/>` +
-      `<g>${specks.join("")}</g>` +
+      `<g>${flecks.join("")}</g>` +
       `<g>${stars.join("")}</g>` +
     `</svg>`;
 
