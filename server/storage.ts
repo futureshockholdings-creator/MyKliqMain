@@ -510,6 +510,7 @@ export interface IStorage {
   getUserBorders(userId: string): Promise<(UserBorder & { border: ProfileBorder })[]>;
   getEquippedBorder(userId: string): Promise<(UserBorder & { border: ProfileBorder }) | undefined>;
   purchaseBorder(userId: string, borderId: string): Promise<UserBorder>;
+  deletePurchasedBorder(userId: string, borderId: string): Promise<void>;
   equipBorder(userId: string, borderId: string): Promise<void>;
   unlockStreakBorder(userId: string, tier: number): Promise<UserBorder | undefined>;
   
@@ -5648,7 +5649,7 @@ export class DatabaseStorage implements IStorage {
 
   // Profile Border operations
   async getAllBorders(): Promise<ProfileBorder[]> {
-    const currentMonth = new Date().getMonth() + 1; // 1-12
+    const currentMonth = new Date().getUTCMonth() + 1; // Same boundary as expiration
     
     const allBorders = await db
       .select()
@@ -5759,6 +5760,11 @@ export class DatabaseStorage implements IStorage {
         throw new Error('Border not found');
       }
 
+      if (!border.isActive || (border.availableMonth !== null &&
+          border.availableMonth !== new Date().getUTCMonth() + 1)) {
+        throw new Error('This border is not currently available');
+      }
+
       if (border.type === 'streak_reward') {
         throw new Error('Streak reward borders cannot be purchased');
       }
@@ -5797,7 +5803,9 @@ export class DatabaseStorage implements IStorage {
         throw new Error('Border already owned');
       }
 
-      await this.spendKoins(userId, border.cost, 'purchase_border', borderId);
+      if (border.cost > 0) {
+        await this.spendKoins(userId, border.cost, 'purchase_border', borderId);
+      }
 
       const [newUserBorder] = await tx
         .insert(userBorders)
@@ -5808,11 +5816,41 @@ export class DatabaseStorage implements IStorage {
     });
   }
 
+  async deletePurchasedBorder(userId: string, borderId: string): Promise<void> {
+    await db.transaction(async (tx) => {
+      // Serialize deletion with equip/unequip for this member.
+      await tx.select({ id: users.id }).from(users).where(eq(users.id, userId)).for("update");
+      const [owned] = await tx.select({ border: profileBorders })
+        .from(userBorders)
+        .innerJoin(profileBorders, eq(userBorders.borderId, profileBorders.id))
+        .where(and(eq(userBorders.userId, userId), eq(userBorders.borderId, borderId)));
+      if (!owned) throw new Error("Border not owned");
+      if (owned.border.type !== "purchasable" || owned.border.cost <= 0) {
+        throw new Error("Only purchased borders can be deleted");
+      }
+      await tx.update(users).set({ equippedBorderId: null })
+        .where(and(eq(users.id, userId), eq(users.equippedBorderId, borderId)));
+      await tx.delete(userBorders)
+        .where(and(eq(userBorders.userId, userId), eq(userBorders.borderId, borderId)));
+    });
+  }
+
   async equipBorder(userId: string, borderId: string): Promise<void> {
     await db.transaction(async (tx) => {
+      await tx.select({ id: users.id }).from(users).where(eq(users.id, userId)).for("update");
       const userBorderList = await this.getUserBorders(userId);
-      if (!userBorderList.some(ub => ub.borderId === borderId)) {
+      const owned = userBorderList.find(ub => ub.borderId === borderId);
+      if (!owned) {
         throw new Error('Border not owned');
+      }
+      if (owned.border.type === "purchasable" && owned.border.cost === 0 &&
+          owned.border.availableMonth !== null) {
+        const now = new Date();
+        const start = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1);
+        if (owned.border.availableMonth !== now.getUTCMonth() + 1 ||
+            !owned.purchasedAt || owned.purchasedAt.getTime() < start) {
+          throw new Error("This monthly border has expired");
+        }
       }
 
       await tx
@@ -5839,6 +5877,7 @@ export class DatabaseStorage implements IStorage {
 
   async unequipBorder(userId: string): Promise<void> {
     await db.transaction(async (tx) => {
+      await tx.select({ id: users.id }).from(users).where(eq(users.id, userId)).for("update");
       await tx
         .update(userBorders)
         .set({ isEquipped: false })

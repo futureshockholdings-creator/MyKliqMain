@@ -14,6 +14,7 @@ import { thumbnailService } from "./thumbnailService";
 import { maintenanceService } from "./maintenanceService";
 import { sendChatbotConversation, sendNewUserNotification } from "./emailService";
 import { reconcileUserBorders } from "./borderReconciliation";
+import { invalidateBorderDisplay } from "./borderLifecycle";
 import { pool, db } from "./db";
 import { friendRankingIntelligence } from "./friendRankingIntelligence";
 import { cacheService } from "./cacheService";
@@ -13936,6 +13937,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
     } catch (error: any) {
       res.status(400).json({ message: error.message || "Failed to purchase border" });
+    }
+  });
+
+  // Delete only the authenticated member's paid border ownership, never the catalog.
+  app.delete('/api/kliq-koins/my-borders/:borderId', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      await storage.deletePurchasedBorder(userId, req.params.borderId);
+      await invalidateBorderDisplay(userId);
+      res.json({ success: true, message: "Border deleted. You can purchase it again in the marketplace." });
+    } catch (error: any) {
+      res.status(400).json({ message: error.message || "Failed to delete border" });
     }
   });
 

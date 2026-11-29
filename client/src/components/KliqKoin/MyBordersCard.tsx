@@ -1,7 +1,12 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Crown, Check, X } from "lucide-react";
+import { Crown, Check, X, Trash2 } from "lucide-react";
+import { useState } from "react";
+import {
+  AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle,
+  AlertDialogDescription, AlertDialogFooter, AlertDialogCancel, AlertDialogAction,
+} from "@/components/ui/alert-dialog";
 import { BorderedAvatar } from "@/components/BorderedAvatar";
 import { uiText, useUiLanguage } from "@/i18n/interfaceText";
 
@@ -11,10 +16,13 @@ interface MyBordersCardProps {
   isEquipping: boolean;
   onEquip: (borderId: string) => void;
   onUnequip: () => void;
+  isDeleting: boolean;
+  onDelete: (borderId: string) => Promise<void>;
 }
 
-export function MyBordersCard({ myBordersData, isLoading, isEquipping, onEquip, onUnequip }: MyBordersCardProps) {
+export function MyBordersCard({ myBordersData, isLoading, isEquipping, onEquip, onUnequip, isDeleting, onDelete }: MyBordersCardProps) {
   useUiLanguage();
+  const [deleteTarget, setDeleteTarget] = useState<any>(null);
   if (isLoading) {
     return (
       <Card className="bg-white/10 backdrop-blur-sm border-white/20">
@@ -72,7 +80,7 @@ export function MyBordersCard({ myBordersData, isLoading, isEquipping, onEquip, 
                   </div>
                   <Button
                     onClick={onUnequip}
-                    disabled={isEquipping}
+                    disabled={isEquipping || isDeleting}
                     variant="destructive"
                     size="sm"
                     className="bg-red-600 hover:bg-red-700 w-full sm:w-auto"
@@ -91,13 +99,30 @@ export function MyBordersCard({ myBordersData, isLoading, isEquipping, onEquip, 
                 return (
                   <div
                     key={userBorder.id}
-                    className={`p-3 rounded-lg border-2 ${
+                    className={`relative p-3 rounded-lg border-2 ${
+                      userBorder.border.type === "purchasable" && userBorder.border.cost > 0 ? "pt-9" : ""
+                    } ${
                       isEquipped 
                         ? "bg-purple-500/20 border-purple-400" 
                         : "bg-white/5 border-white/10"
                     }`}
                     data-testid={`my-border-${userBorder.id}`}
                   >
+                    {userBorder.border.type === "purchasable" && userBorder.border.cost > 0 && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        className="absolute right-0 top-0 text-white hover:bg-red-600 hover:text-white"
+                        aria-label={uiText("Delete {{name}}", { name: userBorder.border.name })}
+                        title={uiText("Delete border")}
+                        disabled={isEquipping || isDeleting}
+                        onClick={() => setDeleteTarget(userBorder)}
+                        data-testid={`button-delete-border-${userBorder.borderId}`}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    )}
                     <div className="flex flex-col items-center text-center mb-2">
                       <div className="mb-2">
                         <BorderedAvatar
@@ -124,7 +149,7 @@ export function MyBordersCard({ myBordersData, isLoading, isEquipping, onEquip, 
                     ) : (
                       <Button
                         onClick={() => onEquip(userBorder.borderId)}
-                        disabled={isEquipping}
+                        disabled={isEquipping || isDeleting}
                         className="w-full bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700"
                         data-testid={`button-equip-${userBorder.id}`}
                       >
@@ -138,6 +163,39 @@ export function MyBordersCard({ myBordersData, isLoading, isEquipping, onEquip, 
           </>
         )}
       </CardContent>
+      <AlertDialog open={!!deleteTarget} onOpenChange={(open) => {
+        if (!open && !isDeleting) setDeleteTarget(null);
+      }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{uiText("Delete border?")}</AlertDialogTitle>
+            <AlertDialogDescription>
+              {uiText('Remove "{{name}}" from your collection? It will also be unequipped if currently in use. No Kliq Koins will be refunded. You will need to purchase it again to use it.', {
+                name: deleteTarget?.border.name ?? "",
+              })}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={isDeleting}>{uiText("Cancel")}</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-red-600 hover:bg-red-700 text-white"
+              disabled={isDeleting}
+              onClick={async (event) => {
+                event.preventDefault();
+                if (!deleteTarget || isDeleting) return;
+                try {
+                  await onDelete(deleteTarget.borderId);
+                  setDeleteTarget(null);
+                } catch {
+                  // Keep the confirmation open for retry; the mutation shows the error.
+                }
+              }}
+            >
+              {isDeleting ? uiText("Deleting...") : uiText("Delete border")}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </Card>
   );
 }

@@ -6,6 +6,7 @@ import { startBirthdayService } from "./birthdayService";
 import { startMoodBoostScheduler } from "./services/moodBoostScheduler";
 import { startReferralBonusService } from "./referralBonusService";
 import { seedBorders } from "./seedBorders";
+import { ensureMonthlyBordersCurrent, startMonthlyBorderLifecycle } from "./borderLifecycle";
 import { seedMemes } from "./seedMemes";
 import { reconcileAllUsersWithStreaks } from "./borderReconciliation";
 import { setupVite, serveStatic, log } from "./vite";
@@ -101,6 +102,17 @@ app.use(performanceOptimizer.memoryOptimizationMiddleware());
 app.use(express.json({ limit: "50mb" })); // Set payload limit for large metadata
 app.use(express.urlencoded({ extended: false, limit: "50mb" }));
 app.use(apiPrivacyMiddleware);
+// Once per UTC month, expire ownership before any API can return cached borders.
+app.use("/api", async (_req, res, next) => {
+  try {
+    await ensureMonthlyBordersCurrent();
+    next();
+  } catch (error) {
+    console.error("Could not refresh monthly border availability:", error);
+    res.status(503).json({ message: "Temporarily unable to refresh account data. Please try again." });
+  }
+});
+startMonthlyBorderLifecycle();
 
 // Production-ready request logging (no PII exposure)
 app.use((req, res, next) => {

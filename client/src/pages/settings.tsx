@@ -1216,6 +1216,49 @@ export default function Settings() {
     queryKey: ["/api/kliq-koins/my-borders"],
   });
 
+  useEffect(() => {
+    let period = new Date().toISOString().slice(0, 7);
+    let timer: ReturnType<typeof setTimeout>;
+    const refreshAtMonthChange = async () => {
+      const currentPeriod = new Date().toISOString().slice(0, 7);
+      if (period === currentPeriod) return;
+      try {
+        const { enhancedCache } = await import('@/lib/enterprise/enhancedCache');
+        await Promise.all([
+          enhancedCache.removeByPattern('/api/kliq-koins'),
+          enhancedCache.removeByPattern('/api/auth/user'),
+          enhancedCache.removeByPattern('/api/kliq-feed'),
+        ]);
+        await Promise.all([
+          queryClient.invalidateQueries({ queryKey: ["/api/kliq-koins/my-borders"] }),
+          queryClient.invalidateQueries({ queryKey: ["/api/kliq-koins/borders"] }),
+          queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] }),
+          queryClient.invalidateQueries({ queryKey: ["/api/kliq-feed"] }),
+        ]);
+        period = currentPeriod;
+      } catch (error) {
+        console.error("Could not refresh monthly borders:", error);
+      }
+    };
+    const schedule = () => {
+      const now = new Date();
+      const delay = Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1) - now.getTime();
+      timer = setTimeout(async () => {
+        await refreshAtMonthChange();
+        schedule();
+      }, Math.min(Math.max(delay, 1000), 2_147_483_647));
+    };
+    const onVisible = () => {
+      if (!document.hidden) void refreshAtMonthChange();
+    };
+    schedule();
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [queryClient]);
+
   const { data: referralStats, isLoading: referralStatsLoading } = useQuery<{
     totalReferred: number;
     pendingBonuses: number;
@@ -1253,6 +1296,51 @@ export default function Settings() {
       toast({
         title: "Purchase Failed",
         description: error.message || "Failed to purchase border. Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const deleteBorder = useMutation({
+    mutationFn: async (borderId: string) => {
+      return apiRequest("DELETE", `/api/kliq-koins/my-borders/${encodeURIComponent(borderId)}`);
+    },
+    onSuccess: async (_data, borderId) => {
+      // Update the collection and shop immediately after the server confirms deletion.
+      queryClient.setQueryData<any[]>(["/api/kliq-koins/my-borders"], (old) =>
+        old?.filter((entry) => entry.borderId !== borderId));
+      queryClient.setQueryData<any[]>(["/api/kliq-koins/borders"], (old) =>
+        old?.map((border) => border.id === borderId
+          ? { ...border, owned: false, isEquipped: false } : border));
+      queryClient.setQueryData<any>(["/api/auth/user"], (old) => {
+        if (!old || (old.equippedBorderId !== borderId && old.equippedBorder?.id !== borderId)) return old;
+        return { ...old, equippedBorderId: null, equippedBorder: null };
+      });
+      try {
+        const { enhancedCache } = await import('@/lib/enterprise/enhancedCache');
+        await Promise.all([
+          enhancedCache.removeByPattern('/api/kliq-koins'),
+          enhancedCache.removeByPattern('/api/auth/user'),
+          enhancedCache.removeByPattern('/api/kliq-feed'),
+        ]);
+      } catch (error) {
+        console.log("Border cache clear failed:", error);
+      }
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["/api/kliq-koins/my-borders"] }),
+        queryClient.invalidateQueries({ queryKey: ["/api/kliq-koins/borders"] }),
+        queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] }),
+        queryClient.invalidateQueries({ queryKey: ["/api/kliq-feed"] }),
+      ]);
+      toast({
+        title: uiText("Border deleted"),
+        description: uiText("You can purchase this border again in the marketplace."),
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: uiText("Unable to delete border"),
+        description: error.message || uiText("Please try again."),
         variant: "destructive",
       });
     },
@@ -1806,6 +1894,8 @@ export default function Settings() {
                     myBordersData={myBordersData}
                     isLoading={myBordersLoading}
                     isEquipping={equipBorder.isPending || unequipBorder.isPending}
+                    isDeleting={deleteBorder.isPending}
+                    onDelete={(borderId) => deleteBorder.mutateAsync(borderId).then(() => undefined)}
                     onEquip={(borderId) => equipBorder.mutate(borderId)}
                     onUnequip={() => unequipBorder.mutate()}
                   />

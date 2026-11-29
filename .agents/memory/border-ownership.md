@@ -1,0 +1,12 @@
+---
+name: Border ownership and monthly availability
+description: Owner-approved paid border deletion and recurring free border claim rules.
+---
+
+Members may delete purchased borders from their collection, with confirmation and no refund. Deletion removes ownership, unequips the border if necessary, and requires buying it again. Earned reward borders are not included.
+
+Free monthly borders expire when their available month ends: unequip them and remove ownership. Members must claim them again when the month returns; never restore ownership automatically.
+
+**Why:** The owner requested collection deletion and temporary monthly availability, and explicitly selected “Require claiming again.”
+
+**How to apply:** Preserve the catalog and purchase history when deleting ownership. Use the same UTC calendar month for availability, claim validation, and expiration, including a fresh claim each year.
