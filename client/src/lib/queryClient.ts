@@ -2,6 +2,7 @@ import { QueryClient, QueryFunction } from "@tanstack/react-query";
 import { enterpriseFetch, enterpriseApiRequest } from "./enterprise/enterpriseFetch";
 import { performanceMonitor } from "./enterprise/performanceMonitor";
 import { offlineStore } from "./offlineStore";
+import { changesWallet, refreshWalletData, WALLET_URL } from "./walletData";
 
 async function throwIfResNotOk(res: Response) {
   if (!res.ok) {
@@ -16,7 +17,14 @@ export async function apiRequest(
   url: string,
   data?: unknown | undefined,
 ): Promise<any> {
-  return enterpriseApiRequest(method, url, data);
+  const response = await enterpriseApiRequest(method, url, data);
+  if (changesWallet(method, url)) {
+    // The action has already committed. A wallet refresh must not delay it or
+    // report the action as failed if a later balance read loses connectivity.
+    void refreshWalletData(queryClient)
+      .catch(() => console.warn("[Wallet] Action saved; balance refresh unavailable"));
+  }
+  return response;
 }
 
 type UnauthorizedBehavior = "returnNull" | "throw";
@@ -93,4 +101,12 @@ export const queryClient = new QueryClient({
       },
     },
   },
+});
+
+// The balance can change while Settings is closed or during an OAuth redirect.
+// Read it again when shown, without introducing a background polling timer.
+queryClient.setQueryDefaults([WALLET_URL], {
+  staleTime: 0,
+  refetchOnMount: "always",
+  refetchOnWindowFocus: "always",
 });

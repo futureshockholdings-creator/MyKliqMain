@@ -13787,6 +13787,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // Get user's Koin wallet info
   app.get('/api/kliq-koins/wallet', isAuthenticated, async (req: any, res) => {
+    res.set("Cache-Control", "private, no-store");
     try {
       const userId = req.user.claims.sub;
       let koins = await storage.getUserKoins(userId);

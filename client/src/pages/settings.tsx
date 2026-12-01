@@ -932,6 +932,7 @@ export default function Settings() {
       });
       queryClient.invalidateQueries({ queryKey: ["/api/social/accounts"] });
       queryClient.invalidateQueries({ queryKey: ["/api/kliq-feed"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/kliq-koins/wallet"] });
     } else {
       toast({
         title: "Connection failed",
