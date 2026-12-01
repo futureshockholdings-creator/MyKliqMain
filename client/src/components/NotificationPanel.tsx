@@ -15,8 +15,6 @@ import {
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Badge } from "@/components/ui/badge";
-import { Separator } from "@/components/ui/separator";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { X, Check, Trash2, Bell, MessageCircle, Users, Calendar, Heart, MessageSquare, Radio, MapPin, Cake } from "lucide-react";
 import { formatRelativeDate, formatDisplayNumber } from "@/i18n/formatting";
 import { apiRequest } from "@/lib/queryClient";
@@ -55,15 +53,14 @@ const priorityColors = {
 export function NotificationPanel({ isOpen, onClose }: NotificationPanelProps) {
   useUiLanguage();
   const [, navigate] = useLocation();
-  const [selectedTab, setSelectedTab] = useState("all");
-  const [deleteConfirmationType, setDeleteConfirmationType] = useState<string | null>(null);
+  const [deleteConfirmationOpen, setDeleteConfirmationOpen] = useState(false);
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const openingAlert = useRef<AbortController | null>(null);
 
   // Closing the panel must also cancel any pending navigation from an alert.
   useEffect(() => {
-    if (!isOpen) setDeleteConfirmationType(null);
+    if (!isOpen) setDeleteConfirmationOpen(false);
     return () => {
       openingAlert.current?.abort();
       openingAlert.current = null;
@@ -145,19 +142,17 @@ export function NotificationPanel({ isOpen, onClose }: NotificationPanelProps) {
           duration: 3000,
         });
       }
-      // Keep the panel, selected tab, and underlying page intact on failure.
+      // Keep the panel and underlying page intact on failure.
     } finally {
       if (openingAlert.current === controller) openingAlert.current = null;
     }
   };
 
   const markAllAsReadMutation = useMutation({
-    mutationFn: async (type?: string) => {
-      await apiRequest("PATCH", "/api/notifications/mark-all-read", {
-        type: type === "all" ? undefined : type,
-      });
+    mutationFn: async () => {
+      await apiRequest("PATCH", "/api/notifications/mark-all-read", {});
     },
-    onMutate: async (type?: string) => {
+    onMutate: async () => {
       // Cancel outgoing refetches
       await queryClient.cancelQueries({ queryKey: ["/api/notifications"] });
       
@@ -167,10 +162,7 @@ export function NotificationPanel({ isOpen, onClose }: NotificationPanelProps) {
       // Optimistically update all notifications as read
       queryClient.setQueryData<Notification[]>(["/api/notifications"], (old) => {
         if (!old) return old;
-        return old.map((n) => {
-          if (type && type !== "all" && n.type !== type) return n;
-          return { ...n, isRead: true };
-        });
+        return old.map((n) => ({ ...n, isRead: true }));
       });
       
       return { previousNotifications };
@@ -198,12 +190,10 @@ export function NotificationPanel({ isOpen, onClose }: NotificationPanelProps) {
 
 
   const deleteAllNotificationsMutation = useMutation({
-    mutationFn: async (type?: string) => {
-      await apiRequest("DELETE", "/api/notifications/delete-all", {
-        type: type === "all" ? undefined : type,
-      });
+    mutationFn: async () => {
+      await apiRequest("DELETE", "/api/notifications/delete-all", {});
     },
-    onMutate: async (type?: string) => {
+    onMutate: async () => {
       // Cancel outgoing refetches
       await queryClient.cancelQueries({ queryKey: ["/api/notifications"] });
       
@@ -213,8 +203,7 @@ export function NotificationPanel({ isOpen, onClose }: NotificationPanelProps) {
       // Optimistically remove notifications
       queryClient.setQueryData<Notification[]>(["/api/notifications"], (old) => {
         if (!old) return old;
-        if (!type || type === "all") return [];
-        return old.filter((n) => n.type !== type);
+        return [];
       });
       
       return { previousNotifications };
@@ -243,22 +232,9 @@ export function NotificationPanel({ isOpen, onClose }: NotificationPanelProps) {
 
 
 
-  const filteredNotifications = notifications.filter((notification: Notification) => {
-    if (!notification.isVisible) return false;
-    if (selectedTab === "all") return true;
-    return notification.type === selectedTab;
-  });
+  const filteredNotifications = notifications.filter((notification: Notification) => notification.isVisible);
 
   const unreadCount = notifications.filter((n: Notification) => !n.isRead && n.isVisible).length;
-
-  const notificationTabs = [
-    { value: "all", label: "All", icon: Bell },
-    { value: "message", label: "Messages", icon: MessageCircle },
-    { value: "friend_request", label: "Friends", icon: Users },
-    { value: "event_invite", label: "Events", icon: Calendar },
-    { value: "post_like", label: "Likes", icon: Heart },
-    { value: "comment", label: "Comments", icon: MessageSquare },
-  ];
 
   if (!isOpen) return null;
 
@@ -281,7 +257,7 @@ export function NotificationPanel({ isOpen, onClose }: NotificationPanelProps) {
                 <Button
                   variant="ghost"
                   size="sm"
-                  onClick={() => markAllAsReadMutation.mutate(selectedTab)}
+                  onClick={() => markAllAsReadMutation.mutate()}
                   disabled={markAllAsReadMutation.isPending}
                   data-testid="mark-all-read-button"
                 >
@@ -292,7 +268,7 @@ export function NotificationPanel({ isOpen, onClose }: NotificationPanelProps) {
                 <Button
                   variant="ghost"
                   size="sm"
-                  onClick={() => setDeleteConfirmationType(selectedTab)}
+                  onClick={() => setDeleteConfirmationOpen(true)}
                   disabled={deleteAllNotificationsMutation.isPending}
                   aria-label={uiText("Delete notifications")}
                   data-testid="delete-all-notifications-button"
@@ -312,37 +288,16 @@ export function NotificationPanel({ isOpen, onClose }: NotificationPanelProps) {
           </CardHeader>
 
           <CardContent className="flex-1 p-0">
-            <Tabs value={selectedTab} onValueChange={setSelectedTab} className="h-full flex flex-col">
-              <TabsList className="grid grid-cols-3 w-full px-4 mb-2">
-                {notificationTabs.slice(0, 3).map((tab) => {
-                  const Icon = tab.icon;
-                  const tabCount = notifications.filter((n: Notification) => 
-                    n.isVisible && !n.isRead && (tab.value === "all" || n.type === tab.value)
-                  ).length;
-                  
-                  return (
-                    <TabsTrigger 
-                      key={tab.value} 
-                      value={tab.value} 
-                      className="text-xs relative"
-                      data-testid={`notification-tab-${tab.value}`}
-                    >
-                      <Icon className="h-3 w-3 mr-1" />
-                      {uiText(tab.label)}
-                      {tabCount > 0 && (
-                        <Badge variant="destructive" className="ml-1 h-4 w-4 p-0 text-[10px] flex items-center justify-center">
-                          {formatDisplayNumber(tabCount)}
-                        </Badge>
-                      )}
-                    </TabsTrigger>
-                  );
-                })}
-              </TabsList>
+            <div className="h-full flex flex-col">
+              <div className="flex items-center justify-center gap-1 px-4 mb-2 text-xs font-medium" data-testid="notification-view-all">
+                <Bell className="h-3 w-3" />
+                {uiText("All")}
+              </div>
 
 
 
               <ScrollArea className="flex-1 px-4">
-                <TabsContent value={selectedTab} className="space-y-2 mt-0">
+                <div className="space-y-2">
                   {isLoading ? (
                     <div className="flex items-center justify-center py-8">
                       <div className="text-muted-foreground">{uiText("Loading notifications...")}</div>
@@ -413,26 +368,22 @@ export function NotificationPanel({ isOpen, onClose }: NotificationPanelProps) {
                       );
                     })
                   )}
-                </TabsContent>
+                </div>
               </ScrollArea>
-            </Tabs>
+            </div>
           </CardContent>
         </Card>
       </div>
     </div>
     <AlertDialog
-      open={deleteConfirmationType !== null}
-      onOpenChange={(open) => {
-        if (!open) setDeleteConfirmationType(null);
-      }}
+      open={deleteConfirmationOpen}
+      onOpenChange={setDeleteConfirmationOpen}
     >
       <AlertDialogContent data-testid="delete-notifications-confirmation">
         <AlertDialogHeader>
           <AlertDialogTitle>{uiText("Delete notifications?")}</AlertDialogTitle>
           <AlertDialogDescription>
-            {deleteConfirmationType === "all"
-              ? uiText("Are you sure you want to delete all notifications? This cannot be undone.")
-              : uiText("Are you sure you want to delete all notifications in this category? This cannot be undone.")}
+            {uiText("Are you sure you want to delete all notifications? This cannot be undone.")}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
@@ -440,8 +391,8 @@ export function NotificationPanel({ isOpen, onClose }: NotificationPanelProps) {
           <AlertDialogAction
             disabled={deleteAllNotificationsMutation.isPending}
             onClick={() => {
-              if (deleteConfirmationType !== null && !deleteAllNotificationsMutation.isPending) {
-                deleteAllNotificationsMutation.mutate(deleteConfirmationType);
+              if (deleteConfirmationOpen && !deleteAllNotificationsMutation.isPending) {
+                deleteAllNotificationsMutation.mutate();
               }
             }}
             data-testid="confirm-delete-notifications"
