@@ -6359,12 +6359,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ message: "Post not found" });
       }
       
-      // Don't allow sharing your own posts
-      if (originalPost.userId === userId) {
-        return res.status(400).json({ message: "You cannot share your own posts" });
-      }
-      
-      // Create a shared post
+      // Allow reposting your own content as well as sharing another member's post.
       const sharedPostData = {
         userId, // The person sharing
         content: originalPost.content,
