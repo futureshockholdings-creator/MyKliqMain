@@ -5,7 +5,7 @@ export function isLiveMemberDataUrl(url: string): boolean {
     const path = new URL(url, "https://cache.invalid").pathname;
     // React Query must receive fresh poll results, not a private SWR snapshot
     // that silently changes behind its back after a successful vote.
-    return /^\/api\/(?:messages|group-chats|friends|kliqs|polls)(?:\/|$)/.test(path) ||
+    return /^\/api\/(?:messages|group-chats|friends|kliqs|polls|scrapbook)(?:\/|$)/.test(path) ||
       path === "/api/kliq-koins/wallet";
   } catch {
     return false;

@@ -3,6 +3,7 @@ import { enterpriseFetch, enterpriseApiRequest } from "./enterprise/enterpriseFe
 import { performanceMonitor } from "./enterprise/performanceMonitor";
 import { offlineStore } from "./offlineStore";
 import { changesWallet, refreshWalletData, WALLET_URL } from "./walletData";
+import { applyScrapbookChange } from "./scrapbookData";
 
 async function throwIfResNotOk(res: Response) {
   if (!res.ok) {
@@ -18,6 +19,8 @@ export async function apiRequest(
   data?: unknown | undefined,
 ): Promise<any> {
   const response = await enterpriseApiRequest(method, url, data);
+  await applyScrapbookChange(queryClient, method, url, response)
+    .catch(() => console.warn("[Scrapbook] Change saved; display refresh unavailable"));
   if (changesWallet(method, url)) {
     // The action has already committed. A wallet refresh must not delay it or
     // report the action as failed if a later balance read loses connectivity.

@@ -914,6 +914,7 @@ export default function Home() {
   const { data: scrapbookAlbums = [] } = useQuery({
     queryKey: ['/api/scrapbook/albums'],
     enabled: showReflectDialog && reflectTab === 'scrapbook',
+    staleTime: 0,
   });
 
   const scrapbookSavesUrl = selectedAlbumFilter 
@@ -923,6 +924,7 @@ export default function Home() {
   const { data: scrapbookSaves = [] } = useQuery({
     queryKey: [scrapbookSavesUrl],
     enabled: showReflectDialog && reflectTab === 'scrapbook',
+    staleTime: 0,
   });
 
   const postIds = feedItems.filter((item: any) => item.type === 'post').map((item: any) => item.id);
@@ -1064,7 +1066,8 @@ export default function Home() {
     mutationFn: async (id: string) => {
       return await apiRequest("DELETE", `/api/scrapbook/albums/${id}`);
     },
-    onSuccess: () => {
+    onSuccess: (_, deletedAlbumId) => {
+      if (selectedAlbumFilter === deletedAlbumId) setSelectedAlbumFilter(null);
       queryClient.invalidateQueries({ queryKey: ['/api/scrapbook/albums'] });
       queryClient.invalidateQueries({ queryKey: ['/api/scrapbook/saves'] });
       toast({
