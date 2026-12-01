@@ -1,6 +1,8 @@
 import { createContext, useContext, useEffect, useState, useCallback, useRef, ReactNode } from 'react';
 import { videoCallService, CallState, CallInfo } from '@/lib/videoCallService';
 import { useAuth } from '@/hooks/useAuth';
+import { useCallConfirmation } from '@/hooks/useCallConfirmation';
+import { uiText } from '@/i18n/interfaceText';
 
 interface VideoCallContextType {
   callState: CallState;
@@ -9,7 +11,7 @@ interface VideoCallContextType {
   remoteStream: MediaStream | null;
   isAudioEnabled: boolean;
   isVideoEnabled: boolean;
-  initiateCall: (recipientId: string, recipientName: string, recipientAvatar?: string) => Promise<void>;
+  initiateCall: (recipientId: string, recipientName: string, recipientAvatar?: string) => Promise<boolean>;
   acceptCall: () => Promise<void>;
   declineCall: () => void;
   endCall: () => void;
@@ -32,6 +34,8 @@ export function VideoCallProvider({ children }: { children: ReactNode }) {
   const [isVideoEnabled, setIsVideoEnabled] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const isInitialized = useRef(false);
+  const initiatingCall = useRef(false);
+  const { confirmCall, confirmationDialog } = useCallConfirmation(user?.id, callState === 'idle');
 
   useEffect(() => {
     if (user?.id && !isInitialized.current) {
@@ -85,20 +89,31 @@ export function VideoCallProvider({ children }: { children: ReactNode }) {
   const initiateCall = useCallback(async (recipientId: string, recipientName: string, recipientAvatar?: string) => {
     if (!user) {
       setError('You must be logged in to make calls');
-      return;
+      return false;
     }
+    if (initiatingCall.current || videoCallService.getCallState() !== 'idle') return false;
+    initiatingCall.current = true;
 
     try {
+      const confirmed = await confirmCall({
+        title: uiText("Start a video call?"),
+        description: uiText("Start a video call with {{name}}?", { name: recipientName }),
+      });
+      if (!confirmed || videoCallService.getCallState() !== 'idle') return false;
       setError(null);
       const callerName = (user as any).firstName || (user as any).username || 'User';
       const callerAvatar = (user as any).profileImageUrl;
       console.log('📞 Initiating call - callerAvatar:', callerAvatar, 'recipientAvatar:', recipientAvatar, 'user:', user);
       await videoCallService.initiateCall(recipientId, recipientName, callerName, callerAvatar, recipientAvatar);
       setCurrentCallInfo(videoCallService.getCurrentCallInfo());
+      return true;
     } catch (err: any) {
       setError(err.message);
+      return false;
+    } finally {
+      initiatingCall.current = false;
     }
-  }, [user]);
+  }, [user, confirmCall]);
 
   const acceptCall = useCallback(async () => {
     try {
@@ -162,6 +177,7 @@ export function VideoCallProvider({ children }: { children: ReactNode }) {
       }}
     >
       {children}
+      {confirmationDialog}
     </VideoCallContext.Provider>
   );
 }

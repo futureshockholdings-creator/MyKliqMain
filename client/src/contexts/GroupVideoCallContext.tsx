@@ -1,6 +1,8 @@
 import { createContext, useContext, useEffect, useState, useCallback, useRef, ReactNode } from 'react';
 import { groupVideoCallService, GroupCallState, GroupCallInfo, GroupCallParticipant } from '@/lib/groupVideoCallService';
 import { useAuth } from '@/hooks/useAuth';
+import { useCallConfirmation } from '@/hooks/useCallConfirmation';
+import { uiText } from '@/i18n/interfaceText';
 
 interface GroupVideoCallContextType {
   callState: GroupCallState;
@@ -14,7 +16,7 @@ interface GroupVideoCallContextType {
     groupId: string,
     groupName: string,
     participants: Array<{ id: string; name: string; avatar?: string }>
-  ) => Promise<void>;
+  ) => Promise<boolean>;
   acceptCall: () => Promise<void>;
   declineCall: () => void;
   endCall: () => void;
@@ -37,6 +39,8 @@ export function GroupVideoCallProvider({ children }: { children: ReactNode }) {
   const [isVideoEnabled, setIsVideoEnabled] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const isInitialized = useRef(false);
+  const initiatingCall = useRef(false);
+  const { confirmCall, confirmationDialog } = useCallConfirmation(user?.id, callState === 'idle');
 
   useEffect(() => {
     if (user?.id && !isInitialized.current) {
@@ -103,26 +107,41 @@ export function GroupVideoCallProvider({ children }: { children: ReactNode }) {
   ) => {
     if (!user) {
       setError('You must be logged in to make calls');
-      return;
+      return false;
     }
+    if (initiatingCall.current || groupVideoCallService.getCallState() !== 'idle') return false;
+    initiatingCall.current = true;
 
     try {
+      const selectedParticipants = participantsList.map(participant => ({ ...participant }));
+      const confirmed = await confirmCall({
+        title: uiText("Start a group video call?"),
+        description: uiText("Start a video call in {{group}} with {{names}}?", {
+          group: groupName,
+          names: selectedParticipants.map(participant => participant.name).join(", "),
+        }),
+      });
+      if (!confirmed || groupVideoCallService.getCallState() !== 'idle') return false;
       setError(null);
       const callerName = (user as any).firstName || (user as any).username || 'User';
       const callerAvatar = (user as any).profileImageUrl;
       await groupVideoCallService.initiateGroupCall(
         groupId,
         groupName,
-        participantsList,
+        selectedParticipants,
         callerName,
         callerAvatar
       );
       setCurrentCallInfo(groupVideoCallService.getCurrentCallInfo());
       setParticipants(groupVideoCallService.getParticipants().filter(p => p.id !== user.id));
+      return true;
     } catch (err: any) {
       setError(err.message);
+      return false;
+    } finally {
+      initiatingCall.current = false;
     }
-  }, [user]);
+  }, [user, confirmCall]);
 
   const acceptCall = useCallback(async () => {
     try {
@@ -179,6 +198,7 @@ export function GroupVideoCallProvider({ children }: { children: ReactNode }) {
       }}
     >
       {children}
+      {confirmationDialog}
     </GroupVideoCallContext.Provider>
   );
 }

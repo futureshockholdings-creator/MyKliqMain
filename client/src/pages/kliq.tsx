@@ -945,11 +945,12 @@ export default function Kliq() {
       });
 
       const kliqDisplayName = userData.kliqName || 'Kliq Video Call';
-      await initiateGroupCall(
+      const started = await initiateGroupCall(
         `kliq_video_${userData.id}`,
         kliqDisplayName,
         participantsList
       );
+      if (!started) return;
       setIsGroupVideoCallDialogOpen(false);
       setSelectedVideoCallParticipants([]);
     } catch (error: any) {
