@@ -6420,12 +6420,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(403).json({ message: 'You cannot like your own post' });
       }
 
-      await storage.likePost(postId, userId);
+      const addedLike = await storage.likePost(postId, userId);
 
       // Get post details to notify the author
       console.log("Post like notification check:", { postUserId: post?.userId, currentUserId: userId, shouldNotify: post && post.userId !== userId });
       
-      if (post) {
+      if (addedLike) {
         const user = await storage.getUser(userId);
         if (user) {
           console.log("Creating like notification for:", post.userId, "from:", user.firstName);
@@ -6457,7 +6457,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       invalidateCache('posts');
       await cacheService.invalidatePattern('kliq-feed');
       
-      res.json({ success: true });
+      res.json({ success: true, liked: true });
     } catch (error) {
       console.error("Error liking post:", error);
       res.status(500).json({ message: "Failed to like post" });
@@ -6477,7 +6477,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       invalidateCache('posts');
       await cacheService.invalidatePattern('kliq-feed');
       
-      res.json({ success: true });
+      res.json({ success: true, liked: false });
     } catch (error) {
       console.error("Error unliking post:", error);
       res.status(500).json({ message: "Failed to unlike post" });

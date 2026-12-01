@@ -1303,10 +1303,10 @@ export default function Home() {
 
   // Like post mutation
   const likePostMutation = useMutation({
-    mutationFn: async (postId: string) => {
-      await apiRequest("POST", `/api/posts/${postId}/like`);
+    mutationFn: async ({ postId, liked }: { postId: string; liked: boolean }) => {
+      return apiRequest(liked ? "POST" : "DELETE", `/api/posts/${postId}/like`);
     },
-    onMutate: async (postId: string) => {
+    onMutate: async ({ postId, liked }: { postId: string; liked: boolean }) => {
       // Cancel any outgoing refetches
       await queryClient.cancelQueries({ queryKey: ["/api/kliq-feed"] });
       
@@ -1322,18 +1322,12 @@ export default function Home() {
             ...page,
             items: page.items?.map((item: any) => {
               if (item.id === postId) {
-                const isAlreadyLiked = Array.isArray(item.likes) && user && item.likes.some((like: any) => like.userId === (user as any).id);
-                if (isAlreadyLiked) {
-                  return {
-                    ...item,
-                    likes: item.likes.filter((like: any) => like.userId !== (user as any).id)
-                  };
-                } else {
-                  return {
-                    ...item,
-                    likes: [...(Array.isArray(item.likes) ? item.likes : []), { userId: (user as any).id }]
-                  };
-                }
+                const otherLikes = (Array.isArray(item.likes) ? item.likes : [])
+                  .filter((like: any) => like.userId !== userData?.id);
+                return {
+                  ...item,
+                  likes: liked ? [...otherLikes, { userId: userData?.id }] : otherLikes,
+                };
               }
               return item;
             }) || []
@@ -1343,11 +1337,16 @@ export default function Home() {
       
       return { previousFeed, feedQueryKey };
     },
-    onError: (err, postId, context) => {
+    onError: (err, selection, context) => {
       // Rollback on error
       if (context?.previousFeed) {
         queryClient.setQueryData(context.feedQueryKey, context.previousFeed);
       }
+      toast({
+        title: uiText("Error"),
+        description: uiText("Failed to update like"),
+        variant: "destructive",
+      });
     },
     onSettled: async () => {
       // Clear enterprise cache before refetching to ensure server data persists
@@ -2081,8 +2080,10 @@ export default function Home() {
   ];
 
   const handleLikePost = (post: any) => {
-    if (!userData?.id || (post.userId ?? post.author?.id) === userData.id) return;
-    likePostMutation.mutate(post.id);
+    if (!userData?.id || (post.userId ?? post.author?.id) === userData.id || likePostMutation.isPending) return;
+    const isLiked = Array.isArray(post.likes) &&
+      post.likes.some((like: any) => like.userId === userData.id);
+    likePostMutation.mutate({ postId: post.id, liked: !isLiked });
   };
 
   const handleOpenImageViewer = (index: number, media: Array<{ id?: string; mediaUrl: string; mediaType: "image" | "video"; displayOrder?: number }>) => {
@@ -3732,7 +3733,7 @@ export default function Home() {
                       e.stopPropagation();
                       handleLikePost(item);
                     }}
-                    disabled={!userData?.id || (item.userId ?? item.author?.id) === userData.id}
+                    disabled={!userData?.id || (item.userId ?? item.author?.id) === userData.id || likePostMutation.isPending}
                     className={`p-0 h-auto transition-colors ${
                       Array.isArray(item.likes) && user && (user as any).id && item.likes.some((like: any) => like.userId === (user as any).id)
                         ? "text-red-500 hover:bg-red-50" 

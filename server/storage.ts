@@ -233,7 +233,7 @@ export interface IStorage {
   addPostMedia(postId: string, mediaItems: { url: string; type: "image" | "video" }[]): Promise<PostMedia[]>;
   updatePost(postId: string, updates: Partial<Pick<Post, 'content' | 'videoThumbnailUrl'>>): Promise<Post>;
   deletePost(postId: string): Promise<void>;
-  likePost(postId: string, userId: string): Promise<void>;
+  likePost(postId: string, userId: string): Promise<boolean>;
   unlikePost(postId: string, userId: string): Promise<void>;
   getUserReflection(userId: string): Promise<{ posts: any[]; stats: any; message: string }>;
   getUserPostCount(userId: string): Promise<number>;
@@ -1437,20 +1437,34 @@ export class DatabaseStorage implements IStorage {
     await db.delete(posts).where(eq(posts.id, postId));
   }
 
-  async likePost(postId: string, userId: string): Promise<void> {
-    await db.insert(postLikes).values({ postId, userId });
-    await db
-      .update(posts)
-      .set({ likes: sql`COALESCE(${posts.likes}, 0) + 1` })
-      .where(eq(posts.id, postId));
+  async likePost(postId: string, userId: string): Promise<boolean> {
+    return db.transaction(async (tx) => {
+      // Serialize reactions to this post, including retries and separate tabs.
+      const [post] = await tx.select({ id: posts.id }).from(posts)
+        .where(eq(posts.id, postId)).for("update");
+      if (!post) throw new Error("Post not found");
+      const [existing] = await tx.select({ id: postLikes.id }).from(postLikes)
+        .where(and(eq(postLikes.postId, postId), eq(postLikes.userId, userId))).limit(1);
+      if (existing) return false;
+      await tx.insert(postLikes).values({ postId, userId });
+      await tx.update(posts).set({
+        likes: sql`(SELECT COUNT(DISTINCT user_id)::int FROM post_likes WHERE post_id = ${postId})`,
+      }).where(eq(posts.id, postId));
+      return true;
+    });
   }
 
   async unlikePost(postId: string, userId: string): Promise<void> {
-    await db.delete(postLikes).where(and(eq(postLikes.postId, postId), eq(postLikes.userId, userId)));
-    await db
-      .update(posts)
-      .set({ likes: sql`GREATEST(COALESCE(${posts.likes}, 0) - 1, 0)` })
-      .where(eq(posts.id, postId));
+    await db.transaction(async (tx) => {
+      await tx.select({ id: posts.id }).from(posts)
+        .where(eq(posts.id, postId)).for("update");
+      // Delete all of this member's rows, including duplicates from older clients.
+      await tx.delete(postLikes)
+        .where(and(eq(postLikes.postId, postId), eq(postLikes.userId, userId)));
+      await tx.update(posts).set({
+        likes: sql`(SELECT COUNT(DISTINCT user_id)::int FROM post_likes WHERE post_id = ${postId})`,
+      }).where(eq(posts.id, postId));
+    });
   }
 
   async getUserReflection(userId: string): Promise<{ posts: any[]; stats: any; message: string }> {
