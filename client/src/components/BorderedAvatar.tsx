@@ -832,12 +832,21 @@ export function BorderedAvatar({
     );
   };
 
-  // CSS-based border with wrapper
+  // Keep decoration separate from the photo so border transforms never move it.
   if (borderStyle?.wrapper) {
+    const borderPadding = borderStyle.wrapper
+      .split(/\s+/)
+      .filter((className) => className.startsWith("p-"))
+      .join(" ");
+
     return (
       <div className="relative inline-block">
-        <div className={borderStyle.wrapper}>
-          <Avatar className={cn(sizeClass, className)}>
+        <div className={cn("relative isolate rounded-full", borderPadding)}>
+          <div
+            aria-hidden="true"
+            className={cn(borderStyle.wrapper, "pointer-events-none absolute inset-0")}
+          />
+          <Avatar className={cn(sizeClass, className, "relative z-10")}>
             <AvatarImage src={resolvedSrc} alt={alt} className="object-cover" />
             <AvatarFallback className="bg-muted text-foreground">
               {fallback}

@@ -10,3 +10,9 @@ Free monthly borders expire when their available month ends: unequip them and re
 **Why:** The owner requested collection deletion and temporary monthly availability, and explicitly selected “Require claiming again.”
 
 **How to apply:** Preserve the catalog and purchase history when deleting ownership. Use the same UTC calendar month for availability, claim validation, and expiration, including a fresh claim each year.
+
+Profile photos must remain stationary with every border; only the border decoration may spin.
+
+**Why:** The owner disliked borders rotating the entire profile picture and requested this rule for all affected borders.
+
+**How to apply:** Keep decorative animation separate from the photo and badge, including when introducing new borders.
