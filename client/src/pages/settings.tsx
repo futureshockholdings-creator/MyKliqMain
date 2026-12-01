@@ -1346,38 +1346,64 @@ export default function Settings() {
     },
   });
 
+  const applyBorderSelection = async (borderId: string | null) => {
+    // Stop older reads from overwriting the selection confirmed by the server.
+    await Promise.all([
+      queryClient.cancelQueries({ queryKey: ["/api/kliq-koins/my-borders"] }),
+      queryClient.cancelQueries({ queryKey: ["/api/kliq-koins/borders"] }),
+      queryClient.cancelQueries({ queryKey: ["/api/auth/user"] }),
+    ]);
+
+    const ownedBorders = queryClient.getQueryData<any[]>(["/api/kliq-koins/my-borders"]);
+    const selectedBorder = borderId
+      ? ownedBorders?.find((entry) => entry.borderId === borderId)?.border
+      : null;
+
+    queryClient.setQueryData<any[]>(["/api/kliq-koins/my-borders"], (old) =>
+      old?.map((entry) => ({ ...entry, isEquipped: entry.borderId === borderId })));
+    queryClient.setQueryData<any[]>(["/api/kliq-koins/borders"], (old) =>
+      old?.map((border) => ({ ...border, isEquipped: border.id === borderId })));
+    queryClient.setQueryData<any>(["/api/auth/user"], (old) => {
+      if (!old) return old;
+      return {
+        ...old,
+        equippedBorderId: borderId,
+        // Keep the complete public display record, not just the equipped ID.
+        equippedBorder: selectedBorder ?? null,
+      };
+    });
+
+    toast({
+      title: borderId ? uiText("Border equipped successfully!") : uiText("Border removed successfully!"),
+    });
+
+    // Remove private cached copies before the next route reads them. Keep the
+    // current page mounted and its scroll position intact; never reload the app.
+    try {
+      await Promise.all([
+        enhancedCache.removeByPattern('/api/kliq-feed'),
+        enhancedCache.removeByPattern('/api/auth/user'),
+        enhancedCache.removeByPattern('/api/kliq-koins'),
+      ]);
+    } catch (error) {
+      console.log('Border cache clear error (non-critical):', error);
+    }
+
+    // Mark data stale without fetching or resetting the current page. Mounted
+    // queries on the next page visit will refresh normally in the background.
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: ["/api/kliq-koins/my-borders"], refetchType: "none" }),
+      queryClient.invalidateQueries({ queryKey: ["/api/kliq-koins/borders"], refetchType: "none" }),
+      queryClient.invalidateQueries({ queryKey: ["/api/auth/user"], refetchType: "none" }),
+      queryClient.invalidateQueries({ queryKey: ["/api/kliq-feed"], refetchType: "none" }),
+    ]);
+  };
+
   const equipBorder = useMutation({
     mutationFn: async (borderId: string) => {
       return await apiRequest("POST", "/api/kliq-koins/equip-border", { borderId });
     },
-    onSuccess: async () => {
-      // Clear all caches and wait for completion before reload
-      // Use refetchQueries to ensure fresh data is fetched before reload
-      await Promise.all([
-        queryClient.refetchQueries({ queryKey: ["/api/kliq-koins/my-borders"] }),
-        queryClient.refetchQueries({ queryKey: ["/api/kliq-koins/borders"] }),
-        queryClient.refetchQueries({ queryKey: ["/api/auth/user"] }),
-      ]);
-      
-      // Clear enterprise cache (IndexedDB) for feed data
-      try {
-        const { enhancedCache } = await import('@/lib/enterprise/enhancedCache');
-        await enhancedCache.removeByPattern('/api/kliq-feed');
-        await enhancedCache.removeByPattern('/api/auth/user');
-        await enhancedCache.removeByPattern('/api/kliq-koins');
-      } catch (e) {
-        console.log('Cache clear error (non-critical):', e);
-      }
-      
-      // Also invalidate feed queries
-      queryClient.invalidateQueries({ queryKey: ["/api/kliq-feed"] });
-      
-      // Small delay to ensure server cache is invalidated before reload
-      await new Promise(resolve => setTimeout(resolve, 100));
-      
-      // Force hard refresh by reloading the page
-      window.location.reload();
-    },
+    onSuccess: (_data, borderId) => applyBorderSelection(borderId),
     onError: (error: any) => {
       toast({
         title: "Failed to Equip",
@@ -1391,34 +1417,7 @@ export default function Settings() {
     mutationFn: async () => {
       return await apiRequest("POST", "/api/kliq-koins/unequip-border", {});
     },
-    onSuccess: async () => {
-      // Clear all caches and wait for completion before reload
-      // Use refetchQueries to ensure fresh data is fetched before reload
-      await Promise.all([
-        queryClient.refetchQueries({ queryKey: ["/api/kliq-koins/my-borders"] }),
-        queryClient.refetchQueries({ queryKey: ["/api/kliq-koins/borders"] }),
-        queryClient.refetchQueries({ queryKey: ["/api/auth/user"] }),
-      ]);
-      
-      // Clear enterprise cache (IndexedDB) for feed data
-      try {
-        const { enhancedCache } = await import('@/lib/enterprise/enhancedCache');
-        await enhancedCache.removeByPattern('/api/kliq-feed');
-        await enhancedCache.removeByPattern('/api/auth/user');
-        await enhancedCache.removeByPattern('/api/kliq-koins');
-      } catch (e) {
-        console.log('Cache clear error (non-critical):', e);
-      }
-      
-      // Also invalidate feed queries
-      queryClient.invalidateQueries({ queryKey: ["/api/kliq-feed"] });
-      
-      // Small delay to ensure server cache is invalidated before reload
-      await new Promise(resolve => setTimeout(resolve, 100));
-      
-      // Force hard refresh by reloading the page
-      window.location.reload();
-    },
+    onSuccess: () => applyBorderSelection(null),
     onError: (error: any) => {
       toast({
         title: "Failed to Remove",

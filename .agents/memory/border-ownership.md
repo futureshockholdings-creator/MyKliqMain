@@ -16,3 +16,9 @@ Profile photos must remain stationary with every border; only the border decorat
 **Why:** The owner disliked borders rotating the entire profile picture and requested this rule for all affected borders.
 
 **How to apply:** Keep decorative animation separate from the photo and badge, including when introducing new borders.
+
+Equipping and unequipping must confirm with a success toast without reloading the app, jumping to the top, or showing the startup splash.
+
+**Why:** The owner found the old forced reload disruptive and wants the updated border visible when returning to Headlines.
+
+**How to apply:** Preserve the current page and scroll position, update the confirmed selection locally, and refresh stale display data through normal navigation rather than restarting the browser.
