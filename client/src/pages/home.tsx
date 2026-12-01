@@ -232,7 +232,7 @@ function EditPostForm({ post, onUpdate, onSaved, onOptimisticDelete }: { post: a
 }
 
 // Edit Comment Form Component
-function EditCommentForm({ comment, onUpdate }: { comment: any; onUpdate: () => void }) {
+function EditCommentForm({ comment, onUpdate }: { comment: any; onUpdate: (deletedCommentId?: string) => void | Promise<void> }) {
   useUiLanguage();
   const [editContent, setEditContent] = useState(comment.content || '');
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -262,7 +262,7 @@ function EditCommentForm({ comment, onUpdate }: { comment: any; onUpdate: () => 
         className: "bg-white text-black border-gray-300",
       });
 
-      onUpdate();
+      await onUpdate();
     } catch (error) {
       console.error('Error updating comment:', error);
       toast({
@@ -287,7 +287,7 @@ function EditCommentForm({ comment, onUpdate }: { comment: any; onUpdate: () => 
       });
 
       setShowDeleteDialog(false);
-      onUpdate();
+      await onUpdate(comment.id);
     } catch (error) {
       console.error('Error deleting comment:', error);
       toast({
@@ -321,7 +321,7 @@ function EditCommentForm({ comment, onUpdate }: { comment: any; onUpdate: () => 
               {uiText("Delete Comment")}
             </Button>
           </DialogTrigger>
-          <DialogContent className="sm:max-w-md bg-card border-border">
+          <DialogContent data-comment-editor className="sm:max-w-md bg-card border-border">
             <DialogHeader>
               <DialogTitle className="text-foreground">{uiText("Confirm Delete")}</DialogTitle>
             </DialogHeader>
@@ -456,6 +456,7 @@ export default function Home() {
   const notificationTargetRef = useRef<HTMLDivElement>(null);
   const [newPost, setNewPost] = useState("");
   const [editingPostId, setEditingPostId] = useState<string | null>(null);
+  const [editingComment, setEditingComment] = useState<any | null>(null);
   const [showFilters, setShowFilters] = useState(false);
   const [showMediaUpload, setShowMediaUpload] = useState(false);
   const [showStoryUpload, setShowStoryUpload] = useState(false);
@@ -579,7 +580,7 @@ export default function Home() {
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       // Close all expanded comments when clicking outside
-      if (!event.target || !(event.target as Element).closest('.comments-section')) {
+      if (!event.target || !(event.target as Element).closest('.comments-section, [data-comment-editor]')) {
         setExpandedComments(new Set());
       }
     };
@@ -2139,6 +2140,40 @@ export default function Home() {
   const handleLikeComment = (comment: any) => {
     if (!userData?.id || (comment.userId ?? comment.author?.id) === userData.id) return;
     likeCommentMutation.mutate(comment.id);
+  };
+
+  const handleCommentSaved = async (deletedCommentId?: string) => {
+    await queryClient.cancelQueries({ queryKey: ["/api/kliq-feed"] });
+    if (deletedCommentId) {
+      // Remove by persistent ID in every cached feed, never by list position.
+      queryClient.setQueriesData({ queryKey: ["/api/kliq-feed"] }, (old: any) => {
+        if (!old?.pages) return old;
+        return {
+          ...old,
+          pages: old.pages.map((page: any) => ({
+            ...page,
+            items: page.items?.map((item: any) => {
+              if (!Array.isArray(item.comments) ||
+                  !item.comments.some((comment: any) => comment.id === deletedCommentId)) return item;
+              return {
+                ...item,
+                comments: item.comments.filter((comment: any) => comment.id !== deletedCommentId),
+                ...(typeof item._commentsCount === "number"
+                  ? { _commentsCount: Math.max(0, item._commentsCount - 1) } : {}),
+              };
+            }),
+          })),
+        };
+      });
+    }
+    setEditingComment(null);
+    try {
+      const { enhancedCache } = await import('@/lib/enterprise/enhancedCache');
+      await enhancedCache.removeByPattern('/api/kliq-feed');
+    } catch (error) {
+      console.log('Comment cache clear error (non-critical):', error);
+    }
+    void queryClient.invalidateQueries({ queryKey: ["/api/kliq-feed"] });
   };
 
   const handleReplyToComment = (commentId: string) => {
@@ -3853,29 +3888,20 @@ export default function Home() {
 
                                 {/* Edit button - only show for comment author */}
                                 {comment.author?.id === userData?.id && (
-                                  <Dialog>
-                                    <DialogTrigger asChild>
-                                      <Button
-                                        variant="ghost"
-                                        size="sm"
-                                        className="h-6 w-6 p-0 text-muted-foreground hover:text-foreground"
-                                        data-testid={`button-edit-comment-${comment.id}`}
-                                      >
-                                        <Edit className="h-3 w-3" />
-                                      </Button>
-                                    </DialogTrigger>
-                                    <DialogContent className="sm:max-w-md bg-card border-border">
-                                      <DialogHeader>
-                                        <DialogTitle className="text-foreground">{uiText("Edit Comment")}</DialogTitle>
-                                      </DialogHeader>
-                                      <EditCommentForm 
-                                        comment={comment} 
-                                        onUpdate={() => {
-                                          queryClient.refetchQueries({ queryKey: ['/api/kliq-feed'] });
-                                        }}
-                                      />
-                                    </DialogContent>
-                                  </Dialog>
+                                  <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    className="h-6 w-6 p-0 text-muted-foreground hover:text-foreground"
+                                    data-testid={`button-edit-comment-${comment.id}`}
+                                    onClick={(event) => {
+                                      event.preventDefault();
+                                      event.stopPropagation();
+                                      // Capture the chosen comment, independent of feed reordering.
+                                      setEditingComment({ ...comment });
+                                    }}
+                                  >
+                                    <Edit className="h-3 w-3" />
+                                  </Button>
                                 )}
 
                                 <Button
@@ -4231,6 +4257,24 @@ export default function Home() {
         type="story"
         userId={userData?.id}
       />
+
+      {/* One comment editor, explicitly bound to the selected comment's ID. */}
+      <Dialog open={!!editingComment} onOpenChange={(open) => {
+        if (!open) setEditingComment(null);
+      }}>
+        <DialogContent data-comment-editor className="sm:max-w-md bg-card border-border">
+          <DialogHeader>
+            <DialogTitle className="text-foreground">{uiText("Edit Comment")}</DialogTitle>
+          </DialogHeader>
+          {editingComment && (
+            <EditCommentForm
+              key={editingComment.id}
+              comment={editingComment}
+              onUpdate={handleCommentSaved}
+            />
+          )}
+        </DialogContent>
+      </Dialog>
 
       {/* Share Dialog */}
       <Dialog open={showShareDialog} onOpenChange={setShowShareDialog}>
