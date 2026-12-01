@@ -5833,6 +5833,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ message: "Invalid invite code" });
       }
 
+      // Resolve ownership before any membership checks or join side effects.
+      // This also covers retained aliases for the owner's previous codes.
+      if (inviter.id === userId) {
+        return res.status(400).json({
+          code: "OWN_KLIQ_INVITE",
+          message: "You are already the owner of this Kliq. You cannot join using your own invite code.",
+        });
+      }
+
       // Check if kliq is closed to new members
       if (inviter.kliqClosed) {
         return res.status(400).json({ message: "This kliq is closed to new members" });

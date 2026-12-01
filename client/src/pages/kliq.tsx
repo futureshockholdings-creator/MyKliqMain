@@ -224,21 +224,8 @@ export default function Kliq() {
     joinInFlight.current = true;
     setIsJoiningKliq(true);
     try {
-      // First validate the invite code
-      const validationResponse = await apiRequest("POST", "/api/auth/validate-invite-code", {
-        inviteCode: code
-      });
-
-      if (!validationResponse.success) {
-        toast({
-          title: "Invalid invite code",
-          description: validationResponse.message || "This invite code is not valid",
-          variant: "destructive",
-        });
-        return;
-      }
-
-      // Use the invite code to join the kliq
+      // The authenticated endpoint validates ownership and membership before
+      // joining, including when the owner's kliq is closed or already full.
       const response = await apiRequest("POST", "/api/friends/invite", {
         inviteCode: code
       });
@@ -256,9 +243,7 @@ export default function Kliq() {
       } else {
         toast({
           title: "Joined kliq!",
-          description: validationResponse.kliqOwner?.firstName
-            ? `You've successfully joined ${validationResponse.kliqOwner.firstName}'s kliq!`
-            : "You've successfully joined this kliq!",
+          description: "You've successfully joined this kliq!",
         });
       }
 
@@ -295,10 +280,21 @@ export default function Kliq() {
       }
       
       let errorMessage = "Unable to join this kliq. Please try again.";
+      let errorCode: string | undefined;
       try {
         const response = JSON.parse(error.message.slice(error.message.indexOf("{")));
         if (typeof response.message === "string") errorMessage = response.message;
+        if (typeof response.code === "string") errorCode = response.code;
       } catch { /* Network errors do not contain an API error response. */ }
+      if (errorCode === "OWN_KLIQ_INVITE") {
+        toast({
+          title: uiText("You are already the owner of this Kliq"),
+          description: uiText("You cannot join using your own invite code."),
+          variant: "default",
+          style: { color: "#000000", backgroundColor: "#ffffff" },
+        });
+        return;
+      }
       if ([
         "already friends with this user",
         "user is already part of this kliq",
