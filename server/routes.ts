@@ -6381,7 +6381,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         memeId: originalPost.memeId,
         movieconId: originalPost.movieconId,
         sharedFromPostId: postId,
-        originalAuthorId: originalPost.userId,
+        originalAuthorId: originalPost.originalAuthorId || originalPost.userId,
         postType: originalPost.postType || 'regular',
       };
       

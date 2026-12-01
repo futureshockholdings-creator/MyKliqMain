@@ -180,6 +180,7 @@ import {
 import { db } from "./db";
 import { editPollAnswers, getPollAnswers, PollInputError, validatePollLabels } from "@shared/pollOptions";
 import { eq, and, desc, sql, inArray, like, or, asc, lt, gt, lte, gte, count, countDistinct, not, isNull, isNotNull } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import { FeedCurationIntelligence } from './feedCurationIntelligence';
 import { cacheService } from './cacheService';
 import { randomUUID } from "crypto";
@@ -852,6 +853,7 @@ export class DatabaseStorage implements IStorage {
 
   // Post operations
   async getPosts(userId: string, filters: string[], postId?: string): Promise<(Omit<Post, 'likes'> & { author: User; likes: PostLike[]; comments: (Comment & { author: User })[] })[]> {
+    const originalPostAuthor = alias(users, "original_post_author");
     // Get user's friends first
     const userFriends = await this.getFriends(userId);
     const friendIds = userFriends.map(f => f.friendId);
@@ -895,6 +897,11 @@ export class DatabaseStorage implements IStorage {
         updatedAt: posts.updatedAt,
         sharedFromPostId: posts.sharedFromPostId,
         originalAuthorId: posts.originalAuthorId,
+        originalAuthor: {
+          id: originalPostAuthor.id,
+          firstName: originalPostAuthor.firstName,
+          lastName: originalPostAuthor.lastName,
+        },
         postType: posts.postType,
         videoThumbnailUrl: posts.videoThumbnailUrl,
         author: users,
@@ -905,6 +912,7 @@ export class DatabaseStorage implements IStorage {
       })
       .from(posts)
       .innerJoin(users, eq(posts.userId, users.id))
+      .leftJoin(originalPostAuthor, eq(posts.originalAuthorId, originalPostAuthor.id))
       .leftJoin(profileBorders, eq(users.equippedBorderId, profileBorders.id))
       .leftJoin(gifs, eq(posts.gifId, gifs.id))
       .leftJoin(memes, eq(posts.memeId, memes.id))
@@ -1004,6 +1012,7 @@ export class DatabaseStorage implements IStorage {
       updatedAt: post.updatedAt,
       sharedFromPostId: post.sharedFromPostId,
       originalAuthorId: post.originalAuthorId,
+      originalAuthor: post.originalAuthor,
       postType: post.postType,
       videoThumbnailUrl: post.videoThumbnailUrl,
       author: post.author,

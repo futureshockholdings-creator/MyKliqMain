@@ -8,7 +8,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { BorderedAvatar } from "@/components/BorderedAvatar";
 import { Badge } from "@/components/ui/badge";
 import { FilterManager } from "@/components/filter-manager";
-import { Heart, MessageCircle, Send, Image as ImageIcon, Smile, Camera, Clapperboard, Plus, MapPin, Loader2, Edit, Calendar, Clock, Check, HelpCircle, X, Zap, ExternalLink, Video, AlertTriangle, PlusCircle, Trash2, Star } from "lucide-react";
+import { Heart, MessageCircle, Send, Image as ImageIcon, Smile, Camera, Clapperboard, Plus, MapPin, Loader2, Edit, Calendar, Clock, Check, HelpCircle, X, Zap, ExternalLink, Video, AlertTriangle, PlusCircle, Trash2, Star, Repeat2 } from "lucide-react";
 import { SiX, SiFacebook, SiInstagram, SiTiktok, SiYoutube, SiTwitch, SiDiscord, SiReddit, SiPinterest } from "react-icons/si";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription } from "@/components/ui/dialog";
@@ -3692,6 +3692,23 @@ export default function Home() {
 
               </div>
               
+              {(item.sharedFromPostId || item.originalAuthorId) && (
+                <div
+                  className="flex items-start gap-2 mb-3 rounded-md bg-muted/50 px-3 py-2 text-sm text-muted-foreground"
+                  data-testid={`shared-post-attribution-${item.id}`}
+                >
+                  <Repeat2 className="h-4 w-4 mt-0.5 shrink-0" aria-hidden="true" />
+                  <p className="min-w-0 break-words">
+                    <span className="font-medium">{uiText("Shared Post")}</span>
+                    {" — "}
+                    <span className="font-semibold text-foreground">
+                      {[item.originalAuthor?.firstName, item.originalAuthor?.lastName]
+                        .filter(Boolean).join(" ") || uiText("Unknown")}
+                    </span>
+                  </p>
+                </div>
+              )}
+
               {item.content && (
                 <PostContentWithEmbeds
                   content={item.content}
