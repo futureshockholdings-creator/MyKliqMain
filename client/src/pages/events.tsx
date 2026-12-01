@@ -26,6 +26,13 @@ interface CountdownProps {
   targetDate: string;
 }
 
+// datetime-local expects the device's local wall time, not a sliced UTC string.
+function toLocalDateTimeInput(value: Date | string): string {
+  const date = typeof value === "string" ? new Date(value) : value;
+  const pad = (part: number) => String(part).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
 function Countdown({ targetDate }: CountdownProps) {
   useUiLanguage();
   const [timeLeft, setTimeLeft] = useState({ days: 0, hours: 0, minutes: 0, seconds: 0 });
@@ -96,6 +103,7 @@ export default function Events() {
   const [showMediaUpload, setShowMediaUpload] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [editingEvent, setEditingEvent] = useState<any | null>(null);
+  const [originalEventDateInput, setOriginalEventDateInput] = useState("");
   const [newEvent, setNewEvent] = useState({
     title: "",
     description: "",
@@ -327,9 +335,11 @@ export default function Events() {
   };
 
   const handleEditEvent = (event: any) => {
+    const localEventDate = toLocalDateTimeInput(event.eventDate);
+    setOriginalEventDateInput(localEventDate);
     setEditingEvent({
       ...event,
-      eventDate: new Date(event.eventDate).toISOString().slice(0, 16), // Convert to datetime-local format
+      eventDate: localEventDate,
     });
     setShowEditEvent(true);
   };
@@ -350,7 +360,11 @@ export default function Events() {
         title: editingEvent.title,
         description: editingEvent.description,
         location: editingEvent.location,
-        eventDate: new Date(editingEvent.eventDate).toISOString(),
+        // A title/location/media edit must not rewrite the saved instant,
+        // including its seconds or its offset during daylight-saving changes.
+        ...(editingEvent.eventDate !== originalEventDateInput
+          ? { eventDate: new Date(editingEvent.eventDate).toISOString() }
+          : {}),
         mediaUrl: editingEvent.mediaUrl,
         mediaType: editingEvent.mediaType,
       }
@@ -502,7 +516,7 @@ export default function Events() {
                   value={newEvent.eventDate}
                   onChange={(e) => setNewEvent(prev => ({ ...prev, eventDate: e.target.value }))}
                   className="bg-white border-gray-300 text-black"
-                  min={new Date().toISOString().slice(0, 16)}
+                  min={toLocalDateTimeInput(new Date())}
                   data-testid="input-event-datetime"
                 />
               </div>
@@ -599,7 +613,7 @@ export default function Events() {
                   value={editingEvent?.eventDate || ""}
                   onChange={(e) => setEditingEvent((prev: any) => ({ ...prev, eventDate: e.target.value }))}
                   className="bg-white border-gray-300 text-black"
-                  min={new Date().toISOString().slice(0, 16)}
+                  min={toLocalDateTimeInput(new Date())}
                   data-testid="input-edit-event-datetime"
                 />
               </div>
