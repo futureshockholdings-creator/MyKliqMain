@@ -12650,9 +12650,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         const currentRewardCount = parseInt(rewardCountResult.rows[0].count);
         const remainingSlots = MAX_REWARDED_TEAMS - currentRewardCount;
 
-        // Deduplicate input teams by teamId
+        // ESPN reuses team IDs across sports; never discard a different
+        // sport's selection just because its numeric team ID matches.
         const uniqueTeams = Array.from(
-          new Map(teams.map(team => [team.teamId, team])).values()
+          new Map(teams.map(team => [JSON.stringify([team.sport, String(team.teamId)]), team])).values()
         );
 
         // Delete existing preferences

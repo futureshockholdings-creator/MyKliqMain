@@ -382,9 +382,11 @@ function SportsPreferences() {
   const handleTeamToggle = (team: Team) => {
     setSelectedTeams(prev => {
       const teamIdStr = String(team.id);
-      const exists = prev.find(t => String(t.id) === teamIdStr);
+      const matchesTeam = (candidate: Team) =>
+        candidate.sport === team.sport && String(candidate.id) === teamIdStr;
+      const exists = prev.some(matchesTeam);
       if (exists) {
-        return prev.filter(t => String(t.id) !== teamIdStr);
+        return prev.filter(t => !matchesTeam(t));
       } else {
         return [...prev, team];
       }
@@ -818,12 +820,15 @@ function SportsPreferences() {
                         <div className="grid gap-2 max-h-64 overflow-y-auto">
                           {allTeams.map((team) => {
                             const teamIdStr = String(team.id);
-                            const isSelected = selectedTeams.some(t => String(t.id) === teamIdStr);
-                            const isAlreadyFollowing = userPreferences.some(p => String(p.teamId) === teamIdStr);
+                            // ESPN IDs are unique within a sport, not across leagues.
+                            const isSelected = selectedTeams.some(t =>
+                              t.sport === team.sport && String(t.id) === teamIdStr);
+                            const isAlreadyFollowing = userPreferences.some(p =>
+                              p.sport === team.sport && String(p.teamId) === teamIdStr);
                             
                             return (
                               <button
-                                key={team.id}
+                                key={`${team.sport}-${team.id}`}
                                 onClick={() => !isAlreadyFollowing && handleTeamToggle(team)}
                                 disabled={isAlreadyFollowing}
                                 className={`flex items-center gap-3 p-3 rounded-lg border transition-colors text-left ${
@@ -833,7 +838,7 @@ function SportsPreferences() {
                                     ? 'bg-purple-600/30 border-purple-400'
                                     : 'bg-white/5 border-white/10 hover:bg-white/10'
                                 }`}
-                                data-testid={`button-toggle-team-${team.id}`}
+                                data-testid={`button-toggle-team-${team.sport}-${team.id}`}
                               >
                                 {team.logo && (
                                   <img
