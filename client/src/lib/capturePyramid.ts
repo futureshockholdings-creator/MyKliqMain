@@ -70,6 +70,28 @@ export async function capturePyramid(element: HTMLDivElement): Promise<string> {
       const title = clonedPyramid.querySelector<HTMLElement>("[data-pyramid-title]");
       if (title) Object.assign(title.style, { lineHeight: "1.6", paddingBlock: "4px", overflowWrap: "anywhere" });
 
+      // Give the count its own centered box instead of relying on the inline
+      // badge baseline, which html2canvas can offset when rendering text.
+      const header = clonedPyramid.querySelector<HTMLElement>("[data-pyramid-header]");
+      if (header) Object.assign(header.style, {
+        display: "flex",
+        flexDirection: "column",
+        alignItems: "center",
+        textAlign: "center",
+      });
+      const count = clonedPyramid.querySelector<HTMLElement>("[data-pyramid-count]");
+      if (count) Object.assign(count.style, {
+        display: "block",
+        flexShrink: "0",
+        width: "max-content",
+        maxWidth: "100%",
+        marginLeft: "auto",
+        marginRight: "auto",
+        padding: "4px 10px",
+        lineHeight: "1.6",
+        textAlign: "center",
+      });
+
       // Avoid capturing a drag, hover enlargement, or hold animation mid-frame.
       const exportStyles = clonedDocument.createElement("style");
       exportStyles.textContent = `

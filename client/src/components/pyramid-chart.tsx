@@ -268,14 +268,14 @@ export const PyramidChart = forwardRef<HTMLDivElement, PyramidChartProps>(functi
 
   return (
     <div ref={ref} data-pyramid-capture-root className="bg-card border border-border rounded-xl p-6 space-y-6">
-      <div className="text-center">
+      <div data-pyramid-header className="text-center">
         <h3 data-pyramid-title className="text-xl font-bold text-primary mb-2">
           {kliqLeftEmoji} {kliqName || uiText("My Kliq")} {kliqRightEmoji}
         </h3>
         <p className="text-muted-foreground text-sm mb-4">
           {uiText("Your friendship pyramid")}
         </p>
-        <Badge variant="outline" className="border-primary text-primary">
+        <Badge data-pyramid-count variant="outline" className="border-primary text-primary">
           {uiText("{{length}}/{{maxFriends}} Friends", { "length": friends.length, "maxFriends": maxFriends })}</Badge>
       </div>
 
