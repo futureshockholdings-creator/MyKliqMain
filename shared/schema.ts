@@ -664,7 +664,8 @@ export const polls = pgTable("polls", {
   userId: varchar("user_id").references(() => users.id, { onDelete: "cascade" }).notNull(),
   title: varchar("title").notNull(),
   description: text("description"),
-  options: text("options").array().notNull(), // Array of poll options
+  options: text("options").array().notNull(), // Active labels for legacy clients
+  optionDefinitions: jsonb("option_definitions").$type<import("./pollOptions").PollAnswer[]>(),
   expiresAt: timestamp("expires_at").notNull(), // When the poll expires
   isActive: boolean("is_active").default(true),
   createdAt: timestamp("created_at").defaultNow(),
@@ -681,7 +682,7 @@ export const pollVotes = pgTable("poll_votes", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   pollId: varchar("poll_id").references(() => polls.id, { onDelete: "cascade" }).notNull(),
   userId: varchar("user_id").references(() => users.id, { onDelete: "cascade" }).notNull(),
-  selectedOption: integer("selected_option").notNull(), // Index of the selected option
+  selectedOption: integer("selected_option").notNull(), // Permanent answer ID, not display position
   createdAt: timestamp("created_at").defaultNow(),
 }, (table) => [
   // Ensure one vote per user per poll
@@ -1541,7 +1542,7 @@ export type Notification = typeof notifications.$inferSelect;
 export type InsertNotification = z.infer<typeof insertNotificationSchema>;
 
 // Poll types
-export const insertPollSchema = createInsertSchema(polls).omit({ id: true, createdAt: true, updatedAt: true });
+export const insertPollSchema = createInsertSchema(polls).omit({ id: true, createdAt: true, updatedAt: true, optionDefinitions: true });
 export type InsertPoll = z.infer<typeof insertPollSchema>;
 export type Poll = typeof polls.$inferSelect;
 

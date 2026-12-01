@@ -23,6 +23,7 @@ import { resolveTikTokEmbed } from "./tiktokEmbed";
 import { resolveFacebookEmbed } from "./facebookEmbed";
 import { getTikTokPreview } from "./tiktokPreview";
 import { isReadableInviteCode, normalizeInviteCode } from "@shared/inviteCodes";
+import { getPollAnswers, PollInputError } from "@shared/pollOptions";
 import { replaceLegacyInviteCode } from "./inviteCodeService";
 import { performanceOptimizer } from "./performanceOptimizer";
 import { createPasswordChangeHandler } from "./passwordChange";
@@ -1068,7 +1069,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const { sql } = await import('drizzle-orm');
 
       // Get active polls
-      const pollsList = await storage.getPolls();
+      const pollsList = await storage.getPolls(userId);
       const activePolls = pollsList
         .filter((p: any) => p.isActive && new Date(p.expiresAt) > new Date())
         .slice(offset, offset + limit);
@@ -1083,14 +1084,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         const totalVotes = votes.length;
         
         // Calculate vote counts per option
-        const optionCounts = poll.options.map((_: any, index: number) => {
-          const count = votes.filter(v => v.optionIndex === index).length;
-          return {
-            option: poll.options[index],
-            votes: count,
-            percentage: totalVotes > 0 ? (count / totalVotes) * 100 : 0,
-          };
-        });
+        const optionCounts = await storage.getPollResults(poll.id);
 
         // Get poll author
         const author = await storage.getUser(poll.userId);
@@ -1106,7 +1100,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           createdAt: poll.createdAt,
           totalVotes,
           hasVoted: !!userVote,
-          userVotedOption: userVote?.optionIndex,
+          userVotedOption: userVote ? optionCounts.findIndex(option => option.index === userVote.selectedOption) : null,
           author: {
             id: author?.id || poll.userId,
             firstName: author?.firstName || 'Unknown',
@@ -1191,9 +1185,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const userId = (req as any).userId;
       const { pollId } = req.params;
-      const { optionIndex } = req.body;
+      const { optionIndex, optionId, optionLabel } = req.body;
+      const answerId = optionId ?? optionIndex;
 
-      if (typeof optionIndex !== 'number') {
+      if (!Number.isInteger(answerId) || answerId < 0 ||
+          (optionLabel !== undefined && typeof optionLabel !== "string")) {
         return res.status(400).json({ message: 'Option index is required' });
       }
 
@@ -1206,7 +1202,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: 'Poll is no longer active' });
       }
 
-      if (optionIndex < 0 || optionIndex >= poll.options.length) {
+      if (!getPollAnswers(poll).some(answer => answer.id === answerId && !answer.removed)) {
         return res.status(400).json({ message: 'Invalid option index' });
       }
 
@@ -1224,11 +1220,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       // Create vote
-      await db.insert(pollVotes).values({
+      await storage.votePoll({
         pollId,
         userId,
-        optionIndex,
-      });
+        selectedOption: answerId,
+      }, optionLabel);
 
       // Get updated vote counts
       const votes = await db.query.pollVotes.findMany({
@@ -1236,14 +1232,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
 
       const totalVotes = votes.length;
-      const optionCounts = poll.options.map((_: any, index: number) => {
-        const count = votes.filter(v => v.optionIndex === index).length;
-        return {
-          option: poll.options[index],
-          votes: count,
-          percentage: totalVotes > 0 ? (count / totalVotes) * 100 : 0,
-        };
-      });
+      const optionCounts = await storage.getPollResults(pollId);
 
       // Get poll author
       const author = await storage.getUser(poll.userId);
@@ -1261,7 +1250,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           createdAt: poll.createdAt,
           totalVotes,
           hasVoted: true,
-          userVotedOption: optionIndex,
+          userVotedOption: optionCounts.findIndex(option => option.index === answerId),
           author: {
             id: author?.id || poll.userId,
             firstName: author?.firstName || 'Unknown',
@@ -1271,6 +1260,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         },
       });
     } catch (error) {
+      if (error instanceof PollInputError) return res.status(error.status).json({ message: error.message });
       console.error('Mobile poll vote error:', error);
       res.status(500).json({ message: 'Failed to vote on poll' });
     }
@@ -1298,14 +1288,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const userVote = votes.find(v => v.userId === userId);
       const totalVotes = votes.length;
       
-      const optionCounts = poll.options.map((_: any, index: number) => {
-        const count = votes.filter(v => v.optionIndex === index).length;
-        return {
-          option: poll.options[index],
-          votes: count,
-          percentage: totalVotes > 0 ? (count / totalVotes) * 100 : 0,
-        };
-      });
+      const optionCounts = await storage.getPollResults(pollId);
 
       const author = await storage.getUser(poll.userId);
 
@@ -1321,7 +1304,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           createdAt: poll.createdAt,
           totalVotes,
           hasVoted: !!userVote,
-          userVotedOption: userVote?.optionIndex,
+          userVotedOption: userVote ? optionCounts.findIndex(option => option.index === userVote.selectedOption) : null,
           author: {
             id: author?.id || poll.userId,
             firstName: author?.firstName || 'Unknown',
@@ -10059,7 +10042,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const userId = req.user.claims.sub;
       const { pollId } = req.params;
-      const { title, description, options, expiresAt } = req.body;
+      const { title, description, options, expiresAt, optionIds, expectedAnswers } = req.body;
 
       const poll = await storage.getPollById(pollId);
       if (!poll) {
@@ -10076,9 +10059,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (options !== undefined) updates.options = options;
       if (expiresAt !== undefined) updates.expiresAt = new Date(expiresAt);
 
-      const updatedPoll = await storage.updatePoll(pollId, updates);
+      if (optionIds !== undefined && (!Array.isArray(optionIds) ||
+          optionIds.some((id: unknown) => id !== null && (!Number.isInteger(id) || Number(id) < 0)))) {
+        return res.status(400).json({ message: "Invalid poll answer identities." });
+      }
+      if (expectedAnswers !== undefined && typeof expectedAnswers !== "string") {
+        return res.status(400).json({ message: "Invalid poll edit version." });
+      }
+      const updatedPoll = await storage.updatePoll(pollId, updates, optionIds, expectedAnswers);
+      const { invalidateCache } = await import("./cache");
+      invalidateCache("kliq-feed");
+      await cacheService.invalidatePattern("kliq-feed:");
       res.json(updatedPoll);
     } catch (error) {
+      if (error instanceof PollInputError) return res.status(error.status).json({ message: error.message });
       console.error("Error updating poll:", error);
       res.status(500).json({ message: "Failed to update poll" });
     }
@@ -10111,6 +10105,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       res.json(poll);
     } catch (error) {
+      if (error instanceof PollInputError) return res.status(error.status).json({ message: error.message });
       console.error("Error creating poll:", error);
       res.status(500).json({ message: "Failed to create poll" });
     }
@@ -10136,9 +10131,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const userId = req.user.claims.sub;
       const { pollId } = req.params;
-      const { selectedOption } = req.body;
+      const { selectedOption, optionLabel } = req.body;
 
-      if (typeof selectedOption !== 'number') {
+      if (!Number.isInteger(selectedOption) || selectedOption < 0 ||
+          (optionLabel !== undefined && typeof optionLabel !== "string")) {
         return res.status(400).json({ message: "Selected option must be a number" });
       }
 
@@ -10148,7 +10144,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         selectedOption,
       });
 
-      const vote = await storage.votePoll(voteData);
+      const vote = await storage.votePoll(voteData, optionLabel);
       console.log(`User ${userId} voted ${selectedOption} on poll ${pollId}`);
       
       // Get fresh poll results after the vote
@@ -10157,6 +10153,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       res.json({ vote, results: updatedResults });
     } catch (error) {
+      if (error instanceof PollInputError) return res.status(error.status).json({ message: error.message });
       console.error("Error voting on poll:", error);
       res.status(500).json({ message: "Failed to vote on poll" });
     }

@@ -178,6 +178,7 @@ import {
   type InsertPostMedia,
 } from "@shared/schema";
 import { db } from "./db";
+import { editPollAnswers, getPollAnswers, PollInputError, validatePollLabels } from "@shared/pollOptions";
 import { eq, and, desc, sql, inArray, like, or, asc, lt, gt, lte, gte, count, countDistinct, not, isNull, isNotNull } from "drizzle-orm";
 import { FeedCurationIntelligence } from './feedCurationIntelligence';
 import { cacheService } from './cacheService';
@@ -440,10 +441,11 @@ export interface IStorage {
   deleteGif(id: string): Promise<void>;
 
   // Poll operations
-  getPolls(userId: string): Promise<(Poll & { author: User; votes: PollVote[]; totalVotes: number; userVote?: PollVote })[]>;
+  getPolls(userId: string, authorId?: string): Promise<(Poll & { author: User; votes: PollVote[]; totalVotes: number; userVote?: PollVote })[]>;
   getPollById(pollId: string): Promise<Poll | undefined>;
   createPoll(poll: InsertPoll): Promise<Poll>;
-  votePoll(vote: InsertPollVote): Promise<PollVote>;
+  votePoll(vote: InsertPollVote, expectedLabel?: string): Promise<PollVote>;
+  updatePoll(pollId: string, updates: Partial<Pick<Poll, 'title' | 'description' | 'options' | 'expiresAt'>>, optionIds?: (number | null)[], expectedAnswers?: string): Promise<Poll>;
   getUserPollVote(pollId: string, userId: string): Promise<PollVote | undefined>;
   getPollResults(pollId: string): Promise<{ option: string; index: number; votes: number; percentage: number }[]>;
   deletePoll(pollId: string): Promise<void>;
@@ -1087,6 +1089,7 @@ export class DatabaseStorage implements IStorage {
             title: polls.title,
             description: polls.description,
             options: polls.options,
+            optionDefinitions: polls.optionDefinitions,
             expiresAt: polls.expiresAt,
             isActive: polls.isActive,
             createdAt: polls.createdAt,
@@ -1239,6 +1242,7 @@ export class DatabaseStorage implements IStorage {
         title: poll.title,
         description: poll.description,
         options: poll.options,
+        optionDefinitions: poll.optionDefinitions,
         expiresAt: poll.expiresAt,
         isActive: poll.isActive,
         createdAt: poll.createdAt,
@@ -4309,26 +4313,46 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createPoll(poll: InsertPoll): Promise<Poll> {
-    const [newPoll] = await db.insert(polls).values(poll).returning();
+    validatePollLabels(poll.options);
+    const options = poll.options.map(label => label.trim());
+    const [newPoll] = await db.insert(polls).values({
+      ...poll,
+      options,
+      optionDefinitions: options.map((label, id) => ({ id, label, removed: false })),
+    }).returning();
     return newPoll;
   }
 
-  async votePoll(vote: InsertPollVote): Promise<PollVote> {
-    // First, check if user already voted on this poll
-    const existingVote = await this.getUserPollVote(vote.pollId, vote.userId);
-    if (existingVote) {
-      // Update existing vote
-      const [updatedVote] = await db
-        .update(pollVotes)
-        .set({ selectedOption: vote.selectedOption })
-        .where(and(eq(pollVotes.pollId, vote.pollId), eq(pollVotes.userId, vote.userId)))
-        .returning();
-      return updatedVote;
-    } else {
-      // Create new vote
-      const [newVote] = await db.insert(pollVotes).values(vote).returning();
-      return newVote;
-    }
+  async votePoll(vote: InsertPollVote, expectedLabel?: string): Promise<PollVote> {
+    return db.transaction(async tx => {
+      // Edits and votes share the same lock, so a concurrent edit cannot
+      // change the meaning of a choice between validation and saving.
+      const [poll] = await tx.select().from(polls).where(eq(polls.id, vote.pollId)).for("update");
+      if (!poll) throw new PollInputError("Poll not found.", 404);
+      if (!poll.isActive || poll.expiresAt <= new Date()) {
+        throw new PollInputError("This poll is no longer active.");
+      }
+      const answers = getPollAnswers(poll);
+      const answer = answers.find(option => option.id === vote.selectedOption && !option.removed);
+      if (!answer || (expectedLabel !== undefined && expectedLabel !== answer.label)) {
+        throw new PollInputError("This answer has changed or was removed. Please refresh the poll.", 409);
+      }
+      // Old app versions submit positions without a label. Only accept them
+      // while positions and permanent IDs still have exactly the same meaning.
+      if (expectedLabel === undefined && answers.some((option, index) => option.removed || option.id !== index)) {
+        throw new PollInputError("This poll has changed. Please reopen the app before voting.", 409);
+      }
+      const [existingVote] = await tx.select().from(pollVotes).where(
+        and(eq(pollVotes.pollId, vote.pollId), eq(pollVotes.userId, vote.userId)),
+      );
+      if (existingVote) {
+        const [saved] = await tx.update(pollVotes).set({ selectedOption: answer.id })
+          .where(and(eq(pollVotes.pollId, vote.pollId), eq(pollVotes.userId, vote.userId))).returning();
+        return saved;
+      }
+      const [saved] = await tx.insert(pollVotes).values(vote).returning();
+      return saved;
+    });
   }
 
   async getUserPollVote(pollId: string, userId: string): Promise<PollVote | undefined> {
@@ -4360,13 +4384,22 @@ export class DatabaseStorage implements IStorage {
     
     const totalVoteCount = voteCounts.reduce((sum, item) => sum + Number(item.count), 0);
 
-    const results = poll.options.map((option, index) => {
-      const optionVotes = countMap[index] || 0;
+    const answers = getPollAnswers(poll);
+    // Older, already-edited polls may have out-of-range votes whose original
+    // text is no longer available. Preserve them without assigning an answer.
+    for (const id of Object.keys(countMap).map(Number)) {
+      if (!answers.some(answer => answer.id === id)) {
+        answers.push({ id, label: "Unavailable answer", removed: true });
+      }
+    }
+    const results = answers.filter(answer => !answer.removed || countMap[answer.id]).map(answer => {
+      const optionVotes = countMap[answer.id] || 0;
       const percentage = totalVoteCount > 0 ? (optionVotes / totalVoteCount) * 100 : 0;
       
       return {
-        option,
-        index,
+        option: answer.label,
+        index: answer.id,
+        removed: answer.removed,
         votes: optionVotes,
         percentage: Math.round(percentage * 10) / 10,
       };
@@ -4374,13 +4407,37 @@ export class DatabaseStorage implements IStorage {
     return results;
   }
 
-  async updatePoll(pollId: string, updates: Partial<Pick<Poll, 'title' | 'description' | 'options' | 'expiresAt'>>): Promise<Poll> {
-    const [updatedPoll] = await db
-      .update(polls)
-      .set(updates)
-      .where(eq(polls.id, pollId))
-      .returning();
-    return updatedPoll;
+  async updatePoll(
+    pollId: string,
+    updates: Partial<Pick<Poll, 'title' | 'description' | 'options' | 'expiresAt'>>,
+    optionIds?: (number | null)[],
+    expectedAnswers?: string,
+  ): Promise<Poll> {
+    return db.transaction(async tx => {
+      const [poll] = await tx.select().from(polls).where(eq(polls.id, pollId)).for("update");
+      if (!poll) throw new PollInputError("Poll not found.", 404);
+      if (expectedAnswers !== undefined && expectedAnswers !== JSON.stringify(getPollAnswers(poll))) {
+        throw new PollInputError("This poll has changed. Please reopen the editor and try again.", 409);
+      }
+      // Reserve IDs for otherwise unresolvable historical votes as well.
+      const originalAnswers = getPollAnswers(poll);
+      const existingVotes = await tx.select().from(pollVotes).where(eq(pollVotes.pollId, pollId));
+      for (const vote of existingVotes) {
+        if (!originalAnswers.some(answer => answer.id === vote.selectedOption)) {
+          originalAnswers.push({ id: vote.selectedOption, label: "Unavailable answer", removed: true });
+        }
+      }
+      const definitions = updates.options
+        ? editPollAnswers({ ...poll, optionDefinitions: originalAnswers }, updates.options, optionIds)
+        : originalAnswers;
+      const [saved] = await tx.update(polls).set({
+        ...updates,
+        options: definitions.filter(answer => !answer.removed).map(answer => answer.label),
+        optionDefinitions: definitions,
+        updatedAt: new Date(),
+      }).where(eq(polls.id, pollId)).returning();
+      return saved;
+    });
   }
 
   async deletePoll(pollId: string): Promise<void> {

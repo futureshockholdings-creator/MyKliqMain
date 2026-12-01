@@ -18,12 +18,14 @@ import { BorderedAvatar } from "@/components/BorderedAvatar";
 import { uiText, useUiLanguage } from "@/i18n/interfaceText";
 import { formatDisplayNumber, formatRelativeDate } from "@/i18n/formatting";
 import { mergeSavedPollVote, type SavedPollVote } from "@/lib/pollDataCache";
+import { getPollAnswers, type PollAnswer } from "@shared/pollOptions";
 
 interface PollOption {
   option: string;
   index: number;
   votes: number;
   percentage: number;
+  removed?: boolean;
 }
 
 interface Poll {
@@ -31,6 +33,7 @@ interface Poll {
   title: string;
   description?: string;
   options: string[];
+  optionDefinitions?: PollAnswer[] | null;
   expiresAt: string;
   isActive: boolean;
   createdAt: string;
@@ -69,6 +72,7 @@ export function PollCard({ poll }: PollCardProps) {
   const { user } = useAuth();
   const currentUserId = (user as any)?.id;
   const isAuthor = currentUserId === poll.author.id;
+  const answers = getPollAnswers(poll);
 
   const deletePollMutation = useMutation({
     retry: false,
@@ -114,8 +118,13 @@ export function PollCard({ poll }: PollCardProps) {
   const voteMutation = useMutation({
     retry: false,
     mutationFn: async (option: number) => {
+      const answer = displayedAnswers.find(answer => answer.index === option && !answer.removed);
+      if (!answer) throw new Error("This answer is no longer available.");
       const response: { vote: SavedPollVote; results: PollOption[] } =
-        await apiRequest("POST", `/api/polls/${poll.id}/vote`, { selectedOption: option });
+        await apiRequest("POST", `/api/polls/${poll.id}/vote`, {
+          selectedOption: option,
+          optionLabel: answer.option,
+        });
       return { option, response };
     },
     onMutate: async (option: number) => {
@@ -127,12 +136,13 @@ export function PollCard({ poll }: PollCardProps) {
       );
       const previousResults = queryClient.getQueryData<PollOption[]>(["/api/polls", poll.id, "results"]);
       const previousSelection = selectedOption;
-      const baseline = previousResults?.length === poll.options.length
+      const baseline = previousResults?.length
         ? previousResults
-        : poll.options.map((option, index) => ({
-            option,
-            index,
-            votes: (poll.votes || []).filter(vote => vote.selectedOption === index).length,
+        : answers.map(answer => ({
+            option: answer.label,
+            index: answer.id,
+            removed: answer.removed,
+            votes: (poll.votes || []).filter(vote => vote.selectedOption === answer.id).length,
             percentage: 0,
           }));
       const total = baseline.reduce((sum, result) => sum + result.votes, 0) + 1;
@@ -175,9 +185,15 @@ export function PollCard({ poll }: PollCardProps) {
       console.error("Error voting:", error);
       toast({
         title: uiText("Failed to vote"),
-        description: uiText("Please try again"),
+        description: (() => {
+          try { return uiText(JSON.parse(error.message.slice(error.message.indexOf("{"))).message || "Please try again"); }
+          catch { return uiText("Please try again"); }
+        })(),
         variant: "destructive",
       });
+      void queryClient.invalidateQueries({ queryKey: ["/api/polls", poll.id, "results"], exact: true });
+      void queryClient.invalidateQueries({ queryKey: ["/api/polls"], exact: true });
+      void queryClient.invalidateQueries({ queryKey: ["/api/kliq-feed"] });
     },
     onSettled: () => {
       voteInFlight.current = false;
@@ -186,7 +202,8 @@ export function PollCard({ poll }: PollCardProps) {
   });
 
   const handleVote = (optionIndex: number) => {
-    if (voteInFlight.current || hasVoted || isExpired) return;
+    if (voteInFlight.current || hasVoted || isExpired ||
+        !displayedAnswers.some(answer => answer.index === optionIndex && !answer.removed)) return;
     voteInFlight.current = true;
     voteMutation.mutate(optionIndex);
   };
@@ -197,6 +214,11 @@ export function PollCard({ poll }: PollCardProps) {
   
   // Always show results when there are votes, regardless of user's vote status  
   const showResults = totalVotes > 0 || hasVoted || isExpired;
+  const displayedAnswers = results.length > 0
+    ? results
+    : answers.filter(answer => !answer.removed ||
+        poll.votes?.some(vote => vote.selectedOption === answer.id))
+      .map(answer => ({ option: answer.label, index: answer.id, removed: answer.removed, votes: 0, percentage: 0 }));
 
   return (
     <Card className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700" data-testid={`card-poll-${poll.id}`}>
@@ -226,6 +248,7 @@ export function PollCard({ poll }: PollCardProps) {
                     title: poll.title,
                     description: poll.description,
                     options: poll.options,
+                    optionDefinitions: poll.optionDefinitions,
                     expiresAt: poll.expiresAt,
                   }}
                 />
@@ -311,8 +334,8 @@ export function PollCard({ poll }: PollCardProps) {
       </CardHeader>
       <CardContent>
         <div className="space-y-3">
-          {poll.options.map((option, index) => {
-            const result = (results as PollOption[]).find((r: PollOption) => r.index === index);
+          {displayedAnswers.map((result) => {
+            const { option, index, removed } = result;
             const isSelected = (selectedOption ?? poll.userVote?.selectedOption) === index;
             const percentage = Math.min(100, Math.max(0, Number(result?.percentage) || 0));
             
@@ -324,13 +347,14 @@ export function PollCard({ poll }: PollCardProps) {
                     className={`flex-1 justify-start text-left h-auto p-3 ${
                       showResults ? "cursor-default" : ""
                     } bg-white dark:bg-gray-700 text-black dark:text-white border-gray-300 dark:border-gray-600`}
-                    onClick={() => !hasVoted && !isExpired && handleVote(index)}
-                    disabled={hasVoted || isExpired || voteMutation.isPending}
+                    onClick={() => !removed && !hasVoted && !isExpired && handleVote(index)}
+                    disabled={removed || hasVoted || isExpired || voteMutation.isPending}
                     data-testid={`button-poll-option-${poll.id}-${index}`}
                   >
                     <div className="flex items-center gap-2 w-full">
                       {isSelected && hasVoted && <Check className="w-4 h-4 text-green-600" />}
                       <span className="flex-1">{translatePost(option)}</span>
+                      {removed && <Badge variant="secondary">{uiText("Removed")}</Badge>}
                       {showResults && (
                         <div className="flex items-center gap-2">
                           <span className="text-sm font-medium">

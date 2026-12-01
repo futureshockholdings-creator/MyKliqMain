@@ -28,3 +28,4 @@
 - [Border ownership](border-ownership.md) — paid borders can be deleted without refund; monthly free borders expire and must be claimed again each year.
 - [Glitter background](glitter-background.md) — static reflective texture preserves mobile responsiveness without continuous particles or flashing.
 - [Sports following](sports-following.md) — members may independently follow any team; selections in one sport must not disable teams in another.
+- [Poll vote integrity](poll-vote-integrity.md) — edits must not transfer votes; removed answers retain their original labels and votes but accept no new votes.

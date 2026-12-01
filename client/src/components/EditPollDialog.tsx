@@ -12,12 +12,15 @@ import { useToast } from "@/hooks/use-toast";
 import { Pencil, Plus, X } from "lucide-react";
 import { uiText, useUiLanguage } from "@/i18n/interfaceText";
 import { formatDisplayNumber, formatRelativeDate } from "@/i18n/formatting";
+import { getPollAnswers, type PollAnswer } from "@shared/pollOptions";
+import { mergeSavedPollEdit, type PollResult } from "@/lib/pollDataCache";
 
 interface Poll {
   id: string;
   title: string;
   description: string | null;
   options: string[];
+  optionDefinitions?: PollAnswer[] | null;
   expiresAt: string;
 }
 
@@ -32,6 +35,8 @@ export function EditPollDialog({ poll, trigger }: EditPollDialogProps) {
   const [title, setTitle] = useState(poll.title);
   const [description, setDescription] = useState(poll.description || "");
   const [options, setOptions] = useState<string[]>(poll.options);
+  const [optionIds, setOptionIds] = useState<(number | null)[]>([]);
+  const [expectedAnswers, setExpectedAnswers] = useState("");
   const [extendDuration, setExtendDuration] = useState(false);
   const [duration, setDuration] = useState("24");
   const { toast } = useToast();
@@ -42,15 +47,39 @@ export function EditPollDialog({ poll, trigger }: EditPollDialogProps) {
       setTitle(poll.title);
       setDescription(poll.description || "");
       setOptions([...poll.options]);
+      setOptionIds(getPollAnswers(poll).filter(answer => !answer.removed).map(answer => answer.id));
+      setExpectedAnswers(JSON.stringify(getPollAnswers(poll)));
       setExtendDuration(false);
     }
-  }, [open, poll]);
+  // Snapshot when opening; background result refreshes must not erase edits.
+  }, [open, poll.id]);
 
   const updatePollMutation = useMutation({
     mutationFn: async (pollData: any) => {
-      await apiRequest("PATCH", `/api/polls/${poll.id}`, pollData);
+      return apiRequest("PATCH", `/api/polls/${poll.id}`, pollData);
     },
-    onSuccess: async () => {
+    onSuccess: async (savedPoll) => {
+      const affected = (query: { queryKey: readonly unknown[] }) =>
+        query.queryKey[0] === "/api/polls" || query.queryKey[0] === "/api/kliq-feed";
+      await queryClient.cancelQueries({ predicate: affected });
+      queryClient.setQueriesData({ predicate: affected }, old => mergeSavedPollEdit(old, savedPoll));
+      queryClient.setQueryData<PollResult[]>(["/api/polls", poll.id, "results"], old => {
+        if (!old) return old;
+        const total = old.reduce((sum, result) => sum + result.votes, 0);
+        return getPollAnswers(savedPoll).map(answer => {
+          const votes = old.find(result => result.index === answer.id)?.votes ?? 0;
+          return {
+            option: answer.label, index: answer.id, removed: answer.removed, votes,
+            percentage: total > 0 ? Math.round(votes / total * 1000) / 10 : 0,
+          };
+        }).filter(answer => !answer.removed || answer.votes > 0);
+      });
+      setOpen(false);
+      try {
+        const { enhancedCache } = await import("@/lib/enterprise/enhancedCache");
+        await enhancedCache.removeByPattern("/api/polls");
+        await enhancedCache.removeByPattern("/api/kliq-feed");
+      } catch { /* The edit is saved even if local cache cleanup fails. */ }
       await queryClient.invalidateQueries({ queryKey: ["/api/polls"] });
       await queryClient.invalidateQueries({ queryKey: ["/api/polls", "mine"] });
       await queryClient.refetchQueries({ queryKey: ["/api/kliq-feed"], type: 'active' });
@@ -58,13 +87,15 @@ export function EditPollDialog({ poll, trigger }: EditPollDialogProps) {
         title: "Poll updated!",
         description: "Your poll has been updated",
       });
-      setOpen(false);
     },
     onError: (error) => {
       console.error("Error updating poll:", error);
       toast({
         title: "Failed to update poll",
-        description: "Please try again",
+        description: (() => {
+          try { return JSON.parse(error.message.slice(error.message.indexOf("{"))).message || "Please try again"; }
+          catch { return "Please try again"; }
+        })(),
         variant: "destructive",
       });
     },
@@ -73,12 +104,14 @@ export function EditPollDialog({ poll, trigger }: EditPollDialogProps) {
   const addOption = () => {
     if (options.length < 6) {
       setOptions([...options, ""]);
+      setOptionIds([...optionIds, null]);
     }
   };
 
   const removeOption = (index: number) => {
     if (options.length > 2) {
       setOptions(options.filter((_, i) => i !== index));
+      setOptionIds(optionIds.filter((_, i) => i !== index));
     }
   };
 
@@ -89,7 +122,9 @@ export function EditPollDialog({ poll, trigger }: EditPollDialogProps) {
   };
 
   const handleSubmit = () => {
-    const validOptions = options.filter(opt => opt.trim().length > 0);
+    const validEntries = options.map((label, index) => ({ label: label.trim(), id: optionIds[index] ?? null }))
+      .filter(option => option.label.length > 0);
+    const validOptions = validEntries.map(option => option.label);
     
     if (!title.trim()) {
       toast({
@@ -113,6 +148,8 @@ export function EditPollDialog({ poll, trigger }: EditPollDialogProps) {
       title: title.trim(),
       description: description.trim() || null,
       options: validOptions,
+      optionIds: validEntries.map(option => option.id),
+      expectedAnswers,
     };
 
     if (extendDuration) {
@@ -143,6 +180,7 @@ export function EditPollDialog({ poll, trigger }: EditPollDialogProps) {
           <DialogTitle className="!text-black">{uiText("Edit Poll")}</DialogTitle>
           <DialogDescription className="!text-gray-600">
             {uiText("Update your poll question and options")}
+            {" "}{uiText("Removed or replaced answers keep their existing votes in the results.")}
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-4">

@@ -3494,8 +3494,8 @@ export default function Home() {
                 key={item.id}
                 poll={{
                   ...item,
-                  votes: [],
-                  totalVotes: 0,
+                  votes: item.votes ?? [],
+                  totalVotes: item.totalVotes ?? 0,
                 }}
               />
             );
