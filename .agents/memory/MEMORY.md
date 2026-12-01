@@ -21,6 +21,7 @@
 - [Profile display/privacy contract](profile-display-privacy-contract.md) — retain safe joined display data in privacy filters and repair caches that previously lost required fields.
 - [Localization boundaries](localization-contract.md) — keep the language list, member content and stored values unchanged; preserve form state and count placeholders.
 - [Self-likes](self-likes.md) — self-likes were for alert testing only; members must not like their own posts or comments.
+- [Like alert policy](like-alert-policy.md) — unlikes stay silent; only a member's first like on a post may alert, even after alerts are cleared.
 - [Support administration](admin-moderation.md) — the owner retired standalone Rules Reports in favor of the working Support Admin interface.
 - [TikTok playback boundaries](tiktok-playback.md) — owner accepted automatic nearby official players with autoplay off; private conversations remain manual.
 - [Social link embeds](social-link-embeds.md) — Facebook pasted-link embeds are not account imports; show Facebook/TikTok logos above content and preserve private-message behavior.

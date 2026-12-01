@@ -2,6 +2,7 @@ import { db } from "./db";
 import { sql } from "drizzle-orm";
 import { sessions, notifications, stories, polls, events, posts, users } from "@shared/schema";
 import { lt, and, lte } from "drizzle-orm";
+import { FIRST_LIKE_ALERT_PREFIX } from "./likeAlertIdentity";
 
 export interface MaintenanceMetrics {
   database: {
@@ -252,11 +253,21 @@ class MaintenanceService {
   }
 
   private async cleanOldNotifications(): Promise<void> {
+    // Retire old read alerts from the UI, but retain their first-like identity.
+    await db.update(notifications)
+      .set({ isVisible: false, title: "", message: "", actionUrl: null })
+      .where(and(
+        sql`${notifications.createdAt} < NOW() - INTERVAL '30 days'`,
+        sql`${notifications.isRead} = true`,
+        sql`${notifications.isVisible} = true`,
+        sql`${notifications.id} LIKE ${FIRST_LIKE_ALERT_PREFIX + "%"}`,
+      ));
     const result = await db
       .delete(notifications)
       .where(and(
         sql`created_at < NOW() - INTERVAL '30 days'`,
-        sql`is_read = true`
+        sql`is_read = true`,
+        sql`${notifications.id} NOT LIKE ${FIRST_LIKE_ALERT_PREFIX + "%"}`
       ));
     console.log(`Cleaned old notifications: ${result.rowCount || 0}`);
   }

@@ -1,9 +1,10 @@
 import { db } from "./db";
-import { notifications, deviceTokens, type InsertNotification } from "@shared/schema";
-import { eq, and, desc, inArray } from "drizzle-orm";
+import { notifications, deviceTokens, type InsertNotification, type Notification } from "@shared/schema";
+import { eq, and, desc, inArray, like, not } from "drizzle-orm";
 import { deleteCache } from "./redis";
 import { sendPwaNotification } from "./pwaNotificationService";
 import { getNotificationTarget } from "@shared/notificationTarget";
+import { FIRST_LIKE_ALERT_PREFIX, firstLikeAlertId } from "./likeAlertIdentity";
 
 export class NotificationService {
   // Create a new notification
@@ -12,11 +13,31 @@ export class NotificationService {
       .insert(notifications)
       .values(data)
       .returning();
-    
+    await this.deliverNotification(notification);
+    return notification;
+  }
+
+  async createLikeNotification(
+    data: InsertNotification & { type: "post_like"; relatedId: string; relatedType: "post" | "action" },
+    likerId: string,
+  ) {
+    if (data.userId === likerId) return null;
+    // The primary key is the concurrency guard: separate requests/instances
+    // can create only one alert for this member and this specific post.
+    const [notification] = await db.insert(notifications).values({
+      ...data,
+      id: firstLikeAlertId(data.userId, likerId, data.relatedType, data.relatedId),
+    }).onConflictDoNothing({ target: notifications.id }).returning();
+    if (!notification) return null;
+    await this.deliverNotification(notification);
+    return notification;
+  }
+
+  private async deliverNotification(notification: Notification) {
     // Invalidate the notification cache for this user so they see the new alert immediately
     try {
-      await deleteCache(`notifications:${data.userId}:all`);
-      await deleteCache(`notifications:${data.userId}:${data.type}`);
+      await deleteCache(`notifications:${notification.userId}:all`);
+      await deleteCache(`notifications:${notification.userId}:${notification.type}`);
     } catch (e) {
       console.error('[NotificationService] Cache invalidation failed:', e);
     }
@@ -28,7 +49,6 @@ export class NotificationService {
     } catch (error) {
       console.error("[NotificationService] PWA delivery failed:", error instanceof Error ? error.message : "unknown error");
     }
-    return notification;
   }
 
   async invalidateUserCache(userId: string, types: string[] = []) {
@@ -202,15 +222,21 @@ export class NotificationService {
     return notification;
   }
 
-  // Delete a notification completely
+  // Like-alert identities survive clearing so a re-like cannot recreate them.
+  // The cleared record has no message/name and is excluded from lists/badges.
   async deleteNotification(notificationId: string, userId: string) {
-    const [notification] = await db
-      .delete(notifications)
-      .where(and(
-        eq(notifications.id, notificationId),
-        eq(notifications.userId, userId)
-      ))
-      .returning();
+    const notification = await db.transaction(async tx => {
+      const owned = and(eq(notifications.id, notificationId), eq(notifications.userId, userId));
+      const [retained] = await tx.update(notifications)
+        .set({ isVisible: false, isRead: true, readAt: new Date(), title: "", message: "", actionUrl: null })
+        .where(and(owned, like(notifications.id, `${FIRST_LIKE_ALERT_PREFIX}%`)))
+        .returning();
+      if (retained) return retained;
+      const [deleted] = await tx.delete(notifications)
+        .where(and(owned, not(like(notifications.id, `${FIRST_LIKE_ALERT_PREFIX}%`))))
+        .returning();
+      return deleted;
+    });
     await this.invalidateUserCache(userId, notification ? [notification.type] : []);
     return notification;
   }
@@ -230,10 +256,16 @@ export class NotificationService {
     
     const whereClause = and(...conditions);
     
-    const deletedNotifications = await db
-      .delete(notifications)
-      .where(whereClause)
-      .returning();
+    const deletedNotifications = await db.transaction(async tx => {
+      const retained = await tx.update(notifications)
+        .set({ isVisible: false, isRead: true, readAt: new Date(), title: "", message: "", actionUrl: null })
+        .where(and(whereClause, like(notifications.id, `${FIRST_LIKE_ALERT_PREFIX}%`)))
+        .returning();
+      const deleted = await tx.delete(notifications)
+        .where(and(whereClause, not(like(notifications.id, `${FIRST_LIKE_ALERT_PREFIX}%`))))
+        .returning();
+      return [...retained, ...deleted];
+    });
     
     await this.invalidateUserCache(userId, deletedNotifications.map(n => n.type));
     return deletedNotifications;
@@ -246,6 +278,7 @@ export class NotificationService {
       .delete(notifications)
       .where(and(
         eq(notifications.isVisible, true),
+        not(like(notifications.id, `${FIRST_LIKE_ALERT_PREFIX}%`)),
         // notifications.expiresAt < now (need proper comparison)
       ))
       .returning();
@@ -321,8 +354,8 @@ export class NotificationService {
     });
   }
 
-  async notifyPostLike(userId: string, likerName: string, postId: string) {
-    return this.createNotification({
+  async notifyPostLike(userId: string, likerName: string, postId: string, likerId: string) {
+    return this.createLikeNotification({
       userId,
       type: "post_like",
       title: "Post liked",
@@ -331,7 +364,7 @@ export class NotificationService {
       relatedId: postId,
       relatedType: "post",
       priority: "low",
-    });
+    }, likerId);
   }
 
   async notifyPostShare(userId: string, sharerName: string, postId: string) {

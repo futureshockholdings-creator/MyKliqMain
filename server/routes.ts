@@ -2559,22 +2559,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
             interactionType: 'like',
           });
 
-          // Generate intelligent notification for post author
-          const { NotificationIntelligence } = await import('./notificationIntelligence');
-          const notificationService = new NotificationIntelligence();
-          
           // Get user data for notification
           const likerUser = await storage.getUser(userId);
           
-          await notificationService.generateSmartNotifications({
-            type: 'new_like',
+          await notificationService.notifyPostLike(
+            post.userId,
+            `${likerUser?.firstName || 'User'} ${likerUser?.lastName || ''}`.trim(),
+            postId,
             userId,
-            targetUserId: post.userId,
-            data: {
-              liker: `${likerUser?.firstName || 'User'} ${likerUser?.lastName || ''}`,
-              postId: postId
-            }
-          });
+          );
         } catch (trackingError) {
           // Silent fail for engagement tracking - don't affect user experience
           console.warn('Engagement tracking failed:', trackingError);
@@ -6421,14 +6414,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
         const user = await storage.getUser(userId);
         if (user) {
           console.log("Creating like notification for:", post.userId, "from:", user.firstName);
-          await notificationService.notifyPostLike(
+          const notification = await notificationService.notifyPostLike(
             post.userId,
             user.firstName || "Someone",
-            postId
+            postId,
+            userId,
           );
           
           // Broadcast notification to user immediately via WebSocket
-          if ((app as any).broadcastNotification) {
+          if (notification && (app as any).broadcastNotification) {
             (app as any).broadcastNotification(post.userId);
           }
         }
@@ -9078,7 +9072,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             ? `${liker.firstName} ${liker.lastName}` 
             : liker?.username || 'Someone';
           try {
-            const notification = await notificationService.createNotification({
+            const notification = await notificationService.createLikeNotification({
               userId: action.userId,
               type: 'post_like',
               title: 'Video liked',
@@ -9086,16 +9080,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
               relatedId: actionId,
               relatedType: 'action',
               isRead: false
-            });
+            }, userId);
             console.log(`[Action Like Notification] Created notification:`, notification?.id);
+            if (notification && (app as any).broadcastNotification) {
+              (app as any).broadcastNotification(action.userId);
+            }
           } catch (notifErr) {
             console.error(`[Action Like Notification] Failed to create notification:`, notifErr);
           }
 
-          if ((app as any).broadcastNotification) {
-            (app as any).broadcastNotification(action.userId);
-            console.log(`[Action Like Notification] Broadcast sent to user ${action.userId}`);
-          }
         } else {
           console.log(`[Action Like Notification] Skipped: action not found or self-like`);
         }
