@@ -2,6 +2,16 @@ import { useEffect, useRef, useState } from "react";
 import { OverlayPortal } from "@/components/ui/overlay-portal";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Badge } from "@/components/ui/badge";
@@ -46,12 +56,14 @@ export function NotificationPanel({ isOpen, onClose }: NotificationPanelProps) {
   useUiLanguage();
   const [, navigate] = useLocation();
   const [selectedTab, setSelectedTab] = useState("all");
+  const [deleteConfirmationType, setDeleteConfirmationType] = useState<string | null>(null);
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const openingAlert = useRef<AbortController | null>(null);
 
   // Closing the panel must also cancel any pending navigation from an alert.
   useEffect(() => {
+    if (!isOpen) setDeleteConfirmationType(null);
     return () => {
       openingAlert.current?.abort();
       openingAlert.current = null;
@@ -280,8 +292,9 @@ export function NotificationPanel({ isOpen, onClose }: NotificationPanelProps) {
                 <Button
                   variant="ghost"
                   size="sm"
-                  onClick={() => deleteAllNotificationsMutation.mutate(selectedTab)}
+                  onClick={() => setDeleteConfirmationType(selectedTab)}
                   disabled={deleteAllNotificationsMutation.isPending}
+                  aria-label={uiText("Delete notifications")}
                   data-testid="delete-all-notifications-button"
                 >
                   <Trash2 className="h-4 w-4" />
@@ -407,6 +420,37 @@ export function NotificationPanel({ isOpen, onClose }: NotificationPanelProps) {
         </Card>
       </div>
     </div>
+    <AlertDialog
+      open={deleteConfirmationType !== null}
+      onOpenChange={(open) => {
+        if (!open) setDeleteConfirmationType(null);
+      }}
+    >
+      <AlertDialogContent data-testid="delete-notifications-confirmation">
+        <AlertDialogHeader>
+          <AlertDialogTitle>{uiText("Delete notifications?")}</AlertDialogTitle>
+          <AlertDialogDescription>
+            {deleteConfirmationType === "all"
+              ? uiText("Are you sure you want to delete all notifications? This cannot be undone.")
+              : uiText("Are you sure you want to delete all notifications in this category? This cannot be undone.")}
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>{uiText("Cancel")}</AlertDialogCancel>
+          <AlertDialogAction
+            disabled={deleteAllNotificationsMutation.isPending}
+            onClick={() => {
+              if (deleteConfirmationType !== null && !deleteAllNotificationsMutation.isPending) {
+                deleteAllNotificationsMutation.mutate(deleteConfirmationType);
+              }
+            }}
+            data-testid="confirm-delete-notifications"
+          >
+            {uiText("Delete")}
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
     </OverlayPortal>
   );
 }
