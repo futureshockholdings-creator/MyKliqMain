@@ -3721,6 +3721,10 @@ export default function Home() {
                 (() => {
                   const { cleanText } = extractYouTubeUrlsFromText(item.content || '');
                   const isEventPost = cleanText?.includes('📅 New event:') || cleanText?.includes('✏️ Updated event:');
+                  // The caption check also preserves complete images on older
+                  // pyramid posts created before the explicit post type existed.
+                  const isPyramidPost = item.postType === "pyramid" ||
+                    (item.mediaType === "image" && /^Check out my [\s\S]+ friend pyramid!$/.test(item.content || ""));
 
                   // Nearby-event posts: compact banner, stretched to fill (removes gray letterboxing)
                   // Detect by postType OR by 🎟️ content prefix (catches older posts too)
@@ -3747,7 +3751,8 @@ export default function Home() {
                         fallbackUrl={item.mediaUrl}
                         fallbackType={item.mediaType}
                         resolveUrl={resolveAssetUrl}
-                        className="max-h-96"
+                        className={isPyramidPost ? "" : "max-h-96"}
+                        preserveImageAspectRatio={isPyramidPost}
                         onImageClick={handleOpenImageViewer}
                         videoThumbnailUrl={item.videoThumbnailUrl}
                       />

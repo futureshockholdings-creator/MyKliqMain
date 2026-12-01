@@ -191,7 +191,7 @@ export const PyramidChart = forwardRef<HTMLDivElement, PyramidChartProps>(functi
       )}
     >
       {/* Action buttons - appear on hover */}
-      <div className="absolute -top-2 -right-2 flex gap-1 z-20 opacity-0 group-hover:opacity-100 transition-opacity">
+      <div data-pyramid-controls className="absolute -top-2 -right-2 flex gap-1 z-20 opacity-0 group-hover:opacity-100 transition-opacity">
         {onVideoCall && (
           <Button
             size="sm"
@@ -224,7 +224,7 @@ export const PyramidChart = forwardRef<HTMLDivElement, PyramidChartProps>(functi
 
       {/* Remove button - appears on hold */}
       {showRemoveButton === friend.id && onRemove && (
-        <div className="absolute -top-2 -left-2 z-30">
+        <div data-pyramid-controls className="absolute -top-2 -left-2 z-30">
           <Button
             size="sm"
             variant="ghost"
@@ -259,7 +259,7 @@ export const PyramidChart = forwardRef<HTMLDivElement, PyramidChartProps>(functi
         </Avatar>
       </div>
       <div className="text-center mt-3">
-        <p className="text-sm font-medium text-foreground truncate max-w-[100px]">
+        <p data-pyramid-name className="text-sm font-medium text-foreground truncate max-w-[100px]">
           {getName(friend)}
         </p>
       </div>
@@ -267,9 +267,9 @@ export const PyramidChart = forwardRef<HTMLDivElement, PyramidChartProps>(functi
   );
 
   return (
-    <div ref={ref} className="bg-card border border-border rounded-xl p-6 space-y-6">
+    <div ref={ref} data-pyramid-capture-root className="bg-card border border-border rounded-xl p-6 space-y-6">
       <div className="text-center">
-        <h3 className="text-xl font-bold text-primary mb-2">
+        <h3 data-pyramid-title className="text-xl font-bold text-primary mb-2">
           {kliqLeftEmoji} {kliqName || uiText("My Kliq")} {kliqRightEmoji}
         </h3>
         <p className="text-muted-foreground text-sm mb-4">
@@ -283,7 +283,7 @@ export const PyramidChart = forwardRef<HTMLDivElement, PyramidChartProps>(functi
       <div className="space-y-6">
         {pyramidRows.map((rowFriends, rowIndex) => (
           <div key={rowIndex} className="flex justify-center">
-            <div className={cn(
+            <div data-pyramid-row className={cn(
               "flex gap-4 justify-center items-end",
               rowIndex === 0 && "gap-0", // Top friend gets special spacing
               rowIndex === 1 && "gap-6",
@@ -296,7 +296,7 @@ export const PyramidChart = forwardRef<HTMLDivElement, PyramidChartProps>(functi
       </div>
 
       {/* Bottom section with invite and close kliq buttons */}
-      <div className="flex justify-between items-center mt-6">
+      <div data-pyramid-controls className="flex justify-between items-center mt-6">
         {/* Spacer for layout */}
         <div />
         

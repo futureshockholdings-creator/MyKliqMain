@@ -26,7 +26,7 @@ import { useLocation } from "wouter";
 import { PageWrapper } from "@/components/PageWrapper";
 import { enhancedCache } from "@/lib/enterprise/enhancedCache";
 import { getAuthToken, isTokenExpired } from "@/lib/tokenStorage";
-import html2canvas from "html2canvas";
+import { capturePyramid } from "@/lib/capturePyramid";
 import { normalizeInviteCode } from "@shared/inviteCodes";
 import { applyConfirmedKonnect } from "@/lib/liveMemberData";
 import { uiText, useUiLanguage } from "@/i18n/interfaceText";
@@ -711,14 +711,7 @@ export default function Kliq() {
     if (!pyramidRef.current) return;
     setIsCapturingPyramid(true);
     try {
-      const canvas = await html2canvas(pyramidRef.current, {
-        backgroundColor: null,
-        useCORS: true,
-        allowTaint: true,
-        scale: 2,
-        logging: false,
-      });
-      const dataUrl = canvas.toDataURL("image/png");
+      const dataUrl = await capturePyramid(pyramidRef.current);
       setPyramidPreview(dataUrl);
       setShowPyramidConfirm(true);
     } catch (error) {
@@ -761,6 +754,7 @@ export default function Kliq() {
         content: `Check out my ${kliqDisplayName} friend pyramid!`,
         mediaUrl,
         mediaType: "image",
+        postType: "pyramid",
       });
 
       await enhancedCache.removeByPattern('/api/posts');

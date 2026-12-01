@@ -20,6 +20,7 @@ interface ImageGalleryProps {
   resolveUrl?: (url: string) => string;
   onImageClick?: (index: number, allMedia: MediaItem[]) => void;
   videoThumbnailUrl?: string | null;
+  preserveImageAspectRatio?: boolean;
 }
 
 export function ImageGallery({ 
@@ -29,7 +30,8 @@ export function ImageGallery({
   className = "",
   resolveUrl = (url) => url,
   onImageClick,
-  videoThumbnailUrl
+  videoThumbnailUrl,
+  preserveImageAspectRatio = false,
 }: ImageGalleryProps) {
   useUiLanguage();
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -87,11 +89,12 @@ export function ImageGallery({
   };
 
   const currentMedia = allMedia[currentIndex];
+  const showEntireImage = preserveImageAspectRatio && currentMedia.mediaType === "image";
 
   return (
     <div 
       ref={containerRef}
-      className={`relative aspect-video bg-muted rounded-lg overflow-hidden ${className}`}
+      className={`relative ${showEntireImage ? "" : "aspect-video"} bg-muted rounded-lg overflow-hidden ${className}`}
       onTouchStart={onTouchStart}
       onTouchMove={onTouchMove}
       onTouchEnd={onTouchEnd}
@@ -109,7 +112,7 @@ export function ImageGallery({
             current: formatDisplayNumber(currentIndex + 1),
             total: formatDisplayNumber(totalItems),
           })}
-          className={`w-full h-full object-cover ${onImageClick ? 'cursor-pointer' : ''}`}
+          className={`w-full ${showEntireImage ? "h-auto object-contain" : "h-full object-cover"} ${onImageClick ? 'cursor-pointer' : ''}`}
           loading="lazy"
           onClick={() => onImageClick?.(currentIndex, allMedia)}
         />
