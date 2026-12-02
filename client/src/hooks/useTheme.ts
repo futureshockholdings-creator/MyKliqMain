@@ -31,6 +31,11 @@ const cacheTheme = (theme: Partial<UserTheme>) => {
   }
 };
 
+export function applySavedTheme(theme: Partial<UserTheme>) {
+  applyTheme(theme);
+  cacheTheme(theme);
+}
+
 // Helper function to determine if a color is light or dark based on luminance
 const isLightColor = (hex: string): boolean => {
   try {
@@ -265,6 +270,9 @@ const applyTheme = (theme: Partial<UserTheme>) => {
   } else if (theme.backgroundType === 'image' && theme.backgroundImageUrl) {
     const fit = theme.backgroundImageFit || 'cover';
     const resolvedUrl = resolveAssetUrl(theme.backgroundImageUrl) || theme.backgroundImageUrl;
+    // Match the texture mode: opaque app shells must reveal the root image.
+    root.style.setProperty('--background', 'transparent');
+    root.style.setProperty('background-color', theme.backgroundColor || '#ffffff');
     root.style.setProperty('background-image', `url("${resolvedUrl}")`);
     if (fit === 'tile') {
       root.style.setProperty('background-size', 'auto');
@@ -335,8 +343,7 @@ export function useTheme() {
   useEffect(() => {
     if (theme) {
       console.log('[Theme] Applying theme from API and caching');
-      applyTheme(theme);
-      cacheTheme(theme); // Save to localStorage for instant load on next refresh
+      applySavedTheme(theme);
     }
   }, [theme]);
 

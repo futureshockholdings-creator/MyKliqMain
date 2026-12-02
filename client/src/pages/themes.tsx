@@ -6,6 +6,7 @@ import { isUnauthorizedError } from "@/lib/authUtils";
 import { enterpriseFetch } from "@/lib/enterprise/enterpriseFetch";
 import { PageWrapper } from "@/components/PageWrapper";
 import { useUiLanguage } from "@/i18n/interfaceText";
+import { applySavedTheme } from "@/hooks/useTheme";
 
 export default function Themes() {
   useUiLanguage();
@@ -24,17 +25,18 @@ export default function Themes() {
 
   // Save theme mutation
   const saveThemeMutation = useMutation({
+    onMutate: async () => {
+      await queryClient.cancelQueries({ queryKey: ["/api/user/theme"] }, { revert: false });
+    },
     mutationFn: async (themeData: any) => {
       const response = await apiRequest("POST", "/api/user/theme", themeData);
       return response;
     },
     onSuccess: async (savedTheme) => {
-      // Clear disk cache to prevent stale data on refresh
-      const { enhancedCache } = await import("@/lib/enterprise/enhancedCache");
-      await enhancedCache.remove("/api/user/theme|method:GET");
-      
-      // Immediately update TanStack Query cache with the saved theme
+      // Ignore any older read started while the save was pending.
+      await queryClient.cancelQueries({ queryKey: ["/api/user/theme"] }, { revert: false });
       queryClient.setQueryData(["/api/user/theme"], savedTheme);
+      applySavedTheme(savedTheme);
       
       toast({
         title: "Theme saved!",
