@@ -3,6 +3,7 @@ import { cn } from "@/lib/utils";
 import { resolveAssetUrl } from "@/lib/apiConfig";
 import { uiText, useUiLanguage } from "@/i18n/interfaceText";
 import { Puzzle, Ribbon } from "lucide-react";
+import { HivAwarenessLettering } from "./HivAwarenessLettering";
 
 interface BorderedAvatarProps {
   src: string | undefined;
@@ -572,7 +573,7 @@ const borderStyles: Record<string, { wrapper?: string; avatar: string }> = {
     avatar: ""
   },
   "HIV Awareness": {
-    wrapper: "relative bg-gradient-to-br from-red-400 via-red-600 to-red-800 p-[4px] rounded-full before:content-[''] before:absolute before:inset-[-2px] before:rounded-full before:bg-[conic-gradient(from_0deg,transparent_0%,white_2%,transparent_4%,transparent_21%,white_23%,transparent_25%,transparent_42%,white_44%,transparent_46%,transparent_63%,white_65%,transparent_67%,transparent_84%,white_86%,transparent_88%,transparent_100%)] before:animate-[spin_12s_linear_infinite] before:opacity-80 before:pointer-events-none shadow-[0_0_20px_rgba(220,38,38,0.3),inset_0_0_15px_rgba(255,255,255,0.15)] after:content-[''] after:absolute after:inset-0 after:rounded-full after:bg-gradient-to-br after:from-transparent after:via-white/10 after:to-transparent after:pointer-events-none",
+    wrapper: "relative bg-gradient-to-br from-red-400 via-red-600 to-red-800 p-[9px] rounded-full animate-[spin_12s_linear_infinite] motion-reduce:animate-none before:content-[''] before:absolute before:inset-[-2px] before:rounded-full before:bg-[conic-gradient(from_0deg,transparent_0%,white_2%,transparent_4%,transparent_21%,white_23%,transparent_25%,transparent_42%,white_44%,transparent_46%,transparent_63%,white_65%,transparent_67%,transparent_84%,white_86%,transparent_88%,transparent_100%)] before:opacity-80 before:pointer-events-none shadow-[0_0_20px_rgba(220,38,38,0.3),inset_0_0_15px_rgba(255,255,255,0.15)] after:content-[''] after:absolute after:inset-0 after:rounded-full after:bg-gradient-to-br after:from-transparent after:via-white/10 after:to-transparent after:pointer-events-none",
     avatar: ""
   },
   // Engagement-Based Reward Borders
@@ -844,10 +845,12 @@ export function BorderedAvatar({
 
   // Keep decoration separate from the photo so border transforms never move it.
   if (borderStyle?.wrapper) {
-    const borderPadding = borderStyle.wrapper
-      .split(/\s+/)
-      .filter((className) => className.startsWith("p-"))
-      .join(" ");
+    const borderPadding = borderName === "HIV Awareness" && size === "xl"
+      ? "p-[14px]"
+      : borderStyle.wrapper
+        .split(/\s+/)
+        .filter((className) => className.startsWith("p-"))
+        .join(" ");
 
     return (
       <div className="relative inline-block">
@@ -855,7 +858,9 @@ export function BorderedAvatar({
           <div
             aria-hidden="true"
             className={cn(borderStyle.wrapper, "pointer-events-none absolute inset-0")}
-          />
+          >
+            {borderName === "HIV Awareness" && <HivAwarenessLettering />}
+          </div>
           <Avatar className={cn(sizeClass, className, "relative z-10")}>
             <AvatarImage src={resolvedSrc} alt={alt} className="object-cover" />
             <AvatarFallback className="bg-muted text-foreground">
