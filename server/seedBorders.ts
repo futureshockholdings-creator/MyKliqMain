@@ -105,6 +105,7 @@ const borders = [
   { id: "407ffdd0-6211-4cf9-bab4-cfd457be3924", name: "National Suicide Prevention", type: "purchasable" as const, cost: 0, availableMonth: 9, imageUrl: "", description: "Supporting Suicide Prevention and Mental Health 💛" },
   { id: "8f537c00-0153-44d5-94f4-24ae0327f4c4", name: "Breast Cancer Awareness", type: "purchasable" as const, cost: 0, availableMonth: 10, imageUrl: "", description: "Supporting Breast Cancer Awareness 🎀" },
   { id: "f500e5f8-e043-4d65-b628-39693af7e165", name: "Alzheimers Awareness", type: "purchasable" as const, cost: 0, availableMonth: 11, imageUrl: "", description: "Supporting Alzheimer's Awareness and Research 💜" },
+  { id: "a9876baf-1978-473d-84dc-8a02cbb61321", name: "HIV Awareness", type: "purchasable" as const, cost: 0, availableMonth: 12, imageUrl: "", description: "Supporting HIV awareness, prevention, and people living with HIV. Free during December." },
 
   // Reward Borders (Engagement-based)
   { id: "ead27cb3-409c-4844-810f-edc32c47ab17", name: "Emotionally Aware", type: "reward" as const, cost: 0, imageUrl: "/images/borders/emotionally-aware.png", description: "Reward for posting 100 mood updates", engagementType: "mood_updates" as const, engagementThreshold: 100 },
