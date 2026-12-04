@@ -573,7 +573,7 @@ const borderStyles: Record<string, { wrapper?: string; avatar: string }> = {
     avatar: ""
   },
   "HIV Awareness": {
-    wrapper: "relative bg-gradient-to-br from-red-400 via-red-600 to-red-800 p-[9px] rounded-full animate-[spin_12s_linear_infinite] motion-reduce:animate-none before:content-[''] before:absolute before:inset-[-2px] before:rounded-full before:bg-[conic-gradient(from_0deg,transparent_0%,white_2%,transparent_4%,transparent_21%,white_23%,transparent_25%,transparent_42%,white_44%,transparent_46%,transparent_63%,white_65%,transparent_67%,transparent_84%,white_86%,transparent_88%,transparent_100%)] before:opacity-80 before:pointer-events-none shadow-[0_0_20px_rgba(220,38,38,0.3),inset_0_0_15px_rgba(255,255,255,0.15)] after:content-[''] after:absolute after:inset-0 after:rounded-full after:bg-gradient-to-br after:from-transparent after:via-white/10 after:to-transparent after:pointer-events-none",
+    wrapper: "relative bg-gradient-to-br from-red-400 via-red-600 to-red-800 p-[9px] rounded-full animate-[spin_12s_linear_infinite] motion-reduce:animate-none",
     avatar: ""
   },
   // Engagement-Based Reward Borders
