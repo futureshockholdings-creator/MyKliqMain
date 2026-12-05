@@ -8,7 +8,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { BorderedAvatar } from "@/components/BorderedAvatar";
 import { Badge } from "@/components/ui/badge";
 import { FilterManager } from "@/components/filter-manager";
-import { Heart, MessageCircle, Send, Image as ImageIcon, Smile, Camera, Clapperboard, Plus, MapPin, Loader2, Edit, Calendar, Clock, Check, HelpCircle, X, Zap, ExternalLink, Video, AlertTriangle, PlusCircle, Trash2, Star, Repeat2 } from "lucide-react";
+import { Heart, MessageCircle, Send, Image as ImageIcon, Smile, Camera, Clapperboard, Plus, MapPin, Loader2, Edit, Calendar, Clock, Check, HelpCircle, X, Zap, ExternalLink, Video, AlertTriangle, PlusCircle, Trash2, Star, Repeat2, Flag } from "lucide-react";
 import { SiX, SiFacebook, SiInstagram, SiTiktok, SiYoutube, SiTwitch, SiDiscord, SiReddit, SiPinterest } from "react-icons/si";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription } from "@/components/ui/dialog";
@@ -1861,13 +1861,13 @@ export default function Home() {
 
   // Report post mutation
   const reportPostMutation = useMutation({
-    mutationFn: async ({ postId, reason, description, blockAuthor }: { postId: string; reason: string; description: string; blockAuthor?: boolean }) => {
+    mutationFn: async ({ postId, commentId, authorId, reason, description, blockAuthor }: { postId: string; commentId?: string; authorId?: string; reason: string; description: string; blockAuthor?: boolean }) => {
       // Report always happens first; block is best-effort
-      await apiRequest("POST", "/api/reports", { postId, reason, description });
+      await apiRequest("POST", "/api/reports", { postId, commentId, reason, description });
       let blockSucceeded = false;
-      if (blockAuthor && selectedPostToReport?.author?.id) {
+      if (blockAuthor && authorId) {
         try {
-          await blockUserMutation.mutateAsync(selectedPostToReport.author.id);
+          await blockUserMutation.mutateAsync(authorId);
           blockSucceeded = true;
         } catch {
           blockSucceeded = false;
@@ -2097,7 +2097,22 @@ export default function Home() {
   };
 
   const handleReportPost = (post: any) => {
-    setSelectedPostToReport(post);
+    setSelectedPostToReport({ ...post, commentId: undefined });
+    setReportReason("");
+    setReportDescription("");
+    setAlsoBlockUser(false);
+    setShowReportDialog(true);
+  };
+
+  const handleReportComment = (post: any, comment: any) => {
+    setSelectedPostToReport({
+      id: post.id,
+      commentId: comment.id,
+      author: { ...comment.author, id: comment.userId ?? comment.author?.id },
+    });
+    setReportReason("");
+    setReportDescription("");
+    setAlsoBlockUser(false);
     setShowReportDialog(true);
   };
 
@@ -2113,6 +2128,8 @@ export default function Home() {
 
     reportPostMutation.mutate({
       postId: selectedPostToReport.id,
+      commentId: selectedPostToReport.commentId,
+      authorId: selectedPostToReport.author?.id,
       reason: reportReason,
       description: reportDescription,
       blockAuthor: alsoBlockUser,
@@ -3846,8 +3863,10 @@ export default function Home() {
                     }}
                     className="text-muted-foreground hover:text-red-500 hover:bg-red-50 p-1 h-auto text-xs"
                     data-testid={`button-report-${item.id}`}
+                    aria-label={uiText("Report Content")}
+                    title={uiText("Report Content")}
                   >
-                    {uiText("REPORT")}
+                    <Flag className="h-4 w-4" />
                   </Button>
                 )}
               </div>
@@ -3870,7 +3889,7 @@ export default function Home() {
                             borderName={comment.author?.id === userData?.id ? (userData as any)?.equippedBorder?.name : comment.authorBorder?.name}
                             size="sm"
                           />
-                          <div className="flex-1">
+                          <div className="flex-1 min-w-0">
                             <div className="bg-muted rounded-lg px-3 py-2">
                               <p className="text-sm font-semibold text-primary">
                                 {comment.author?.firstName} {comment.author?.lastName}
@@ -3892,11 +3911,28 @@ export default function Home() {
                                 </div>
                               )}
                             </div>
-                            <div className="flex items-center justify-between mt-1">
+                            <div className="flex flex-wrap items-center justify-between gap-1 mt-1">
                               <p className="text-xs text-muted-foreground">
                                 {formatTimeAgo(comment.createdAt)}
                               </p>
-                              <div className="flex items-center space-x-2">
+                              <div className="flex flex-wrap items-center gap-2">
+                                {userData?.id && (comment.userId ?? comment.author?.id) !== userData.id && (
+                                  <Button
+                                    size="sm"
+                                    variant="ghost"
+                                    className="h-6 w-6 p-0 text-muted-foreground hover:text-red-500"
+                                    aria-label={uiText("Report Content")}
+                                    title={uiText("Report Content")}
+                                    data-testid={`button-report-comment-${comment.id}`}
+                                    onClick={(event) => {
+                                      event.preventDefault();
+                                      event.stopPropagation();
+                                      handleReportComment(item, comment);
+                                    }}
+                                  >
+                                    <Flag className="h-3 w-3" />
+                                  </Button>
+                                )}
                                 {/* Scrapbook button - visible to all users */}
                                 <Button
                                   size="sm"

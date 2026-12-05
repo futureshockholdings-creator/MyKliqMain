@@ -1802,6 +1802,14 @@ export const rulesReports = pgTable("rules_reports", {
   reportedBy: varchar("reported_by").references(() => users.id, { onDelete: "cascade" }).notNull(),
   postId: varchar("post_id").references(() => posts.id, { onDelete: "set null" }),
   postAuthorId: varchar("post_author_id").references(() => users.id, { onDelete: "cascade" }).notNull(),
+  // Keep the reported comment and evidence identifiable even after deletion.
+  commentId: varchar("comment_id"),
+  commentSnapshot: jsonb("comment_snapshot").$type<{
+    content: string;
+    gifId: string | null;
+    memeId: string | null;
+    movieconId: string | null;
+  }>(),
   reason: varchar("reason").notNull(), // "hate", "discrimination", "offensive", "pornographic", "spam", "other"
   description: text("description"), // Optional additional details
   status: reportStatusEnum("status").default("pending").notNull(),
@@ -1898,6 +1906,7 @@ export const insertReportSchema = createInsertSchema(rulesReports).omit({
   createdAt: true, 
   updatedAt: true,
   postAuthorId: true,
+  commentSnapshot: true,
   status: true,
   reviewedBy: true,
   reviewedAt: true,

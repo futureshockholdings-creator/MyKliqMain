@@ -6829,32 +6829,53 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Report a post
+  // Report a post or a specific comment, using server-owned author/evidence data.
   app.post('/api/reports', isAuthenticated, async (req: any, res) => {
     try {
-      console.log('[REPORT] Received report request:', JSON.stringify(req.body));
       const userId = req.user.claims.sub;
-      console.log('[REPORT] User ID:', userId);
-      
-      // Validate report data
       const reportData = insertReportSchema.parse({
-        ...req.body,
+        postId: req.body.postId,
+        commentId: req.body.commentId,
+        reason: req.body.reason,
+        description: req.body.description,
         reportedBy: userId
       });
-      console.log('[REPORT] Validated report data:', JSON.stringify(reportData));
-      
-      // Get the post to find the author
+      if (!reportData.postId || ![
+        "hate_speech", "discrimination", "offensive", "pornographic", "spam", "harassment", "other"
+      ].includes(reportData.reason)) {
+        return res.status(400).json({ message: "A post and valid report reason are required" });
+      }
       const post = await storage.getPostById(reportData.postId);
       if (!post) {
-        console.log('[REPORT] Post not found:', reportData.postId);
         return res.status(404).json({ message: "Post not found" });
       }
-      console.log('[REPORT] Found post, author:', post.userId);
-      
-      // Add post author ID to the report
+      const comment = reportData.commentId
+        ? await storage.getCommentById(reportData.commentId)
+        : undefined;
+      if (reportData.commentId && (!comment || comment.postId !== post.id)) {
+        return res.status(404).json({ message: "Comment no longer available" });
+      }
+      // Apply existing feed visibility rules before accepting a comment report.
+      if (comment) {
+        const [visiblePost] = await storage.getPosts(userId, [], post.id);
+        if (!visiblePost?.comments.some(item => item.id === comment.id)) {
+          return res.status(404).json({ message: "Comment no longer available" });
+        }
+      }
+      const reportedAuthorId = comment?.userId ?? post.userId;
+      if (reportedAuthorId === userId) {
+        return res.status(400).json({ message: "You cannot report your own content" });
+      }
       const completeReportData = {
         ...reportData,
-        postAuthorId: post.userId
+        // Legacy field name; always identifies the reported content's author.
+        postAuthorId: reportedAuthorId,
+        commentSnapshot: comment ? {
+          content: comment.content,
+          gifId: comment.gifId,
+          memeId: comment.memeId,
+          movieconId: comment.movieconId,
+        } : null,
       };
       
       const report = await storage.createReport(completeReportData);
@@ -6862,9 +6883,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       res.json({ success: true, reportId: report.id });
     } catch (error: any) {
+      if (error?.name === "ZodError") {
+        return res.status(400).json({ message: "Please provide valid report details" });
+      }
       console.error("[REPORT] Error creating report:", error?.message || error);
       console.error("[REPORT] Error stack:", error?.stack);
-      res.status(500).json({ message: "Failed to create report", error: error?.message });
+      res.status(500).json({ message: "Failed to create report" });
     }
   });
 
@@ -7002,7 +7026,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
             existingReport.postAuthorId,
             existingReport.reason || 'community guidelines violation',
             actionTaken,
-            adminNotes
+            adminNotes,
+            existingReport.commentId ? "comment" : "post"
           );
           console.log('✅ [POST] Notification created:', JSON.stringify(notificationResult, null, 2));
         } catch (notifyError) {
@@ -7013,7 +7038,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       
       // If action is post_removed, delete the post AFTER sending notification
-      if (actionTaken === 'post_removed' && existingReport?.postId) {
+      if (actionTaken === 'post_removed' && existingReport?.commentId) {
+        await storage.deleteComment(existingReport.commentId);
+        const { invalidateCache } = await import('./cache');
+        invalidateCache('kliq-feed');
+        invalidateCache('posts');
+        await cacheService.invalidatePattern('kliq-feed');
+      } else if (actionTaken === 'post_removed' && existingReport?.postId) {
         try {
           console.log('🗑️ [POST] Deleting post:', existingReport.postId);
           await storage.deletePost(existingReport.postId);
@@ -7073,7 +7104,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
             existingReport.postAuthorId,
             existingReport.reason || 'community guidelines violation',
             actionTaken,
-            adminNotes
+            adminNotes,
+            existingReport.commentId ? "comment" : "post"
           );
           console.log('✅ Notification sent to author');
         } catch (notifyError) {
@@ -7082,7 +7114,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       
       // If action is post_removed, delete the post AFTER sending notification
-      if (actionTaken === 'post_removed' && existingReport?.postId) {
+      if (actionTaken === 'post_removed' && existingReport?.commentId) {
+        await storage.deleteComment(existingReport.commentId);
+        const { invalidateCache } = await import('./cache');
+        invalidateCache('kliq-feed');
+        invalidateCache('posts');
+        await cacheService.invalidatePattern('kliq-feed');
+      } else if (actionTaken === 'post_removed' && existingReport?.postId) {
         try {
           console.log('🗑️ Deleting post:', existingReport.postId);
           await storage.deletePost(existingReport.postId);

@@ -1370,7 +1370,10 @@ export default function AdminPage() {
                               )}
                             </div>
                           </TableCell>
-                          <TableCell className="text-foreground capitalize">{report.reason}</TableCell>
+                          <TableCell className="text-foreground capitalize">
+                            {report.reason}
+                            {report.commentId && <span className="block text-xs text-muted-foreground">{uiText("Comment")}</span>}
+                          </TableCell>
                           <TableCell className="text-foreground">
                             {report.reporter?.firstName || uiText("Anonymous")}
                           </TableCell>
@@ -1425,8 +1428,27 @@ export default function AdminPage() {
                                       <p>{report.description}</p>
                                     </div>
                                   )}
+                                  {report.commentId && (
+                                    <div>
+                                      <Label className="text-muted-foreground">{uiText("Reported comment")}</Label>
+                                      <p className="p-3 bg-muted rounded-md whitespace-pre-wrap break-words">
+                                        {report.commentSnapshot?.content || uiText("No text")}
+                                      </p>
+                                      {report.commentMeme && <MemeDisplay meme={report.commentMeme} className="max-w-xs" />}
+                                      {report.commentMoviecon && <MovieconDisplay moviecon={report.commentMoviecon} autoPlay={false} className="max-w-xs" />}
+                                      {report.commentGif && <MemeDisplay meme={report.commentGif} className="max-w-xs" />}
+                                      {(report.commentSnapshot?.gifId || report.commentSnapshot?.memeId || report.commentSnapshot?.movieconId) && (
+                                        <p className="text-xs text-muted-foreground">
+                                          {uiText("Attachments:")}
+                                          {report.commentSnapshot?.gifId && ` GIF (${report.commentSnapshot.gifId})`}
+                                          {report.commentSnapshot?.memeId && ` Meme (${report.commentSnapshot.memeId})`}
+                                          {report.commentSnapshot?.movieconId && ` Moviecon (${report.commentSnapshot.movieconId})`}
+                                        </p>
+                                      )}
+                                    </div>
+                                  )}
                                   <div>
-                                    <Label className="text-muted-foreground">{uiText("Post Content")}</Label>
+                                    <Label className="text-muted-foreground">{uiText(report.commentId ? "Parent post (context)" : "Post Content")}</Label>
                                     {report.post?.content && (
                                       <p className="p-3 bg-muted rounded-md mb-2">{report.post.content}</p>
                                     )}
@@ -1495,7 +1517,7 @@ export default function AdminPage() {
                                         })}
                                         disabled={updateReport.isPending}
                                       >
-                                        {uiText("Remove Post")}
+                                        {uiText(report.commentId ? "Remove Comment" : "Remove Post")}
                                       </Button>
                                     </div>
                                     <div className="mt-4 pt-4 border-t">

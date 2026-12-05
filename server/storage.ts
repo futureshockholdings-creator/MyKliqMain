@@ -5383,6 +5383,8 @@ export class DatabaseStorage implements IStorage {
         id: rulesReports.id,
         reportedBy: rulesReports.reportedBy,
         postId: rulesReports.postId,
+        commentId: rulesReports.commentId,
+        commentSnapshot: rulesReports.commentSnapshot,
         postAuthorId: rulesReports.postAuthorId,
         reason: rulesReports.reason,
         description: rulesReports.description,
@@ -5437,7 +5439,16 @@ export class DatabaseStorage implements IStorage {
           movieconData = moviecon;
         }
         
-        return { ...report, postAuthor, memeData, movieconData };
+        const [commentMeme] = report.commentSnapshot?.memeId
+          ? await db.select().from(memes).where(eq(memes.id, report.commentSnapshot.memeId))
+          : [];
+        const [commentMoviecon] = report.commentSnapshot?.movieconId
+          ? await db.select().from(moviecons).where(eq(moviecons.id, report.commentSnapshot.movieconId))
+          : [];
+        const [commentGif] = report.commentSnapshot?.gifId
+          ? await db.select().from(gifs).where(eq(gifs.id, report.commentSnapshot.gifId))
+          : [];
+        return { ...report, postAuthor, memeData, movieconData, commentMeme, commentMoviecon, commentGif };
       })
     );
     

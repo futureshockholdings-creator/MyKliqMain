@@ -432,14 +432,15 @@ export class NotificationService {
     });
   }
 
-  async notifyPostRemoved(userId: string, reason: string, actionTaken: string, adminNotes?: string) {
+  async notifyPostRemoved(userId: string, reason: string, actionTaken: string, adminNotes?: string, contentType: "post" | "comment" = "post") {
     const actionDescriptions: Record<string, string> = {
       "post_removed": "Your post has been removed for violating community guidelines.",
       "warning": "You have received a warning for content that may violate community guidelines.",
       "none": "Your reported post has been reviewed and no action was taken.",
     };
 
-    const description = actionDescriptions[actionTaken] || "Your post has been reviewed by our moderation team.";
+    const baseDescription = actionDescriptions[actionTaken] || "Your post has been reviewed by our moderation team.";
+    const description = contentType === "comment" ? baseDescription.replace(/\bpost\b/g, "comment") : baseDescription;
     
     let message = `${description} Reason reported: ${reason}.`;
     if (actionTaken === "post_removed" || actionTaken === "warning") {
