@@ -68,7 +68,7 @@ export function UpdatePyramidDialog({ friends }: { friends: PyramidFriend[] }) {
   return (
     <>
       <div className="flex justify-center">
-        <Button variant="outline" disabled={friends.length < 2} onClick={() => {
+        <Button className="bg-primary text-primary-foreground hover:bg-primary/90" disabled={friends.length < 2} onClick={() => {
           setDraft([...friends].sort((a, b) => a.rank - b.rank));
           setOpen(true);
         }}>
