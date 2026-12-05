@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -78,6 +78,7 @@ export function MovieconPicker({
   isOpen, 
   onOpenChange 
 }: MovieconPickerProps) {
+  const titleRef = useRef<HTMLHeadingElement>(null);
   useUiLanguage();
   const [searchQuery, setSearchQuery] = useState('');
   const [open, setOpen] = useState(false);
@@ -152,9 +153,15 @@ export function MovieconPicker({
       <DialogTrigger asChild>
         {trigger || defaultTrigger}
       </DialogTrigger>
-      <DialogContent className="max-w-2xl max-h-[80vh]">
+      <DialogContent
+        className="max-w-2xl max-h-[80vh]"
+        onOpenAutoFocus={event => {
+          event.preventDefault();
+          titleRef.current?.focus({ preventScroll: true });
+        }}
+      >
         <DialogHeader>
-          <DialogTitle className="text-primary">{uiText("Choose a Moviecon")}</DialogTitle>
+          <DialogTitle ref={titleRef} tabIndex={-1} className="text-primary outline-none">{uiText("Choose a Moviecon")}</DialogTitle>
           <DialogDescription className="text-muted-foreground">
             {uiText("Search and select a movie clip reaction to add to your message")}
           </DialogDescription>

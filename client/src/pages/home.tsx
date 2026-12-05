@@ -10,7 +10,6 @@ import { Badge } from "@/components/ui/badge";
 import { FilterManager } from "@/components/filter-manager";
 import { Heart, MessageCircle, Send, Image as ImageIcon, Smile, Camera, Clapperboard, Plus, MapPin, Loader2, Edit, Calendar, Clock, Check, HelpCircle, X, Zap, ExternalLink, Video, AlertTriangle, PlusCircle, Trash2, Star, Repeat2, Flag } from "lucide-react";
 import { SiX, SiFacebook, SiInstagram, SiTiktok, SiYoutube, SiTwitch, SiDiscord, SiReddit, SiPinterest } from "react-icons/si";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Label } from "@/components/ui/label";
@@ -2443,8 +2442,8 @@ export default function Home() {
           )}
           {/* Posting tools wrap to fit the available width. */}
           <div className="mb-3 flex min-w-0 max-w-full flex-wrap items-center gap-2">
-            <Popover open={showEmojiPicker} onOpenChange={setShowEmojiPicker}>
-              <PopoverTrigger asChild>
+            <Dialog open={showEmojiPicker} onOpenChange={setShowEmojiPicker}>
+              <DialogTrigger asChild>
                 <Button 
                   size="sm" 
                   variant="ghost" 
@@ -2455,8 +2454,13 @@ export default function Home() {
                 >
                   <Smile className="h-6 w-6" />
                 </Button>
-              </PopoverTrigger>
-              <PopoverContent className="w-96 max-h-72 overflow-y-auto">
+              </DialogTrigger>
+              <DialogContent className="max-w-md max-h-[80dvh]">
+                <DialogHeader>
+                  <DialogTitle>{uiText("Choose emoji")}</DialogTitle>
+                  <DialogDescription>{uiText("Select an emoji to add to your post.")}</DialogDescription>
+                </DialogHeader>
+                <div className="max-h-[50dvh] overflow-y-auto">
                 <div className="grid grid-cols-5 gap-1 p-2 sm:grid-cols-7">
                   {commonEmojis.map((emoji, index) => (
                     <Button
@@ -2471,8 +2475,9 @@ export default function Home() {
                     </Button>
                   ))}
                 </div>
-              </PopoverContent>
-            </Popover>
+                </div>
+              </DialogContent>
+            </Dialog>
             <Button 
               size="sm" 
               variant="ghost" 
@@ -4118,11 +4123,11 @@ export default function Home() {
                               </Button>
                             }
                           />
-                          <Popover 
+                          <Dialog 
                             open={showCommentEmojiPicker === item.id} 
                             onOpenChange={(open) => setShowCommentEmojiPicker(open ? item.id : null)}
                           >
-                            <PopoverTrigger asChild>
+                            <DialogTrigger asChild>
                               <Button
                                 size="sm"
                                 variant="ghost"
@@ -4131,15 +4136,20 @@ export default function Home() {
                               >
                                 <Smile className="w-4 h-4" />
                               </Button>
-                            </PopoverTrigger>
-                            <PopoverContent className="w-96 max-h-72 overflow-y-auto">
-                              <div className="grid grid-cols-7 gap-1 p-2">
+                            </DialogTrigger>
+                            <DialogContent className="max-w-md max-h-[80dvh]">
+                              <DialogHeader>
+                                <DialogTitle>{uiText("Choose emoji")}</DialogTitle>
+                                <DialogDescription>{uiText("Select an emoji to add to your comment.")}</DialogDescription>
+                              </DialogHeader>
+                              <div className="max-h-[50dvh] overflow-y-auto">
+                              <div className="grid grid-cols-5 gap-1 p-2 sm:grid-cols-7">
                                 {commonEmojis.map((emoji, index) => (
                                   <Button
                                     key={index}
                                     variant="ghost"
                                     size="sm"
-                                    className="h-10 w-10 p-0 text-xl hover:bg-accent emoji-large"
+                                    className="h-11 w-full min-w-0 p-0 text-xl hover:bg-accent emoji-large"
                                     onClick={() => handleCommentEmojiClick(item.id, emoji)}
                                     data-testid={`comment-emoji-${item.id}-${index}`}
                                   >
@@ -4147,8 +4157,9 @@ export default function Home() {
                                   </Button>
                                 ))}
                               </div>
-                            </PopoverContent>
-                          </Popover>
+                              </div>
+                            </DialogContent>
+                          </Dialog>
                           <Button
                             onClick={() => handleCommentSubmit(item.id)}
                             disabled={(!commentInputs[item.id]?.trim() && !commentMemes[item.id] && !commentMoviecons[item.id]) || addCommentMutation.isPending}

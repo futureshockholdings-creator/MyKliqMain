@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -100,6 +100,7 @@ export function MemePicker({
   useUiLanguage();
   const [searchQuery, setSearchQuery] = useState('');
   const [open, setOpen] = useState(false);
+  const titleRef = useRef<HTMLHeadingElement>(null);
 
   // Control dialog state
   const dialogOpen = isOpen !== undefined ? isOpen : open;
@@ -171,9 +172,15 @@ export function MemePicker({
       <DialogTrigger asChild>
         {trigger || defaultTrigger}
       </DialogTrigger>
-      <DialogContent className="max-w-2xl max-h-[80vh]">
+      <DialogContent
+        className="max-w-2xl max-h-[80vh]"
+        onOpenAutoFocus={event => {
+          event.preventDefault();
+          titleRef.current?.focus({ preventScroll: true });
+        }}
+      >
         <DialogHeader>
-          <DialogTitle className="text-primary">{uiText("Choose a Meme")}</DialogTitle>
+          <DialogTitle ref={titleRef} tabIndex={-1} className="text-primary outline-none">{uiText("Choose a Meme")}</DialogTitle>
           <DialogDescription className="text-muted-foreground">
             {uiText("Search and select a meme to add to your message")}
           </DialogDescription>
