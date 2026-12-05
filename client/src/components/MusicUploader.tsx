@@ -87,7 +87,7 @@ export function MusicUploader({ currentMusicUrls = [], currentMusicTitles = [], 
       }
       
       const musicUrls = validTracks.map(track => track.url);
-      const musicTitles = validTracks.map(track => track.title || `YouTube Track ${validTracks.indexOf(track) + 1}`);
+      const musicTitles = validTracks.map(track => track.title.trim());
       
       return await apiRequest("PUT", "/api/user/profile-music", {
         musicUrls,
@@ -159,11 +159,18 @@ export function MusicUploader({ currentMusicUrls = [], currentMusicTitles = [], 
   );
 
   return (
-    <Dialog open={isOpen} onOpenChange={setIsOpen}>
+    <Dialog open={isOpen} onOpenChange={open => {
+      if (open) {
+        setTracks(currentMusicUrls.length
+          ? currentMusicUrls.map((url, i) => ({ url, title: currentMusicTitles[i] || "" }))
+          : [{ url: "", title: "" }]);
+      }
+      setIsOpen(open);
+    }}>
       <DialogTrigger asChild>
         <Button variant="outline" className="w-full" data-testid="button-music-settings">
           <Settings className="w-4 h-4 mr-2" />
-          {currentMusicUrls.length > 0 ? `Manage Music (${currentMusicUrls.length} tracks)` : uiText("Add Profile Music")}
+          {uiText("Manage Music ({{count}} of {{max}} tracks)", { count: currentMusicUrls.length, max: MAX_TRACKS })}
         </Button>
       </DialogTrigger>
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto bg-background text-foreground border-border">
@@ -193,6 +200,9 @@ export function MusicUploader({ currentMusicUrls = [], currentMusicTitles = [], 
                 {uiText("Add Track ({{length}}/{{MAX_TRACKS}})", { "length": tracks.length, "MAX_TRACKS": MAX_TRACKS })}</Button>
             )}
           </div>
+          <p className="text-sm text-muted-foreground" aria-live="polite">
+            {uiText("{{count}} of {{max}} tracks", { count: tracks.filter(track => isValidYouTubeUrl(track.url)).length, max: MAX_TRACKS })}
+          </p>
 
           {tracks.map((track, index) => (
             <div key={index} className="flex gap-2 items-start p-3 border border-border rounded-lg bg-card">
@@ -213,7 +223,7 @@ export function MusicUploader({ currentMusicUrls = [], currentMusicTitles = [], 
                 <div>
                   <Label className="text-xs text-muted-foreground">{uiText("Song Title (Optional)")}</Label>
                   <Input
-                    placeholder={uiText("Optional - will auto-generate if empty")}
+                    placeholder={uiText("Leave blank to use the YouTube video title")}
                     value={track.title}
                     onChange={(e) => updateTrack(index, 'title', e.target.value)}
                     data-testid={`input-title-${index}`}
@@ -238,7 +248,7 @@ export function MusicUploader({ currentMusicUrls = [], currentMusicTitles = [], 
           <Alert>
             <Info className="w-4 h-4" />
             <AlertDescription>
-              {uiText("Add YouTube music links for your profile playlist. Songs will play randomly when people visit your profile. Only YouTube URL is required - song titles are optional and will auto-generate if empty. You can add 1-10 tracks maximum.")}
+              {uiText("Add YouTube music links for your profile playlist. Songs will play randomly when people visit your profile. Leave song titles blank to look up their YouTube titles when saving. If YouTube cannot provide a title, you can enter one yourself. You can add up to 10 tracks.")}
             </AlertDescription>
           </Alert>
         </div>

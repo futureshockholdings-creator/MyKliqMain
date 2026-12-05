@@ -43,6 +43,7 @@ function YouTubeMusicPlayer({ videoId, title, onExternalOpen, showNext, onNext, 
   const playerRef    = useRef<any>(null);
   const [muted, setMuted]     = useState(true);   // optimistic — clears in onReady
   const [ready, setReady]     = useState(false);
+  const [youtubeTitle, setYoutubeTitle] = useState("");
 
   const destroyPlayer = useCallback(() => {
     try { playerRef.current?.destroy(); } catch (_) {}
@@ -53,6 +54,7 @@ function YouTubeMusicPlayer({ videoId, title, onExternalOpen, showNext, onNext, 
     if (!containerRef.current || !window.YT?.Player) return;
 
     destroyPlayer();
+    setYoutubeTitle("");
 
     playerRef.current = new window.YT.Player(containerRef.current, {
       videoId,
@@ -70,6 +72,8 @@ function YouTubeMusicPlayer({ videoId, title, onExternalOpen, showNext, onNext, 
       events: {
         onReady: (event: any) => {
           setReady(true);
+          const actualTitle = event.target.getVideoData?.()?.title;
+          if (typeof actualTitle === "string" && actualTitle.trim()) setYoutubeTitle(actualTitle.trim());
           // Attempt unmute while the audio session is already open.
           // On iOS 15+ PWA this typically succeeds because muted playback
           // already activated the WebKit audio context.
@@ -80,6 +84,10 @@ function YouTubeMusicPlayer({ videoId, title, onExternalOpen, showNext, onNext, 
           } catch (_) {
             // Older iOS — user will tap the 🔊 button
           }
+        },
+        onStateChange: (event: any) => {
+          const actualTitle = event.target.getVideoData?.()?.title;
+          if (typeof actualTitle === "string" && actualTitle.trim()) setYoutubeTitle(actualTitle.trim());
         },
         onError: () => {
           // Silently ignore YT player errors (unavailable video, region block, etc.)
@@ -133,7 +141,12 @@ function YouTubeMusicPlayer({ videoId, title, onExternalOpen, showNext, onNext, 
       <div className="space-y-3">
         <div className="flex items-center gap-2 mb-3">
           <Music className="w-5 h-5 text-primary" />
-          <span className="text-primary font-medium flex-1 truncate">{title}</span>
+          <span
+            className="text-primary font-medium flex-1 min-w-0 truncate"
+            title={(!title || /^(YouTube Track(?: \d+)?|Unknown Track)$/i.test(title)) && youtubeTitle ? youtubeTitle : title}
+          >
+            {(!title || /^(YouTube Track(?: \d+)?|Unknown Track)$/i.test(title)) && youtubeTitle ? youtubeTitle : title}
+          </span>
           {trackLabel && (
             <span className="text-xs bg-primary/20 text-primary px-2 py-1 rounded">
               {trackLabel}

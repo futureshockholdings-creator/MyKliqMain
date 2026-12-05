@@ -5209,6 +5209,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "Music URL(s) and title(s) are required" });
       }
 
+      if (!Array.isArray(finalMusicUrls) || !Array.isArray(finalMusicTitles) ||
+          finalMusicUrls.length > 10 || finalMusicUrls.length !== finalMusicTitles.length ||
+          !finalMusicUrls.every(url => typeof url === "string") ||
+          !finalMusicTitles.every(title => typeof title === "string")) {
+        return res.status(400).json({ message: "Please provide up to 10 tracks with matching titles." });
+      }
+      const { resolveYouTubeMusicTitle } = await import("./youtubeMusicTitle");
+      finalMusicTitles = await Promise.all(finalMusicUrls.map((url, index) =>
+        resolveYouTubeMusicTitle(url, finalMusicTitles[index])
+      ));
+
       await storage.updateUser(userId, {
         profileMusicUrls: finalMusicUrls,
         profileMusicTitles: finalMusicTitles,
