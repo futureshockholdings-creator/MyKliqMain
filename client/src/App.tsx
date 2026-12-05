@@ -517,8 +517,9 @@ function AppContent() {
     return () => document.removeEventListener('visibilitychange', handleVisibilityChange);
   }, []);
 
-  // Check if we're on a public page that doesn't require authentication
-  const isPublicPage = ['/signup', '/signup/', '/privacy-policy', '/disclaimer', '/landing', '/forgot-password'].includes(currentPath);
+  // Pages using the standalone layout; public policy routes remain accessible
+  // without authentication but share the app navigation for signed-in members.
+  const isPublicPage = ['/signup', '/signup/', '/landing', '/forgot-password'].includes(currentPath);
 
   return (
     <TooltipProvider>

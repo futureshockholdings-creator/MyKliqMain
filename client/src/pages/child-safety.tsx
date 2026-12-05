@@ -90,8 +90,8 @@ export default function ChildSafety() {
             <section>
               <h2 className="text-2xl font-semibold mb-4">{uiText("6. Contact")}</h2>
               <p className="mb-4">{uiText("For any child safety concerns or reports, please contact us at")}{" "}
-                <a href="mailto:fredlamb@futureshockholdings.com" className="text-primary hover:underline">
-                  {uiText("fredlamb@futureshockholdings.com")}
+                <a href="mailto:futureshockholdings@outlook.com" className="text-primary hover:underline">
+                  futureshockholdings@outlook.com
                 </a>
               </p>
             </section>
