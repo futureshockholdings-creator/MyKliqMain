@@ -31,3 +31,4 @@
 - [Sports following](sports-following.md) — members may independently follow any team; selections in one sport must not disable teams in another.
 - [Poll vote integrity](poll-vote-integrity.md) — edits must not transfer votes; removed answers retain their original labels and votes but accept no new votes.
 - [Manual pyramid ordering](pyramid-manual-order.md) — Update Pyramid uses Save/Cancel drafts; Smart Ranking remains available on mobile and desktop.
+- [Emoji picker presentation](emoji-picker-presentation.md) — preserve the visual grid; organize similar icons together without labeled sections or category controls.

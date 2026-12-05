@@ -26,6 +26,7 @@ import { cn } from "@/lib/utils";
 import { MediaUpload } from "@/components/MediaUpload";
 import { PyramidChart } from "@/components/pyramid-chart";
 import { MemePicker } from "@/components/MemePicker";
+import { EmojiPickerContent } from "@/components/EmojiPickerContent";
 import { MemeDisplay } from "@/components/MemeDisplay";
 import { MovieconPicker } from "@/components/MovieconPicker";
 import { MovieconDisplay } from "@/components/MovieconDisplay";
@@ -2022,66 +2023,6 @@ export default function Home() {
     likeToggleMutation.mutate(itemId);
   };
 
-  const commonEmojis = [
-    // Emotions & Reactions
-    '😀', '😂', '😍', '😭', '😎', '😊', '🤔', '😴', 
-    '❤️', '👍', '👎', '🔥', '💯', '✨', '🎉', '👏',
-    // Prayer & Spiritual
-    '🙏', '✝️', '🕊️', '☮️', '🤲', '💒',
-    // Disapproval & Negative
-    '🙄', '😤', '😠', '👎', '❌', '🚫', '🤦', '😒',
-    // Sports & Activities
-    '⚽', '🏀', '🏈', '⚾', '🎾', '🏐', '🏓', '🏸',
-    '🏋️', '🏊', '🏃', '🚴', '🏆', '🥇', '🎯', '🏟️',
-    // Bicycling & Cycling
-    '🚴‍♂️', '🚴‍♀️', '🚲', '🛴', '🏁', '🚴', '🚵‍♂️', '🚵‍♀️',
-    // Hunting & Outdoors
-    '🏹', '🦌', '🐻', '🪓', '🔫', '🎯', '🦆', '🐺',
-    // Hiking & Nature
-    '🥾', '🎒', '🧭', '⛰️', '🏔️', '🌲', '🌿', '🍃',
-    // Cheerleading & Performance
-    '📣', '💃', '🤸‍♀️', '🤸‍♂️', '🎭', '⭐', '💫', '🏆',
-    // Video Games & Gaming
-    '🎮', '🕹️', '👾', '🎯', '🏆', '⚡', '💥', '🔥',
-    // Boating & Water Activities
-    '⛵', '🚤', '🛥️', '🚢', '🌊', '⚓', '🏖️', '🐠',
-    // Holiday Emojis
-    // Christmas
-    '🎄', '🎅', '🤶', '🎁', '⭐', '❄️', '☃️', '🔔',
-    // New Years
-    '🎊', '🎉', '🍾', '🥂', '✨', '🎆', '🎇', '🕛',
-    // Thanksgiving
-    '🦃', '🍂', '🥧', '🌽', '🍁', '🧡', '🙏', '🏠',
-    // Halloween
-    '🎃', '👻', '🦇', '🕷️', '🍬', '🍭', '💀', '🧙‍♀️',
-    // 4th of July
-    '🇺🇸', '🎆', '🎇', '🗽', '🦅', '🔴', '⚪', '🔵',
-    // Easter
-    '🐰', '🥚', '🐣', '🌷', '🌸', '🌺', '✝️', '🌱',
-    // Valentine's Day
-    '💕', '💖', '💘', '💝', '🌹', '💐', '💌', '😍',
-    // St. Patrick's Day
-    '🍀', '☘️', '🌈', '🍺', '👒', '💚', '🇮🇪', '🪙',
-    // PRIDE & LGBTQ+
-    '🏳️‍🌈', '🏳️‍⚧️', '🌈', '💖', '💜', '💙', '💛', '💚',
-    // Life Events & Celebrations
-    // Happy Birthday
-    '🎂', '🥳', '🎈', '🎁', '🎉', '🎊', '🕯️', '🧁',
-    // Anniversary
-    '💍', '👰', '🤵', '💒', '🥂', '💐', '💕', '💖',
-    // Congratulations
-    '🎉', '👏', '🙌', '🥳', '🏆', '⭐', '💯', '✨',
-    // Death & Memorial
-    '🕊️', '🌹', '🕯️', '💐', '⚰️', '🪦', '😢', '🙏',
-    // Achievement
-    '🏆', '🥇', '🥈', '🥉', '🎖️', '🏅', '👑', '💎',
-    // Outdoor Activities
-    '🏕️', '⛰️', '🌊', '🏖️', '🎣', '🦅', '🌙', '⭐', 
-    '🌞', '🌈', '🔥', '🏞️',
-    // Everyday
-    '📍', '🏠', '🍕', '☕', '🎵', '📸', '🌟', '💫'
-  ];
-
   const handleLikePost = (post: any) => {
     if (!userData?.id || (post.userId ?? post.author?.id) === userData.id || likePostMutation.isPending) return;
     const isLiked = Array.isArray(post.likes) &&
@@ -2460,22 +2401,7 @@ export default function Home() {
                   <DialogTitle>{uiText("Choose emoji")}</DialogTitle>
                   <DialogDescription>{uiText("Select an emoji to add to your post.")}</DialogDescription>
                 </DialogHeader>
-                <div className="max-h-[50dvh] overflow-y-auto">
-                <div className="grid grid-cols-5 gap-1 p-2 sm:grid-cols-7">
-                  {commonEmojis.map((emoji, index) => (
-                    <Button
-                      key={index}
-                      variant="ghost"
-                      size="sm"
-                      className="h-11 w-full min-w-0 p-0 text-xl hover:bg-accent emoji-large"
-                      onClick={() => handleEmojiClick(emoji)}
-                      data-testid={`emoji-${index}`}
-                    >
-                      {emoji}
-                    </Button>
-                  ))}
-                </div>
-                </div>
+                <EmojiPickerContent onSelect={handleEmojiClick} testIdPrefix="emoji" />
               </DialogContent>
             </Dialog>
             <Button 
@@ -4142,22 +4068,10 @@ export default function Home() {
                                 <DialogTitle>{uiText("Choose emoji")}</DialogTitle>
                                 <DialogDescription>{uiText("Select an emoji to add to your comment.")}</DialogDescription>
                               </DialogHeader>
-                              <div className="max-h-[50dvh] overflow-y-auto">
-                              <div className="grid grid-cols-5 gap-1 p-2 sm:grid-cols-7">
-                                {commonEmojis.map((emoji, index) => (
-                                  <Button
-                                    key={index}
-                                    variant="ghost"
-                                    size="sm"
-                                    className="h-11 w-full min-w-0 p-0 text-xl hover:bg-accent emoji-large"
-                                    onClick={() => handleCommentEmojiClick(item.id, emoji)}
-                                    data-testid={`comment-emoji-${item.id}-${index}`}
-                                  >
-                                    {emoji}
-                                  </Button>
-                                ))}
-                              </div>
-                              </div>
+                              <EmojiPickerContent
+                                onSelect={emoji => handleCommentEmojiClick(item.id, emoji)}
+                                testIdPrefix={`comment-emoji-${item.id}`}
+                              />
                             </DialogContent>
                           </Dialog>
                           <Button
