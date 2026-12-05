@@ -230,7 +230,7 @@ export interface IStorage {
   // Post operations
   getPosts(userId: string, filters: string[], postId?: string): Promise<(Omit<Post, 'likes'> & { author: User; likes: PostLike[]; comments: (Comment & { author: User })[] })[]>;
   getPostById(postId: string): Promise<Post | undefined>;
-  createPost(post: InsertPost): Promise<Post>;
+  createPost(post: InsertPost & { sourceEventId?: string | null }): Promise<Post>;
   createPostWithMedia(post: InsertPost, mediaItems: { url: string; type: "image" | "video" }[]): Promise<Post & { media: PostMedia[] }>;
   getPostMedia(postId: string): Promise<PostMedia[]>;
   addPostMedia(postId: string, mediaItems: { url: string; type: "image" | "video" }[]): Promise<PostMedia[]>;
@@ -921,6 +921,7 @@ export class DatabaseStorage implements IStorage {
           lastName: originalPostAuthor.lastName,
         },
         postType: posts.postType,
+        sourceEventId: posts.sourceEventId,
         videoThumbnailUrl: posts.videoThumbnailUrl,
         author: users,
         authorBorder: profileBorders,
@@ -1032,6 +1033,7 @@ export class DatabaseStorage implements IStorage {
       originalAuthorId: post.originalAuthorId,
       originalAuthor: post.originalAuthor,
       postType: post.postType,
+      sourceEventId: post.sourceEventId,
       videoThumbnailUrl: post.videoThumbnailUrl,
       author: post.author,
       authorBorder: post.authorBorder,
@@ -1148,6 +1150,7 @@ export class DatabaseStorage implements IStorage {
             isPublic: events.isPublic,
             attendeeCount: events.attendeeCount,
             createdAt: events.createdAt,
+            updatedAt: events.updatedAt,
             authorId: users.id,
             authorFirstName: users.firstName,
             authorLastName: users.lastName,
@@ -1299,6 +1302,7 @@ export class DatabaseStorage implements IStorage {
         isPublic: event.isPublic,
         attendeeCount: event.attendeeCount,
         createdAt: event.createdAt,
+        updatedAt: event.updatedAt,
         author: {
           id: event.authorId,
           firstName: event.authorFirstName,
@@ -1409,7 +1413,7 @@ export class DatabaseStorage implements IStorage {
     return post;
   }
 
-  async createPost(post: InsertPost): Promise<Post> {
+  async createPost(post: InsertPost & { sourceEventId?: string | null }): Promise<Post> {
     const [newPost] = await db.insert(posts).values(post).returning();
     return newPost;
   }
@@ -2819,6 +2823,7 @@ export class DatabaseStorage implements IStorage {
 
     await this.createPost({
       userId: event.userId,
+      sourceEventId: newEvent.id,
       content: postContent,
       mediaUrl: newEvent.mediaUrl || null,
       mediaType: newEvent.mediaType || null,
@@ -2847,6 +2852,15 @@ export class DatabaseStorage implements IStorage {
     // Get the original event for comparison
     const originalEvent = await this.getEventById(eventId);
     console.log(`Original event found:`, originalEvent);
+    if (originalEvent) {
+      // Associate unambiguous old announcements before a title/date edit changes
+      // the details used to identify them.
+      const legacyPostIds = await this.findLegacyEventPostIds(originalEvent);
+      if (legacyPostIds.length) {
+        await db.update(posts).set({ sourceEventId: eventId })
+          .where(inArray(posts.id, legacyPostIds));
+      }
+    }
     
     const [updatedEvent] = await db
       .update(events)
@@ -2874,7 +2888,7 @@ export class DatabaseStorage implements IStorage {
           timeZone: 'America/New_York' // Use user's timezone - could be made configurable per user
         });
         
-        let postContent = `✏️ Updated event: "${updatedEvent.title}"`;
+        let postContent = `✏️ Updated Event Details\n📅 "${updatedEvent.title}"`;
         if (updatedEvent.location) {
           postContent += `\n📍 ${updatedEvent.location}`;
         }
@@ -2887,6 +2901,7 @@ export class DatabaseStorage implements IStorage {
 
         const autoPost = await this.createPost({
           userId: updatedEvent.userId,
+          sourceEventId: updatedEvent.id,
           content: postContent,
           mediaUrl: updatedEvent.mediaUrl || null,
           mediaType: updatedEvent.mediaType || null,
@@ -2903,15 +2918,57 @@ export class DatabaseStorage implements IStorage {
     return updatedEvent;
   }
 
+  private async findLegacyEventPostIds(event: Event): Promise<string[]> {
+    // Legacy announcements have no event ID. Never guess when two events share
+    // an owner, title and date, or when a post has been edited independently.
+    const matches = await db.select({ id: events.id }).from(events).where(and(
+      eq(events.userId, event.userId),
+      eq(events.title, event.title),
+      eq(events.eventDate, event.eventDate),
+    ));
+    if (matches.length !== 1) return [];
+
+    const date = new Date(event.eventDate);
+    const formattedDate = date.toLocaleDateString("en-US", {
+      weekday: "short", month: "short", day: "numeric",
+      year: date.getFullYear() !== new Date().getFullYear() ? "numeric" : undefined,
+      timeZone: "America/New_York",
+    });
+    const formattedTime = date.toLocaleTimeString("en-US", {
+      hour: "numeric", minute: "2-digit", timeZone: "America/New_York",
+    });
+    let details = event.location ? `\n📍 ${event.location}` : "";
+    details += `\n🕒 ${formattedDate} at ${formattedTime}`;
+    if (event.description) details += `\n\n${event.description}`;
+    const candidates = [
+      `📅 Created an event: "${event.title}"${details}`,
+      `✏️ Updated event: "${event.title}"${details}`,
+    ];
+    const legacyPosts = await db.select({ id: posts.id }).from(posts).where(and(
+      eq(posts.userId, event.userId),
+      sql`${posts.sourceEventId} IS NULL`,
+      sql`${posts.sharedFromPostId} IS NULL`,
+      inArray(posts.content, candidates),
+      sql`${posts.createdAt} >= ${event.createdAt}`,
+    ));
+    return legacyPosts.map(post => post.id);
+  }
+
   async deleteEvent(eventId: string): Promise<void> {
-    // Delete event reminders first (to maintain referential integrity)
-    await db.delete(eventReminders).where(eq(eventReminders.eventId, eventId));
-    
-    // Delete event attendees
-    await db.delete(eventAttendees).where(eq(eventAttendees.eventId, eventId));
-    
-    // Delete the event itself
-    await db.delete(events).where(eq(events.id, eventId));
+    const event = await this.getEventById(eventId);
+    if (!event) return;
+    const legacyPostIds = await this.findLegacyEventPostIds(event);
+    await db.transaction(async tx => {
+      if (legacyPostIds.length) {
+        await tx.update(posts).set({ sourceEventId: eventId })
+          .where(inArray(posts.id, legacyPostIds));
+      }
+      await tx.delete(eventReminders).where(eq(eventReminders.eventId, eventId));
+      await tx.delete(eventAttendees).where(eq(eventAttendees.eventId, eventId));
+      // Cascades to every linked announcement/update/reminder and its dependent
+      // comments, likes and shared copies, without touching unrelated posts.
+      await tx.delete(events).where(eq(events.id, eventId));
+    });
   }
 
   async getUserEventAttendance(eventId: string, userId: string): Promise<{ status: string } | undefined> {

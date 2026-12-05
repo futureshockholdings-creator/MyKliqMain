@@ -467,6 +467,7 @@ export const posts = pgTable("posts", {
   sharedFromPostId: varchar("shared_from_post_id").references(() => posts.id, { onDelete: "cascade" }),
   originalAuthorId: varchar("original_author_id").references(() => users.id, { onDelete: "cascade" }),
   postType: varchar("post_type").default("regular"),
+  sourceEventId: varchar("source_event_id").references(() => events.id, { onDelete: "cascade" }),
   videoThumbnailUrl: varchar("video_thumbnail_url"),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
@@ -476,6 +477,7 @@ export const posts = pgTable("posts", {
   index("idx_posts_created").on(table.createdAt), // Timeline sorting index
   index("idx_posts_user").on(table.userId), // User filtering index
   index("idx_posts_shared_from").on(table.sharedFromPostId), // Shared post tracking
+  index("idx_posts_source_event").on(table.sourceEventId),
 ]);
 
 // Post media - supports multiple images/videos per post
@@ -1341,7 +1343,7 @@ export const insertUserSchema = createInsertSchema(users);
 export const insertNotificationSchema = createInsertSchema(notifications).omit({ id: true, createdAt: true, readAt: true });
 export const insertUserThemeSchema = createInsertSchema(userThemes).omit({ id: true, createdAt: true, updatedAt: true });
 export const insertFriendshipSchema = createInsertSchema(friendships).omit({ id: true, createdAt: true, updatedAt: true });
-export const insertPostSchema = createInsertSchema(posts).omit({ id: true, likes: true, createdAt: true, updatedAt: true });
+export const insertPostSchema = createInsertSchema(posts).omit({ id: true, likes: true, createdAt: true, updatedAt: true, sourceEventId: true });
 export const insertStorySchema = createInsertSchema(stories).omit({ id: true, viewCount: true, createdAt: true }).extend({
   expiresAt: z.string().transform((val) => new Date(val))
 });

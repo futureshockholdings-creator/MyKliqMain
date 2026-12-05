@@ -151,6 +151,7 @@ export async function sendEventReminders(): Promise<void> {
         // Create reminder post
         await storage.createPost({
           userId: reminder.userId,
+          sourceEventId: event.id,
           content: postContent,
           mediaUrl: event.mediaUrl || null,
           mediaType: event.mediaType || null,

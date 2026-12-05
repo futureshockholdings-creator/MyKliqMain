@@ -442,6 +442,22 @@ interface ExtendedWebSocket extends WebSocket {
 }
 
 export async function registerRoutes(app: Express): Promise<Server> {
+  const refreshEventFeed = async (eventId: string) => {
+    // Clear caches before the caller refreshes the feed after a successful save.
+    // A cache/broadcast failure must not turn a committed change into a false error.
+    try {
+      const { invalidateCache } = await import('./cache');
+      invalidateCache('kliq-feed');
+      invalidateCache('events');
+      invalidateCache('posts');
+      await cacheService.invalidatePattern('kliq-feed');
+      await cacheService.invalidatePattern('events');
+      await cacheService.invalidatePattern('posts');
+      (app as any).broadcastFeedUpdate?.('event', eventId);
+    } catch (error) {
+      console.error("Event saved; feed refresh unavailable:", error);
+    }
+  };
   // Clean up - remove debugging middleware
   
   // Maximum scalability middlewares
@@ -3441,6 +3457,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       const updatedEvent = await storage.updateEvent(eventId, eventData);
       
+      await refreshEventFeed(eventId);
       res.json({
         id: updatedEvent.id,
         userId: updatedEvent.userId,
@@ -3472,6 +3489,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       
       await storage.deleteEvent(eventId);
+      await refreshEventFeed(eventId);
       res.json({ success: true, message: "Event deleted successfully" });
     } catch (error) {
       console.error('Delete event error:', error);
@@ -8190,6 +8208,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       
       const updatedEvent = await storage.updateEvent(eventId, eventData);
+      await refreshEventFeed(eventId);
       res.json(updatedEvent);
     } catch (error) {
       console.error("Error updating event:", error);
@@ -8209,26 +8228,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       
       await storage.deleteEvent(eventId);
-      
-      // Send response first
+      await refreshEventFeed(eventId);
+
       res.json({ message: "Event deleted successfully" });
-      
-      // AFTER response: Invalidate cache and broadcast
-      setImmediate(async () => {
-        try {
-          const { invalidateCache } = await import('./cache');
-          invalidateCache('kliq-feed');
-          invalidateCache('events');
-          // Use 'kliq-feed:' not 'kliq-feed:*' - invalidatePattern uses includes(), not wildcard matching
-          await cacheService.invalidatePattern('kliq-feed:');
-          await cacheService.invalidatePattern('events:');
-          
-          // Broadcast WebSocket update to all clients so deleted events disappear from headlines feed
-          broadcastFeedUpdate('event', eventId);
-        } catch (error) {
-          console.error("Error in post-response cache invalidation:", error);
-        }
-      });
     } catch (error) {
       console.error("Error deleting event:", error);
       res.status(500).json({ message: "Failed to delete event" });

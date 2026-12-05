@@ -119,6 +119,8 @@ export function EventCard({ event, currentUserId }: EventCardProps) {
 
   const displayStatus = selectedAttendance || currentStatus;
   const isUpdating = updateAttendanceMutation.isPending;
+  const hasUpdatedDetails = event.updatedAt && event.createdAt &&
+    new Date(event.updatedAt).getTime() > new Date(event.createdAt).getTime();
 
   return (
     <Card className="bg-gradient-to-br from-card to-card/80 border border-primary/30">
@@ -147,6 +149,11 @@ export function EventCard({ event, currentUserId }: EventCardProps) {
 
           {/* Event Details */}
           <div className="space-y-3">
+            {hasUpdatedDetails && (
+              <p className="text-sm font-semibold text-primary">
+                {uiText("Updated Event Details")}
+              </p>
+            )}
             <h3 className="text-lg font-bold text-foreground">{event.title}</h3>
             
             <div className="space-y-2">
