@@ -78,6 +78,26 @@ export function ObjectUploader({
   const completing = useRef(false);
   const retryLock = useRef(false);
 
+  const photosOnly = !!allowedFileTypes?.length && allowedFileTypes.every(type =>
+    type.startsWith("image/") || /^\.(jpe?g|png|gif|webp|heic|heif|bmp|tiff?|avif)$/i.test(type)
+  );
+  const videosOnly = !!allowedFileTypes?.length && allowedFileTypes.every(type =>
+    type.startsWith("video/") || /^\.(mp4|mov|hevc|h265|avi|mkv|3gp|webm|m4v|mpeg|mpg)$/i.test(type)
+  );
+  const photosAndVideos = !photosOnly && !videosOnly && !!allowedFileTypes?.length &&
+    allowedFileTypes.every(type =>
+      /^(image|video)\//.test(type) ||
+      /^\.(jpe?g|png|gif|webp|heic|heif|bmp|tiff?|avif|mp4|mov|hevc|h265|avi|mkv|3gp|webm|m4v|mpeg|mpg)$/i.test(type)
+    );
+  const uploadTitle = photosOnly ? uiText("Add photos")
+    : videosOnly ? uiText("Add videos")
+    : photosAndVideos ? uiText("Add photos or videos")
+    : uiText("Add files");
+  const chooseLabel = photosOnly ? uiText("Choose photos from your device")
+    : videosOnly ? uiText("Choose videos from your device")
+    : photosAndVideos ? uiText("Choose photos or videos from your device")
+    : uiText("Choose files from your device");
+
   const finishUpload = async (result: ObjectUploadResult) => {
     if (completing.current) return;
     completing.current = true;
@@ -180,13 +200,28 @@ export function ObjectUploader({
       <Dialog open={showModal} onOpenChange={setShowModal}>
         <DialogContent className="max-w-3xl gap-0 overflow-hidden p-0" aria-describedby={undefined}>
           <DialogHeader className="px-4 pt-4 pb-2 pr-12 text-left">
-            <DialogTitle>{uiText("Upload files")}</DialogTitle>
+            <DialogTitle>{uploadTitle}</DialogTitle>
           </DialogHeader>
           <Dashboard
             uppy={uppy}
             width="100%"
             height="min(650px, calc(100dvh - 8rem))"
             proudlyDisplayPoweredByUppy={false}
+            locale={{
+              strings: {
+                // Preserve Uppy's clickable placeholders and upload behavior.
+                // Avoid desktop-only drag/drop language in every selection mode.
+                dropPasteFiles: "%{browseFiles}",
+                dropPasteFolders: "%{browseFolders}",
+                dropPasteBoth: "%{browseFiles} or %{browseFolders}",
+                dropPasteImportFiles: "%{browseFiles}",
+                dropPasteImportFolders: "%{browseFolders}",
+                dropPasteImportBoth: "%{browseFiles} or %{browseFolders}",
+                browseFiles: chooseLabel,
+                browseFolders: uiText("Choose a folder from your device"),
+                addMoreFiles: uiText("Add more"),
+              },
+            }}
           />
         </DialogContent>
       </Dialog>
