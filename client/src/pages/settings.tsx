@@ -5,6 +5,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel } from "@/components/ui/alert-dialog";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -266,6 +267,7 @@ function SportsPreferences() {
   const [selectedSports, setSelectedSports] = useState<string[]>([]);
   const [selectedTeams, setSelectedTeams] = useState<Team[]>([]);
   const [allTeams, setAllTeams] = useState<Team[]>([]);
+  const [teamToRemove, setTeamToRemove] = useState<SportsPreference | null>(null);
 
   // Define sport-only sports (no team selection needed)
   const SPORT_ONLY = ['nascar', 'xfinity', 'truck', 'f1', 'indycar', 'nhra', 'pga', 'lpga', 'atp', 'wta', 'ufc', 'boxing'];
@@ -350,6 +352,7 @@ function SportsPreferences() {
       return await apiRequest("DELETE", `/api/sports/preferences/${preferenceId}`);
     },
     onSuccess: async () => {
+      setTeamToRemove(null);
       toast({
         title: uiText("Team Removed"),
         description: uiText("Team has been removed from your preferences."),
@@ -420,6 +423,33 @@ function SportsPreferences() {
 
   return (
     <div className="space-y-6">
+      <AlertDialog open={!!teamToRemove} onOpenChange={open => {
+        if (!open && !removePreference.isPending) setTeamToRemove(null);
+      }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{uiText("Remove sports preference?")}</AlertDialogTitle>
+            <AlertDialogDescription className="break-words">
+              {uiText('Stop following "{{name}}"? You can add it again later.', { name: teamToRemove?.teamName ?? "" })}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={removePreference.isPending} data-testid="button-cancel-remove-team">
+              {uiText("Cancel")}
+            </AlertDialogCancel>
+            <Button
+              variant="destructive"
+              disabled={removePreference.isPending || !teamToRemove}
+              onClick={() => {
+                if (teamToRemove && !removePreference.isPending) removePreference.mutate(teamToRemove.id);
+              }}
+              data-testid="button-confirm-remove-team"
+            >
+              {removePreference.isPending ? uiText("Removing...") : uiText("Remove")}
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
       {/* Followed Teams */}
       {userPreferences.length > 0 && (
         <div className="space-y-4">
@@ -446,7 +476,8 @@ function SportsPreferences() {
                 <Button
                   size="sm"
                   variant="destructive"
-                  onClick={() => removePreference.mutate(pref.id)}
+                  onClick={() => setTeamToRemove(pref)}
+                  aria-label={uiText("Remove sports preference")}
                   disabled={removePreference.isPending}
                   data-testid={`button-remove-team-${pref.id}`}
                 >

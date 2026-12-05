@@ -3,6 +3,7 @@ import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel } from "@/components/ui/alert-dialog";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
@@ -80,6 +81,7 @@ export default function Calendar() {
   const [viewMode, setViewMode] = useState<"month" | "week">("month");
   const [selectedDate, setSelectedDate] = useState<Date | null>(null);
   const [editingNote, setEditingNote] = useState<CalendarNote | null>(null);
+  const [noteToDelete, setNoteToDelete] = useState<CalendarNote | null>(null);
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [isSheetOpen, setIsSheetOpen] = useState(false);
   const [selectedKliqId, setSelectedKliqId] = useState<string | null>(null);
@@ -235,6 +237,7 @@ export default function Calendar() {
       return await apiRequest("DELETE", `/api/calendar/notes/${id}`, null);
     },
     onSuccess: async () => {
+      setNoteToDelete(null);
       // Clear enterprise cache first to prevent stale data
       try {
         const { enhancedCache } = await import('@/lib/enterprise/enhancedCache');
@@ -343,6 +346,33 @@ export default function Calendar() {
 
   return (
     <div className="min-h-screen bg-background">
+      <AlertDialog open={!!noteToDelete} onOpenChange={open => {
+        if (!open && !deleteNoteMutation.isPending) setNoteToDelete(null);
+      }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{uiText("Delete calendar note?")}</AlertDialogTitle>
+            <AlertDialogDescription className="break-words">
+              {uiText('Are you sure you want to delete "{{title}}"? This cannot be undone.', { title: noteToDelete?.title ?? "" })}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={deleteNoteMutation.isPending} data-testid="button-cancel-delete-note">
+              {uiText("Cancel")}
+            </AlertDialogCancel>
+            <Button
+              variant="destructive"
+              disabled={deleteNoteMutation.isPending || !noteToDelete}
+              onClick={() => {
+                if (noteToDelete && !deleteNoteMutation.isPending) deleteNoteMutation.mutate(noteToDelete.id);
+              }}
+              data-testid="button-confirm-delete-note"
+            >
+              {deleteNoteMutation.isPending ? uiText("Deleting...") : uiText("Delete")}
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
       {/* Header */}
       <div className="bg-card border-b sticky top-0 z-10">
         <div className="w-full max-w-6xl mx-auto px-4 py-4">
@@ -600,7 +630,9 @@ export default function Calendar() {
                             variant="ghost"
                             size="icon"
                             className="h-8 w-8 text-destructive"
-                            onClick={() => deleteNoteMutation.mutate(note.id)}
+                            onClick={() => setNoteToDelete(note)}
+                            disabled={deleteNoteMutation.isPending}
+                            aria-label={uiText("Delete calendar note")}
                             data-testid={`button-delete-${note.id}`}
                           >
                             <Trash2 className="h-4 w-4" />
