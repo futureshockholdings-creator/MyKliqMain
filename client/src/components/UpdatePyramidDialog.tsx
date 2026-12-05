@@ -38,10 +38,10 @@ export function UpdatePyramidDialog({ friends }: { friends: PyramidFriend[] }) {
     inFlight.current = true;
     setSaving(true);
     try {
-      const response = await apiRequest("PUT", "/api/friends/pyramid-order", {
+      // apiRequest returns parsed JSON, not a browser Response.
+      const saved: { friendIds: string[] } = await apiRequest("PUT", "/api/friends/pyramid-order", {
         friendIds: draft.map(row => row.friend.id),
       });
-      const saved: { friendIds: string[] } = await response.json();
       await client.cancelQueries({ queryKey: ["/api/friends"] }, { revert: false });
       client.setQueryData<PyramidFriend[]>(["/api/friends"], previous => {
         const rows = previous ?? friends;
@@ -52,7 +52,8 @@ export function UpdatePyramidDialog({ friends }: { friends: PyramidFriend[] }) {
       setOpen(false);
       setDraft([]);
       toast({ title: uiText("Pyramid updated!") });
-      void client.invalidateQueries({ queryKey: ["/api/friends"] });
+      void client.invalidateQueries({ queryKey: ["/api/friends"] })
+        .catch(() => console.warn("[Pyramid] Order saved; background refresh unavailable"));
     } catch (error) {
       toast({
         title: uiText("Unable to save pyramid"),
