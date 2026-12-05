@@ -7,6 +7,7 @@ import { MessageCircle, X, Send, Bot, User } from 'lucide-react';
 import { apiRequest } from '@/lib/queryClient';
 import { buildApiUrl } from '@/lib/apiConfig';
 import { uiText, useUiLanguage } from "@/i18n/interfaceText";
+import { findTaskHelp, matchesHelpKeyword, normalizeHelpQuestion } from "@/lib/chatbotHelp";
 
 interface ChatMessage {
   id: string;
@@ -292,16 +293,9 @@ const knowledgeBase: KnowledgeBase = {
 };
 
 const greetingMessages = [
-  "Hi! I'm your MyKliq expert assistant. I can help you with everything from Kliq Koins rewards, profile borders, social media connections, sports teams, and streaks to advanced features like video calling, Mood Boost, Scrapbook, post highlighting, Kliq Calendar, live streaming, and much more. What would you like to know?",
-  "Hello! I know all about MyKliq's features - from earning Kliq Koins through social connections (1,000 per platform!) and sports teams (100 per team) to purchasing borders, maintaining streaks, video calling, Scrapbook organization, Kliq Calendars, daily horoscopes, polls, themes, and password recovery. Ask me anything!",
-  "Hey there! I'm here to help you master MyKliq. Whether you need help earning Kliq Koins, connecting social media accounts, following sports teams, buying profile borders, maintaining daily streaks, or using features like video calls, Mood Boost, Scrapbook, Kliq Calendar, messaging, live streaming, and more - I've got detailed answers for you!"
-];
-
-const fallbackResponses = [
-  "I have comprehensive knowledge about MyKliq! Try asking about: Kliq Koins (earning & spending), social media connections (1,000 Koins each), sports teams (100 Koins each), profile borders, daily streaks, wallet, Mood Boost, Scrapbook, post highlighting, Kliq Calendar, Headlines feed, video calling, live streaming, auto-posting, horoscopes, polls, events, themes, security, content filters, push notifications, or mobile features.",
-  "I can provide detailed help with all MyKliq features! Ask about: earning Kliq Koins through social connections or sports teams, purchasing profile borders, maintaining daily streaks, checking your wallet, Mood Boost messages, Scrapbook albums, highlighting posts, Kliq Calendars, navigation, video calls, password recovery, moviecon manager, stories, meetup, bible verses, GIFs, ESPN scores, language support, or any functionality.",
-  "Need detailed guidance? I know about: Kliq Koin rewards system (social media + sports teams), border shop, streak bonuses, wallet balance, Mood Boost support, organizing Scrapbook, post highlighting, Kliq Calendar collaboration, video calling, real-time features, privacy settings, live streaming, event management, theme customization, friend ranking, security PINs, OAuth setup, content filtering, or mobile apps for iOS and Android.",
-  "I'm your complete MyKliq guide! I can explain: how to earn maximum Kliq Koins (11,000+ possible!), connect social accounts for rewards, follow sports teams for Koins, buy borders, maintain streaks, Mood Boost messages, Scrapbook organization, post highlighting, Kliq Calendar sharing, video calling, friend ranking, kliq closure, incognito messaging, daily content, notifications, profile customization, live streaming, polls, GIFs, filters, push notifications, language translation, password recovery, or any feature step-by-step."
+  "Hi! I can help with everyday MyKliq questions and features. Try asking how to find friends, start a conversation, change your password, or delete your account. Never share your password, PIN, or security answers here.",
+  "Hello! Need help using MyKliq? Ask me for steps to invite friends, update your profile, rearrange your pyramid, manage your account, or use posts, events, and messages.",
+  "Welcome! Tell me what you want to do in MyKliq, such as join a kliq, change your picture, reset a password, or contact support. I provide instructions, but cannot make account changes for you."
 ];
 
 export function Chatbot() {
@@ -335,7 +329,10 @@ export function Chatbot() {
   }, [isOpen]);
 
   const findBestMatch = (userInput: string): string => {
-    const input = userInput.toLowerCase();
+    const taskHelp = findTaskHelp(userInput);
+    if (taskHelp) return taskHelp;
+
+    const input = normalizeHelpQuestion(userInput);
     let bestMatch = '';
     let highestScore = 0;
 
@@ -345,7 +342,7 @@ export function Chatbot() {
       
       // Check for exact keyword matches
       data.keywords.forEach(keyword => {
-        if (input.includes(keyword.toLowerCase())) {
+        if (matchesHelpKeyword(input, keyword)) {
           score += keyword.length; // Longer matches get higher scores
         }
       });
@@ -368,7 +365,7 @@ export function Chatbot() {
     }
 
     // No match found, return fallback
-    return fallbackResponses[Math.floor(Math.random() * fallbackResponses.length)];
+    return "I'm not sure which task you mean. Try asking a specific question, such as 'How do I delete my account?', 'How do I find friends?', 'How do I start a conversation?', or 'How do I change my password?'. For an issue I cannot resolve, use Contact Us in the footer. Never share your password, PIN, or security answers here.";
   };
 
   const handleSendMessage = async () => {
