@@ -16,6 +16,7 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { PageWrapper } from "@/components/PageWrapper";
+import { NewConversationDialog } from "@/components/NewConversationDialog";
 import { resolveAssetUrl } from "@/lib/apiConfig";
 import { enterpriseFetch } from "@/lib/enterprise/enterpriseFetch";
 import { useToast } from "@/hooks/use-toast";
@@ -141,13 +142,14 @@ export function Messages() {
     return (
       <PageWrapper className="bg-background text-foreground p-4">
         <div className="w-full max-w-6xl mx-auto px-4 md:px-6">
-          <div className="flex items-center gap-4 mb-6">
+          <div className="flex flex-wrap items-center gap-4 mb-6">
             <Link to="/">
               <Button variant="ghost" size="sm" data-testid="button-back">
                 <ArrowLeft className="w-4 h-4" />
               </Button>
             </Link>
             <h1 className="text-2xl font-bold text-foreground">{uiText("Incognito Messages")}</h1>
+            <NewConversationDialog />
           </div>
           <div className="space-y-4">
             {[1, 2, 3].map((i) => (
@@ -170,13 +172,14 @@ export function Messages() {
   return (
     <PageWrapper className="bg-background text-foreground p-4">
       <div className="w-full max-w-6xl mx-auto px-4 md:px-6">
-        <div className="flex items-center gap-4 mb-6">
+        <div className="flex flex-wrap items-center gap-4 mb-6">
           <Link to="/">
             <Button variant="ghost" size="sm" data-testid="button-back">
               <ArrowLeft className="w-4 h-4" />
             </Button>
           </Link>
           <h1 className="text-2xl font-bold text-foreground">{uiText("Incognito Messages")}</h1>
+          <NewConversationDialog />
         </div>
 
         {conversations.length === 0 ? (
