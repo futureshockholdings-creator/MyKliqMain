@@ -23,8 +23,8 @@ export function HivAwarenessLettering() {
         strokeWidth="0.45"
         paintOrder="stroke"
         fontFamily="Arial, sans-serif"
-        fontSize="9.5"
-        fontWeight="700"
+        fontSize="11"
+        fontWeight="900"
         letterSpacing="0.7"
       >
         <textPath href={`#${pathId}`} startOffset="4%" textLength="105" lengthAdjust="spacing">
