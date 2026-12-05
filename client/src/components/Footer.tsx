@@ -9,22 +9,29 @@ export default function Footer() {
         <div className="flex flex-col md:flex-row justify-between items-center gap-4 text-sm !text-black">
           <div className="flex flex-col md:flex-row items-center gap-4">
             <span className="font-medium !text-black">{uiText("© 2025 MyKliq")}</span>
-            <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3 md:gap-4">
-              <Link href="/privacy-policy" className="font-medium hover:underline transition-all text-xs sm:text-sm !text-black">
-                {uiText("Privacy Policy")}
-              </Link>
-              <Link href="/disclaimer" className="font-medium hover:underline transition-all text-xs sm:text-sm !text-black">
-                {uiText("Disclaimer")}
-              </Link>
-              <Link href="/community-guidelines" className="font-medium hover:underline transition-all text-xs sm:text-sm !text-black">
-                {uiText("Guidelines")}
-              </Link>
-              <Link href="/contact-us" className="font-medium hover:underline transition-all text-xs sm:text-sm !text-black" data-testid="link-contact-us">
-                {uiText("Contact Us")}
-              </Link>
-              <Link href="/child-safety" className="font-medium hover:underline transition-all text-xs sm:text-sm !text-black">
-                {uiText("Child Safety")}
-              </Link>
+            <div className="flex flex-col items-center gap-2">
+              <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-2 sm:gap-x-4">
+                <Link href="/privacy-policy" className="font-medium hover:underline transition-all text-xs sm:text-sm whitespace-nowrap !text-black">
+                  {uiText("Privacy Policy")}
+                </Link>
+                <Link href="/terms-of-use" className="font-medium hover:underline transition-all text-xs sm:text-sm whitespace-nowrap !text-black">
+                  {uiText("Terms of Use")}
+                </Link>
+                <Link href="/disclaimer" className="font-medium hover:underline transition-all text-xs sm:text-sm whitespace-nowrap !text-black">
+                  {uiText("Disclaimer")}
+                </Link>
+              </div>
+              <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-2 sm:gap-x-4">
+                <Link href="/community-guidelines" className="font-medium hover:underline transition-all text-xs sm:text-sm whitespace-nowrap !text-black">
+                  {uiText("Community Guidelines")}
+                </Link>
+                <Link href="/child-safety" className="font-medium hover:underline transition-all text-xs sm:text-sm whitespace-nowrap !text-black">
+                  {uiText("Child Safety")}
+                </Link>
+                <Link href="/contact-us" className="font-medium hover:underline transition-all text-xs sm:text-sm whitespace-nowrap !text-black" data-testid="link-contact-us">
+                  {uiText("Contact Us")}
+                </Link>
+              </div>
             </div>
           </div>
           <div className="text-center md:text-right">
