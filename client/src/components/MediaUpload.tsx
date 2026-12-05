@@ -818,7 +818,7 @@ export function MediaUpload({ open, onOpenChange, onSuccess, type, userId }: Med
                 data-testid="button-access-camera"
               >
                 <Camera className="w-4 h-4 mr-2" />
-                {uiText("📷 Access Camera")}
+                {uiText("Access Camera")}
               </Button>
             </div>
 
