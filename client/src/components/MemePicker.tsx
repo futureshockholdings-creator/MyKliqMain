@@ -48,7 +48,7 @@ function MemeImage({ meme, className }: { meme: Meme; className?: string }) {
   if (imageError) {
     // Fallback to gradient design if image fails to load
     return (
-      <div className={`${className} relative h-32 overflow-hidden meme-container cursor-pointer border-2 border-primary rounded-lg`}>
+      <div className={`${className} relative h-44 sm:h-56 overflow-hidden meme-container cursor-pointer border-2 border-primary rounded-lg`}>
         <div className={`relative w-full h-full bg-gradient-to-br ${getMemeColor(meme)} flex flex-col items-center justify-center text-white`}>
           <ImageIcon className="w-8 h-8 mb-1 opacity-70" />
           <div className="text-xs font-bold text-center px-2">{meme.title}</div>
@@ -58,7 +58,7 @@ function MemeImage({ meme, className }: { meme: Meme; className?: string }) {
   }
 
   return (
-    <div className={`${className} relative h-32 overflow-hidden meme-container cursor-pointer border-2 border-primary rounded-lg bg-black`}>
+    <div className={`${className} relative h-44 sm:h-56 overflow-hidden meme-container cursor-pointer border-2 border-primary rounded-lg bg-black`}>
       {!imageLoaded && (
         <div className={`absolute inset-0 bg-gradient-to-br ${getMemeColor(meme)} flex items-center justify-center animate-pulse`}>
           <ImageIcon className="w-6 h-6 text-white/50" />
@@ -205,7 +205,7 @@ export function MemePicker({
                 )}
               </div>
             ) : (
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 p-2">
+              <div className="grid grid-cols-2 gap-2 p-2">
                 {memes.map((meme: Meme) => (
                   <div
                     key={meme.id}
@@ -216,9 +216,6 @@ export function MemePicker({
                       meme={meme} 
                       className="rounded-lg hover:scale-105 transition-transform duration-200 shadow-sm hover:shadow-md"
                     />
-                    <p className="text-xs text-center text-black dark:text-white font-medium line-clamp-2 px-1">
-                      {meme.title}
-                    </p>
                   </div>
                 ))}
               </div>
