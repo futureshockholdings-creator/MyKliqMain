@@ -216,6 +216,7 @@ export interface IStorage {
   getPendingJoinRequests(userId: string): Promise<(Friendship & { friend: User })[]>;
   addFriend(friendship: InsertFriendship): Promise<Friendship>;
   updateFriendRank(userId: string, friendId: string, rank: number): Promise<void>;
+  updatePyramidOrder(userId: string, friendIds: string[]): Promise<void>;
   acceptFriendship(userId: string, friendId: string): Promise<void>;
   declineFriendship(userId: string, friendId: string): Promise<void>;
   removeFriend(userId: string, friendId: string): Promise<void>;
@@ -729,6 +730,23 @@ export class DatabaseStorage implements IStorage {
       .values(friendship)
       .returning();
     return newFriendship;
+  }
+
+  async updatePyramidOrder(userId: string, friendIds: string[]): Promise<void> {
+    await db.transaction(async (tx) => {
+      // Lock this member's accepted friendships; never change another member's ranks.
+      const current = await tx.select().from(friendships)
+        .where(and(eq(friendships.userId, userId), eq(friendships.status, "accepted")))
+        .for("update");
+      const ids = new Set(current.map(friend => friend.friendId));
+      if (current.length !== friendIds.length || friendIds.some(id => !ids.has(id))) {
+        throw Object.assign(new Error("Your Kliq has changed. Close Update Pyramid and reopen it to try again."), { status: 409 });
+      }
+      for (const [index, friendId] of friendIds.entries()) {
+        await tx.update(friendships).set({ rank: index + 1, updatedAt: new Date() })
+          .where(and(eq(friendships.userId, userId), eq(friendships.friendId, friendId), eq(friendships.status, "accepted")));
+      }
+    });
   }
 
   async updateFriendRank(userId: string, friendId: string, newRank: number): Promise<void> {

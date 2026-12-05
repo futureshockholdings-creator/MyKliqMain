@@ -5944,6 +5944,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
 
 
+  app.put('/api/friends/pyramid-order', isAuthenticated, async (req: any, res) => {
+    const friendIds = req.body?.friendIds;
+    if (!Array.isArray(friendIds) || friendIds.length > 28 ||
+        friendIds.some(id => typeof id !== "string" || !id.trim()) ||
+        new Set(friendIds).size !== friendIds.length) {
+      return res.status(400).json({ message: "Provide each friend once in the pyramid order." });
+    }
+    try {
+      await storage.updatePyramidOrder(req.user.claims.sub, friendIds);
+      res.json({ friendIds });
+    } catch (error: any) {
+      if (error.status === 409) return res.status(409).json({ message: error.message });
+      console.error("Error saving pyramid order:", error);
+      res.status(500).json({ message: "Unable to save your pyramid. Please try again." });
+    }
+  });
+
   app.put('/api/friends/:friendId/rank', isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;

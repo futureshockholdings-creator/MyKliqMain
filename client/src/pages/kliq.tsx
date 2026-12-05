@@ -7,6 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Tabs, TabsContent, WrappingTabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PyramidChart } from "@/components/pyramid-chart";
+import { UpdatePyramidDialog } from "@/components/UpdatePyramidDialog";
 import { PollCard } from "@/components/PollCard";
 import { CreatePollDialog } from "@/components/CreatePollDialog";
 import { RankingSuggestions } from "@/components/ranking-suggestions";
@@ -1516,6 +1517,8 @@ export default function Kliq() {
               </CardContent>
             </Card>
           ) : (
+            <>
+            <UpdatePyramidDialog friends={friends} />
             <PyramidChart
               ref={pyramidRef}
               friends={friends.map(f => ({
@@ -1538,6 +1541,7 @@ export default function Kliq() {
               isClosingKliq={false}
               onJoinKliq={() => setIsJoinKliqDialogOpen(true)}
             />
+            </>
             )}
           </div>
 
