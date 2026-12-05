@@ -2543,7 +2543,7 @@ export default function Home() {
         </CardContent>
       </Card>
 
-      {/* Google Search powered by AI */}
+      {/* FactCheck powered by Google */}
       <GoogleSearch />
 
       {/* Location Check-in Dialog */}

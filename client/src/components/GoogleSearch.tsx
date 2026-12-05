@@ -26,7 +26,7 @@ export function GoogleSearch() {
     setHasSearched(true);
     
     try {
-      // Generate intelligent search suggestions and direct links
+      // Build search links; this feature does not call an AI service.
       const searchResults: SearchResult[] = [
         {
           title: `"${query}" - Google Search`,
@@ -99,7 +99,8 @@ export function GoogleSearch() {
             }
           }}
           onKeyPress={handleKeyPress}
-          placeholder={uiText("Google search powered by AI...")}
+          placeholder={uiText("FactCheck powered by Google")}
+          aria-label={uiText("FactCheck powered by Google")}
           className="flex-1 bg-white text-black border-gray-300 placeholder:text-gray-500 text-sm h-8"
           style={{ backgroundColor: 'white', color: 'black' }}
           data-testid="input-google-search"
