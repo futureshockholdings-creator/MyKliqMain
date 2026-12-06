@@ -144,7 +144,7 @@ export async function enterpriseFetch<T = any>(
       shouldCache
         ? async () => {
             const cached = await enhancedCache.get<T>(cacheKey);
-            if (cached !== undefined) {
+            if (cached !== undefined && cached !== null) {
               console.log(`[EnterpriseFetch] Using cache fallback for ${url}`);
               performanceMonitor.trackCacheHit(true);
               return cached;

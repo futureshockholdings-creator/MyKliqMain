@@ -632,20 +632,28 @@ export default function Home() {
   } = useInfiniteQuery({
     queryKey: feedQueryKey,
     queryFn: async ({ pageParam = 1 }) => {
+      let page;
       // Use apiRequest to include JWT auth header
       if (isNotificationPost) {
         const target = new URLSearchParams();
         if (notificationPostId) target.set("postId", notificationPostId);
         else if (notificationCommentId) target.set("commentId", notificationCommentId);
         // Never open a deleted post from an old cached entry.
-        return await enterpriseFetch(`/api/kliq-feed?${target}`, {
+        page = await enterpriseFetch(`/api/kliq-feed?${target}`, {
           skipCache: true, skipDisk: true, cache: "no-store", priority: "critical",
         });
+      } else {
+        page = await apiRequest("GET", `/api/kliq-feed?page=${pageParam}&limit=100`);
       }
-      return await apiRequest("GET", `/api/kliq-feed?page=${pageParam}&limit=100`);
+      // A cache miss or malformed response is a failed refresh, not an empty
+      // feed page. React Query keeps the last good feed and can retry safely.
+      if (!page || !Array.isArray(page.items) || typeof page.hasMore !== "boolean") {
+        throw new Error("The feed could not be refreshed. Please try again.");
+      }
+      return page;
     },
     getNextPageParam: (lastPage, allPages) => {
-      return lastPage.hasMore ? allPages.length + 1 : undefined;
+      return lastPage?.hasMore === true ? allPages.length + 1 : undefined;
     },
     initialPageParam: 1,
     enabled: isAuthenticated,

@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect, useCallback } from "react";
 import { Play, Video } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { uiText, useUiLanguage } from "@/i18n/interfaceText";
 
 interface VideoThumbnailProps {
@@ -13,26 +14,32 @@ export function VideoThumbnail({ src, className = "", onClick, posterUrl }: Vide
   useUiLanguage();
   const [thumbnailUrl, setThumbnailUrl] = useState<string | null>(posterUrl || null);
   const [isPlaying, setIsPlaying] = useState(false);
-  const [thumbnailReady, setThumbnailReady] = useState(false);
+  const [playbackError, setPlaybackError] = useState<string | null>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
-  const thumbnailVideoRef = useRef<HTMLVideoElement | null>(null);
-  const listenersRef = useRef<{ event: string; handler: () => void }[]>([]);
 
   const generateThumbnail = useCallback(() => {
     const video = document.createElement("video");
-    thumbnailVideoRef.current = video;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let disposed = false;
     video.crossOrigin = "anonymous";
-    video.preload = "auto";
+    video.preload = "metadata";
     video.muted = true;
     video.playsInline = true;
 
     const cleanup = () => {
-      video.src = "";
+      if (disposed) return;
+      disposed = true;
+      clearTimeout(timer);
+      video.removeEventListener("loadedmetadata", onLoadedData);
+      video.removeEventListener("seeked", onSeeked);
+      video.removeEventListener("error", onError);
+      video.removeAttribute("src");
       video.load();
     };
 
     const onLoadedData = () => {
-      video.currentTime = 0.5;
+      video.currentTime = Number.isFinite(video.duration) && video.duration > 0
+        ? Math.min(0.5, video.duration / 2) : 0.5;
     };
 
     const onSeeked = () => {
@@ -46,7 +53,6 @@ export function VideoThumbnail({ src, className = "", onClick, posterUrl }: Vide
           const dataUrl = canvas.toDataURL("image/jpeg", 0.7);
           if (dataUrl && dataUrl !== "data:,") {
             setThumbnailUrl(dataUrl);
-            setThumbnailReady(true);
             cleanup();
             return;
           }
@@ -54,74 +60,79 @@ export function VideoThumbnail({ src, className = "", onClick, posterUrl }: Vide
       } catch (e) {
         // CORS prevented canvas capture - fall through to fallback
       }
-      setThumbnailReady(true);
       cleanup();
     };
 
     const onError = () => {
-      setThumbnailReady(true);
+      cleanup();
     };
 
-    video.addEventListener("loadeddata", onLoadedData);
+    video.addEventListener("loadedmetadata", onLoadedData);
     video.addEventListener("seeked", onSeeked);
     video.addEventListener("error", onError);
 
-    listenersRef.current = [
-      { event: "loadeddata", handler: onLoadedData },
-      { event: "seeked", handler: onSeeked },
-      { event: "error", handler: onError },
-    ];
-
+    timer = setTimeout(cleanup, 12000);
     video.src = src;
     video.load();
+    return cleanup;
   }, [src]);
 
   useEffect(() => {
+    setIsPlaying(false);
+    setPlaybackError(null);
+  }, [src]);
+
+  useEffect(() => {
+    setThumbnailUrl(posterUrl || null);
     if (posterUrl) {
-      setThumbnailUrl(posterUrl);
-      setThumbnailReady(true);
       return;
     }
-    generateThumbnail();
-    return () => {
-      if (thumbnailVideoRef.current) {
-        listenersRef.current.forEach(({ event, handler }) => {
-          thumbnailVideoRef.current?.removeEventListener(event, handler);
-        });
-        thumbnailVideoRef.current.src = "";
-        thumbnailVideoRef.current.load();
-        thumbnailVideoRef.current = null;
-      }
-      listenersRef.current = [];
-    };
+    return generateThumbnail();
   }, [generateThumbnail, posterUrl]);
 
   const handlePlay = () => {
+    const video = videoRef.current;
+    if (!video) return;
+    if (playbackError) video.load();
+    setPlaybackError(null);
     setIsPlaying(true);
-    setTimeout(() => {
-      videoRef.current?.play().catch(() => {});
-    }, 100);
+    // Keep play() in the actual tap handler, on an already-mounted element.
+    // A delayed play on a newly mounted video can lose Safari's user gesture.
+    void video.play().catch(error => {
+      if (error.name === "AbortError" || error.name === "NotAllowedError") return;
+      setPlaybackError("This video couldn’t be played. Please try again.");
+    });
   };
 
-  if (isPlaying) {
-    return (
+  return (
+    <div className={`relative w-full h-full bg-black ${className}`}>
       <video
+        key={src}
         ref={videoRef}
-        className={`w-full h-full object-cover ${className}`}
-        controls
+        className="w-full h-full object-cover"
+        controls={isPlaying}
         playsInline
-        autoPlay
+        preload="none"
         src={src}
+        poster={thumbnailUrl || undefined}
+        onPlaying={() => setPlaybackError(null)}
+        onError={() => {
+          const code = videoRef.current?.error?.code;
+          if (!code || code === 1) return;
+          setPlaybackError(code === 3 || code === 4
+            ? "This video couldn’t be played on this device. Try again, or upload an MP4 video encoded with H.264."
+            : "The video connection was interrupted. Please try again.");
+          setIsPlaying(true);
+        }}
         onEnded={() => setIsPlaying(false)}
       />
-    );
-  }
-
-  return (
-    <div
-      className={`relative w-full h-full cursor-pointer ${className}`}
-      onClick={onClick || handlePlay}
-    >
+      {!isPlaying && (
+      <button
+        type="button"
+        className="absolute inset-0 w-full h-full cursor-pointer"
+        aria-label={uiText("Play video")}
+        onClick={onClick || handlePlay}
+      >
       {thumbnailUrl ? (
         <img
           src={thumbnailUrl}
@@ -138,6 +149,16 @@ export function VideoThumbnail({ src, className = "", onClick, posterUrl }: Vide
           <Play className="w-7 h-7 text-black ml-0.5" />
         </div>
       </div>
+      </button>
+      )}
+      {playbackError && (
+        <div role="status" className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black/90 p-4 text-center text-white">
+          <p className="text-sm">{uiText(playbackError)}</p>
+          <Button type="button" variant="outline" className="bg-white text-black" onClick={handlePlay}>
+            {uiText("Try again")}
+          </Button>
+        </div>
+      )}
     </div>
   );
 }

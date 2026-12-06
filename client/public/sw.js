@@ -1,5 +1,5 @@
 importScripts('/assets/app-badge.js');
-const CACHE_NAME = 'mykliq-v27-startup-recovery';
+const CACHE_NAME = 'mykliq-v28-video-streaming';
 const LOCALE_CACHE = 'mykliq-notification-language-v1';
 const LOCALE_KEY = '/__mykliq_notification_language__';
 
@@ -118,6 +118,9 @@ self.addEventListener('fetch', (e) => {
   // Network-only: all API calls, non-GET requests, cross-origin requests
   if (
     url.pathname.startsWith('/api/') ||
+    e.request.headers.has('range') ||
+    ['video', 'audio'].includes(e.request.destination) ||
+    /\.(?:mp4|webm|mov|m4v|mp3|m4a|ogg|wav)$/i.test(url.pathname) ||
     url.pathname === '/assets/app-release.json' ||
     e.request.method !== 'GET' ||
     url.origin !== self.location.origin

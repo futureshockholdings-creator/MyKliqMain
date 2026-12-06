@@ -48,22 +48,31 @@ class FeedRealtimeService {
 
       socket.onmessage = (event) => {
         if (this.ws !== socket || this.isPaused) return;
+        let message: { type: string };
         try {
-          const message = JSON.parse(event.data);
-          
+          const parsed = JSON.parse(event.data);
+          if (!parsed || typeof parsed !== 'object' || typeof parsed.type !== 'string') return;
+          message = parsed;
+        } catch {
+          console.warn('[Realtime] Ignored an invalid WebSocket message');
+          return;
+        }
+        // Refresh failures are not JSON parse failures. Contain both sync and
+        // async errors so a bad refresh cannot break live updates or posting.
+        void (async () => {
           if (message.type === 'feed:new-content') {
-            queryClient.invalidateQueries({ queryKey: ['/api/kliq-feed'] });
+            await queryClient.invalidateQueries({ queryKey: ['/api/kliq-feed'] });
           } else if (message.type === 'notification:new') {
-            queryClient.invalidateQueries({ queryKey: ['/api/notifications'] });
+            await queryClient.invalidateQueries({ queryKey: ['/api/notifications'] });
           } else if (message.type === 'message:new') {
             void this.refreshMessages();
             void queryClient.invalidateQueries({ queryKey: ['/api/notifications'] });
           } else if (message.type === 'kliq:updated') {
             void refreshConnectionData(queryClient).catch(() => {});
           }
-        } catch (error) {
-          console.error('Error parsing WebSocket message:', error);
-        }
+        })().catch(() => {
+          console.warn('[Realtime] Content refresh unavailable; polling remains enabled');
+        });
       };
 
       socket.onerror = (error) => {

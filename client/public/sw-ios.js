@@ -1,12 +1,12 @@
 /**
- * iOS Safari PWA Service Worker — v7
+ * iOS Safari PWA Service Worker — v8
  * Handles Web Push (VAPID, no Firebase) and offline caching for iOS Safari.
  */
 
 importScripts('/assets/app-badge.js');
-const CACHE_NAME = 'mykliq-ios-v7';
-const STATIC_CACHE = 'mykliq-ios-static-v7';
-const DYNAMIC_CACHE = 'mykliq-ios-dynamic-v7';
+const CACHE_NAME = 'mykliq-ios-v8';
+const STATIC_CACHE = 'mykliq-ios-static-v8';
+const DYNAMIC_CACHE = 'mykliq-ios-dynamic-v8';
 
 async function boundedFetch(request, options = {}, timeout = 6000) {
   const controller = new AbortController();
@@ -73,6 +73,13 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
 
   if (request.method !== 'GET') return;
+
+  // Let the browser stream media and request exact byte ranges. CacheStorage
+  // matches URLs, not byte offsets, and cannot substitute a full cached video
+  // for Safari's range requests.
+  if (request.headers.has('range') ||
+      ['video', 'audio'].includes(request.destination) ||
+      /\.(?:mp4|webm|mov|m4v|mp3|m4a|ogg|wav)$/i.test(url.pathname)) return;
 
   // API requests: bypass SW — offline handled in-app via IndexedDB.
   if (url.pathname.startsWith('/api/') || url.origin !== self.location.origin) return;

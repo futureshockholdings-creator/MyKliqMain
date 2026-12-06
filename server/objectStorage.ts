@@ -1,5 +1,5 @@
 import { Storage, File } from "@google-cloud/storage";
-import { Response } from "express";
+import type { Request, Response } from "express";
 import { randomUUID } from "crypto";
 
 const REPLIT_SIDECAR_ENDPOINT = "http://127.0.0.1:1106";
@@ -88,53 +88,61 @@ export class ObjectStorageService {
   }
 
   // Downloads an object to the response with Range request support for video playback.
-  async downloadObject(file: File, res: Response, cacheTtlSec: number = 3600, req?: any) {
+  async downloadObject(file: File, res: Response, cacheTtlSec: number = 3600, req?: Request) {
     try {
       const [metadata] = await file.getMetadata();
       const contentType = metadata.contentType || "application/octet-stream";
       const fileSize = parseInt(String(metadata.size), 10);
 
-      const rangeHeader = req?.headers?.range;
-      if (rangeHeader && fileSize) {
-        const parts = rangeHeader.replace(/bytes=/, '').split('-');
-        const start = parseInt(parts[0], 10);
-        const end = parts[1] ? parseInt(parts[1], 10) : fileSize - 1;
-        const chunkSize = end - start + 1;
-
-        res.status(206);
-        res.set({
-          "Content-Type": contentType,
-          "Content-Range": `bytes ${start}-${end}/${fileSize}`,
-          "Accept-Ranges": "bytes",
-          "Content-Length": String(chunkSize),
-          "Cache-Control": `public, max-age=${cacheTtlSec}`,
-        });
-
-        const stream = file.createReadStream({ start, end });
-        stream.on("error", (err) => {
-          console.error("Stream error (range):", err);
-          if (!res.headersSent) {
-            res.status(500).json({ error: "Error streaming file" });
-          }
-        });
-        stream.pipe(res);
-      } else {
-        res.set({
-          "Content-Type": contentType,
-          "Content-Length": String(fileSize),
-          "Accept-Ranges": "bytes",
-          "Cache-Control": `public, max-age=${cacheTtlSec}`,
-        });
-
-        const stream = file.createReadStream();
-        stream.on("error", (err) => {
-          console.error("Stream error:", err);
-          if (!res.headersSent) {
-            res.status(500).json({ error: "Error streaming file" });
-          }
-        });
-        stream.pipe(res);
+      if (!Number.isSafeInteger(fileSize) || fileSize < 0) {
+        throw new Error("Stored file size is unavailable");
       }
+
+      // Express's range parser supports suffix ranges and clamps an oversized
+      // end to EOF. Advertising bytes that do not exist stalls mobile players.
+      const rangeHeader = req?.headers.range;
+      const ranges = req && req.method !== "HEAD" && rangeHeader &&
+        /^bytes=/i.test(rangeHeader)
+        ? req.range(fileSize, { combine: true })
+        : undefined;
+      res.set({
+        "Content-Type": contentType,
+        "Accept-Ranges": "bytes",
+        "Cache-Control": `public, max-age=${cacheTtlSec}, no-transform`,
+      });
+      if (ranges === -1) {
+        res.status(416).set("Content-Range", `bytes */${fileSize}`).end();
+        return;
+      }
+      // Ignore malformed/multipart ranges and send a normal full response
+      // rather than claiming to support a multipart body we did not generate.
+      const range = ranges && typeof ranges !== "number" &&
+        ranges.type === "bytes" && ranges.length === 1 ? ranges[0] : undefined;
+      res.status(range ? 206 : 200);
+      if (range) {
+        res.set("Content-Range", `bytes ${range.start}-${range.end}/${fileSize}`);
+      }
+      res.set("Content-Length", String(range ? range.end - range.start + 1 : fileSize));
+      if (req?.method === "HEAD" || fileSize === 0) {
+        res.end();
+        return;
+      }
+
+      const stream = file.createReadStream(range ? { start: range.start, end: range.end } : {});
+      // Seeking or leaving a page cancels the previous request. Stop reading
+      // storage immediately instead of keeping large video streams alive.
+      res.once("close", () => stream.destroy());
+      stream.on("error", () => {
+        console.error("[ObjectStorage] File stream interrupted");
+        if (!res.headersSent) {
+          res.removeHeader("Content-Length");
+          res.removeHeader("Content-Range");
+          res.status(500).json({ error: "Error streaming file" });
+        } else {
+          res.destroy();
+        }
+      });
+      stream.pipe(res);
     } catch (error) {
       console.error("Error downloading file:", error);
       if (!res.headersSent) {
