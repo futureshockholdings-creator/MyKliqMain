@@ -69,6 +69,7 @@ import { LanguageSelector } from "@/components/LanguageSelector";
 import { PinVerificationModal } from "@/components/PinVerificationModal";
 import { InstallPWA } from "@/components/InstallPWA";
 import { AuthenticatedPage } from "@/components/AuthenticatedPage";
+import { RouteErrorBoundary } from "@/components/RouteErrorBoundary";
 import { OfflineBanner } from "@/components/OfflineBanner";
 import { getActiveStartupSplash, isMemberStartupPath } from "@/lib/startupSplash";
 import { useState } from "react";
@@ -553,7 +554,7 @@ function AppContent() {
                   <LanguageSelector variant="dropdown" />
                 </div>
               )}
-              <Router />
+              <RouteErrorBoundary><Router /></RouteErrorBoundary>
             </div>
           </div>
         </div>

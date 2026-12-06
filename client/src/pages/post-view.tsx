@@ -1,5 +1,8 @@
+import { useEffect, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { useRoute } from "wouter";
+import { Link, useLocation, useRoute } from "wouter";
+import { Button } from "@/components/ui/button";
+import { isPostUnavailable, showPostUnavailable } from "@/lib/postAvailability";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Loader2, AlertTriangle } from "lucide-react";
@@ -16,22 +19,36 @@ export default function PostView() {
   useUiLanguage();
   const [, params] = useRoute("/post/:postId");
   const postId = params?.postId;
+  const [, navigate] = useLocation();
+  const unavailablePostRef = useRef<string | undefined>();
   const password = sessionStorage.getItem("adminPassword") || "";
 
-  const { data: post, isLoading, error } = useQuery({
+  const { data: post, isLoading, error, isSuccess, refetch } = useQuery({
     queryKey: ["/api/posts", postId, password],
     queryFn: async () => {
       const response = await fetch(
         buildApiUrl(`/api/posts/${postId}?password=${encodeURIComponent(password)}`)
       );
       if (!response.ok) {
-        const data = await response.json();
-        throw new Error(data.message || "Failed to fetch post");
+        const data = await response.json().catch(() => ({}));
+        throw new Error(`${response.status}: ${data.message || "Failed to fetch post"}`);
       }
       return response.json();
     },
     enabled: !!postId && !!password,
+    staleTime: 0,
+    refetchOnMount: "always",
+    retry: (count, failure) => !isPostUnavailable(failure) &&
+      !/^401:/.test(failure.message) && count < 2,
   });
+
+  useEffect(() => {
+    if (!postId || unavailablePostRef.current === postId) return;
+    if (!isPostUnavailable(error) && !(isSuccess && !post)) return;
+    unavailablePostRef.current = postId;
+    showPostUnavailable();
+    navigate("/support-admin", { replace: true });
+  }, [postId, error, isSuccess, post, navigate]);
 
   if (!password) {
     return (
@@ -66,6 +83,10 @@ export default function PostView() {
           <p className="text-sm text-gray-500 mt-4">
             {uiText("Make sure you're logged in as an admin with the correct password.")}
           </p>
+          <div className="flex justify-center gap-3 mt-4">
+            <Button onClick={() => refetch()}>{uiText("Try again")}</Button>
+            <Button asChild variant="outline"><Link href="/support-admin">{uiText("Back")}</Link></Button>
+          </div>
         </div>
       </ForcedLightSurface>
     );

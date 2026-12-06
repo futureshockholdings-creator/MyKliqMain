@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { useQuery, useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Link, useSearch } from "wouter";
+import { Link, useLocation, useSearch } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
@@ -16,6 +16,7 @@ import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { apiRequest } from "@/lib/queryClient";
+import { isPostUnavailable, showPostUnavailable } from "@/lib/postAvailability";
 import { applySavedPostEdit } from "@/lib/postDataCache";
 import { enhancedCache } from "@/lib/enterprise/enhancedCache";
 import { resolveAssetUrl, resolveProfileImageUrl } from "@/lib/apiConfig";
@@ -445,7 +446,9 @@ function FeedInviteCard({
 
 export default function Home() {
   useUiLanguage();
-  const notificationSearch = new URLSearchParams(useSearch());
+  const [, navigate] = useLocation();
+  const postSearch = useSearch();
+  const notificationSearch = new URLSearchParams(postSearch);
   const notificationPostId = notificationSearch.get("post");
   const notificationCommentId = notificationSearch.get("comment");
   const isNotificationPost = !!(notificationPostId || notificationCommentId);
@@ -454,6 +457,7 @@ export default function Home() {
     ? ["/api/kliq-feed", notificationPostId, notificationCommentId]
     : ["/api/kliq-feed"];
   const notificationTargetRef = useRef<HTMLDivElement>(null);
+  const unavailableTargetRef = useRef<string | null>(null);
   const [newPost, setNewPost] = useState("");
   const [editingPostId, setEditingPostId] = useState<string | null>(null);
   const [editingComment, setEditingComment] = useState<any | null>(null);
@@ -633,7 +637,10 @@ export default function Home() {
         const target = new URLSearchParams();
         if (notificationPostId) target.set("postId", notificationPostId);
         else if (notificationCommentId) target.set("commentId", notificationCommentId);
-        return await apiRequest("GET", `/api/kliq-feed?${target}`);
+        // Never open a deleted post from an old cached entry.
+        return await enterpriseFetch(`/api/kliq-feed?${target}`, {
+          skipCache: true, skipDisk: true, cache: "no-store", priority: "critical",
+        });
       }
       return await apiRequest("GET", `/api/kliq-feed?page=${pageParam}&limit=100`);
     },
@@ -641,7 +648,14 @@ export default function Home() {
       return lastPage.hasMore ? allPages.length + 1 : undefined;
     },
     initialPageParam: 1,
-    staleTime: 10000, // Consider data stale after 10 seconds
+    enabled: isAuthenticated,
+    retry: (failureCount, error) => {
+      if (isNotificationPost && isPostUnavailable(error)) return false;
+      if (error instanceof Error && /^(400|401|403):/.test(error.message)) return false;
+      return failureCount < 2;
+    },
+    staleTime: isNotificationPost ? 0 : 10000,
+    refetchOnMount: isNotificationPost ? "always" : true,
     gcTime: 300000,
     refetchOnWindowFocus: true, // Refresh immediately when user returns to app
     refetchInterval: 15000, // Poll every 15 seconds for new posts
@@ -651,6 +665,22 @@ export default function Home() {
   // Extract and flatten feed items from all pages (with null safety)
   const feedItems = feedData?.pages.flatMap(page => page?.items ?? []) || [];
   const notificationResolvedPostId = isNotificationPost ? feedItems[0]?.id : undefined;
+  useEffect(() => {
+    if (!isNotificationPost) {
+      unavailableTargetRef.current = null;
+      return;
+    }
+    const missing = isPostUnavailable(feedError) ||
+      (!feedLoading && !feedError && !!feedData && feedItems.length === 0);
+    if (!missing || unavailableTargetRef.current === postSearch) return;
+    unavailableTargetRef.current = postSearch;
+    showPostUnavailable();
+    // Replace the dead link, retaining unrelated URL settings. No hard reload,
+    // splash screen, or back-button loop into the unavailable destination.
+    const remaining = new URLSearchParams(postSearch);
+    ["post", "comment", "comments"].forEach(key => remaining.delete(key));
+    navigate(remaining.size ? `/?${remaining}` : "/", { replace: true });
+  }, [isNotificationPost, feedError, feedLoading, feedData, feedItems.length, postSearch, navigate]);
   useEffect(() => {
     if (showNotificationComments && notificationResolvedPostId) {
       setExpandedComments(previous => new Set(previous).add(notificationResolvedPostId));
@@ -3340,6 +3370,20 @@ export default function Home() {
         </div>
       ) : (feedItems as any[]).length === 0 ? (
         <>
+          {isNotificationPost ? (
+            <Card role="status" className="p-6 space-y-4 text-center">
+              <p>{uiText(feedError && !isPostUnavailable(feedError)
+                ? "The post couldn’t be loaded. Please try again."
+                : "Returning to Headlines…")}</p>
+              <div className="flex flex-wrap justify-center gap-3">
+                {feedError && !isPostUnavailable(feedError) && (
+                  <Button variant="outline" onClick={() => refetchFeed()}>{uiText("Try again")}</Button>
+                )}
+                <Button asChild variant="outline"><Link href="/">{uiText("Back to Headlines")}</Link></Button>
+              </div>
+            </Card>
+          ) : (
+          <>
           {showFeedInviteCard && userData?.inviteCode && userData?.firstName && (
             <FeedInviteCard
               kliqMemberCount={kliqMemberCount}
@@ -3364,6 +3408,8 @@ export default function Home() {
               </Button>
             </CardContent>
           </Card>
+          </>
+          )}
         </>
       ) : (
         <>

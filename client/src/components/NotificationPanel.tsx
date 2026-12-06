@@ -96,7 +96,7 @@ export function NotificationPanel({ isOpen, onClose }: NotificationPanelProps) {
     openingAlert.current = controller;
     if (!notification.isRead) markAsReadMutation.mutate(notification.id);
     const showUnavailable = () => toast({
-      title: "This post is no longer available.",
+      title: "this post is no longer available",
       duration: 3000,
     });
 
