@@ -1107,6 +1107,7 @@ export default function Home() {
     },
     onSuccess: (_, deletedAlbumId) => {
       if (selectedAlbumFilter === deletedAlbumId) setSelectedAlbumFilter(null);
+      if (saveAlbumId === deletedAlbumId) setSaveAlbumId("none");
       queryClient.invalidateQueries({ queryKey: ['/api/scrapbook/albums'] });
       queryClient.invalidateQueries({ queryKey: ['/api/scrapbook/saves'] });
       toast({
@@ -4530,6 +4531,8 @@ export default function Home() {
             )}
             
             <div>
+              {(scrapbookAlbums as any[]).length > 0 && (
+                <>
               <Label htmlFor="album-select" className="text-black dark:text-black">{uiText("Album (optional)")}</Label>
               <Select value={saveAlbumId} onValueChange={setSaveAlbumId}>
                 <SelectTrigger data-testid="select-album" className="bg-white dark:bg-white text-black dark:text-black border-gray-300">
@@ -4550,6 +4553,8 @@ export default function Home() {
                   ))}
                 </SelectContent>
               </Select>
+                </>
+              )}
               <Button
                 variant="link"
                 size="sm"
@@ -4639,6 +4644,8 @@ export default function Home() {
               {uiText("{{length}}/1000 added", { "length": (scrapbookSaves as any[]).length })}</div>
             
             <div>
+              {(scrapbookAlbums as any[]).length > 0 && (
+                <>
               <Label htmlFor="comment-album-select" className="text-black dark:text-black">{uiText("Album (optional)")}</Label>
               <Select value={saveAlbumId} onValueChange={setSaveAlbumId}>
                 <SelectTrigger data-testid="select-comment-album" className="bg-white dark:bg-white text-black dark:text-black border-gray-300">
@@ -4659,6 +4666,8 @@ export default function Home() {
                   ))}
                 </SelectContent>
               </Select>
+                </>
+              )}
               <Button
                 variant="link"
                 size="sm"
