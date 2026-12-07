@@ -380,7 +380,9 @@ export class NotificationService {
     });
   }
 
-  async notifyComment(userId: string, commenterName: string, postId: string, commentPreview: string) {
+  async notifyComment(userId: string, commenterName: string, postId: string, commentPreview: string, commenterId: string) {
+    // Enforce this for both post comments and replies, regardless of caller.
+    if (userId === commenterId) return null;
     return this.createNotification({
       userId,
       type: "comment",

@@ -2241,13 +2241,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const post = await storage.getPostById(postId);
       if (post) {
         const user = await storage.getUser(userId);
-        if (user) {
+        if (user && post.userId !== userId) {
           const commentPreview = comment.content.slice(0, 50) + (comment.content.length > 50 ? "..." : "");
           await notificationService.notifyComment(
             post.userId,
             user.firstName || "Someone",
             postId,
-            commentPreview
+            commentPreview,
+            userId,
           );
         }
         
@@ -2352,7 +2353,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
             parentComment.userId,
             `${user.firstName || "Someone"} replied to your comment`,
             parentComment.postId,
-            replyPreview
+            replyPreview,
+            userId,
           );
         }
         
@@ -6679,13 +6681,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const post = await storage.getPostById(postId);
       if (post) {
         const user = await storage.getUser(userId);
-        if (user) {
+        if (user && post.userId !== userId) {
           const commentPreview = comment.content.slice(0, 50) + (comment.content.length > 50 ? "..." : "");
           await notificationService.notifyComment(
             post.userId,
             user.firstName || "Someone",
             postId,
-            commentPreview
+            commentPreview,
+            userId,
           );
         }
         
@@ -6817,7 +6820,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
                 parentComment.userId,
                 `${user.firstName || "Someone"} replied to your comment`,
                 parentComment.postId,
-                replyPreview
+                replyPreview,
+                userId,
               );
             }
             
@@ -9005,7 +9009,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         try {
           const action = await storage.getActionById(actionId);
           console.log(`[Action Comment Notification] actionId=${actionId}, commenterId=${userId}, actionFound=${!!action}, actionOwnerId=${action?.userId}, isSelfComment=${action?.userId === userId}`);
-          if (action) {
+          if (action && action.userId !== userId) {
             const commenter = await storage.getUser(userId);
             const commenterName = commenter?.firstName && commenter?.lastName 
               ? `${commenter.firstName} ${commenter.lastName}` 
