@@ -1,7 +1,7 @@
 import { createHash } from "crypto";
 
 // Keep this namespace stable across releases. Clearing an alert must not reset
-// the member/post identity and allow another alert on the next like.
+// the member/target identity and allow another alert on the next like.
 export const FIRST_LIKE_ALERT_PREFIX = "like-once:";
 
 export function firstLikeAlertId(

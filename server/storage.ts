@@ -255,7 +255,7 @@ export interface IStorage {
   getCommentById(commentId: string): Promise<Comment | undefined>;
   updateComment(commentId: string, updates: Partial<Pick<Comment, 'content'>>): Promise<Comment>;
   deleteComment(commentId: string): Promise<void>;
-  likeComment(commentId: string, userId: string): Promise<void>;
+  likeComment(commentId: string, userId: string): Promise<boolean>;
   unlikeComment(commentId: string, userId: string): Promise<void>;
   
   // Filter operations
@@ -968,7 +968,8 @@ export class DatabaseStorage implements IStorage {
           gif: gifs,
           meme: memes,
           moviecon: moviecons,
-          likes_count: sql<number>`COALESCE(COUNT(${commentLikes.id}), 0)`.as('likes_count'),
+          likes_count: sql<number>`COUNT(DISTINCT ${commentLikes.userId})::int`.as('likes_count'),
+          user_liked: sql<boolean>`COALESCE(BOOL_OR(${commentLikes.userId} = ${userId}), false)`.as('user_liked'),
         })
         .from(comments)
         .innerJoin(users, eq(comments.userId, users.id))
@@ -1716,7 +1717,7 @@ export class DatabaseStorage implements IStorage {
     // Map comments with like counts and user liked status
     return postComments.map(({ comment, author }) => {
       const commentLikesForThis = allLikes.filter(like => like.commentId === comment.id);
-      const likes_count = commentLikesForThis.length;
+      const likes_count = new Set(commentLikesForThis.map(like => like.userId)).size;
       const user_liked = commentLikesForThis.some(like => like.userId === userId);
 
       return {
@@ -1724,26 +1725,34 @@ export class DatabaseStorage implements IStorage {
         author,
         likes_count,
         user_liked,
+        likeCount: likes_count,
+        isLiked: user_liked,
       };
     });
   }
 
-  async likeComment(commentId: string, userId: string): Promise<void> {
-    // Check if already liked
-    const [existingLike] = await db
-      .select()
-      .from(commentLikes)
-      .where(and(eq(commentLikes.commentId, commentId), eq(commentLikes.userId, userId)));
-
-    if (!existingLike) {
-      await db.insert(commentLikes).values({ commentId, userId });
-    }
+  async likeComment(commentId: string, userId: string): Promise<boolean> {
+    return db.transaction(async tx => {
+      // Serialize likes/unlikes across tabs and server instances, just like posts.
+      const [comment] = await tx.select({ id: comments.id }).from(comments)
+        .where(eq(comments.id, commentId)).for("update");
+      if (!comment) throw new Error("Comment not found");
+      const [existingLike] = await tx.select({ id: commentLikes.id }).from(commentLikes)
+        .where(and(eq(commentLikes.commentId, commentId), eq(commentLikes.userId, userId))).limit(1);
+      if (existingLike) return false;
+      await tx.insert(commentLikes).values({ commentId, userId });
+      return true;
+    });
   }
 
   async unlikeComment(commentId: string, userId: string): Promise<void> {
-    await db
-      .delete(commentLikes)
-      .where(and(eq(commentLikes.commentId, commentId), eq(commentLikes.userId, userId)));
+    await db.transaction(async tx => {
+      await tx.select({ id: comments.id }).from(comments)
+        .where(eq(comments.id, commentId)).for("update");
+      // Remove older duplicate rows too; unliking is always silent.
+      await tx.delete(commentLikes)
+        .where(and(eq(commentLikes.commentId, commentId), eq(commentLikes.userId, userId)));
+    });
   }
 
   // Filter operations

@@ -444,6 +444,18 @@ interface ExtendedWebSocket extends WebSocket {
 }
 
 export async function registerRoutes(app: Express): Promise<Server> {
+  const refreshCommentLikes = async () => {
+    try {
+      const { invalidateCache } = await import('./cache');
+      invalidateCache('kliq-feed');
+      invalidateCache('posts');
+      await cacheService.invalidatePattern('kliq-feed');
+      await cacheService.invalidatePattern('mobile-curated-feed');
+      await cacheService.invalidatePattern('posts');
+    } catch (error) {
+      console.error("Comment reaction saved; feed refresh unavailable:", error);
+    }
+  };
   const refreshEventFeed = async (eventId: string) => {
     // Clear caches before the caller refreshes the feed after a successful save.
     // A cache/broadcast failure must not turn a committed change into a false error.
@@ -2255,27 +2267,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(403).json({ message: 'You cannot like your own comment' });
       }
 
-      await storage.likeComment(commentId, userId);
+      const addedLike = await storage.likeComment(commentId, userId);
+      await refreshCommentLikes();
       
-      if (comment && comment.userId !== userId) {
+      if (addedLike && comment.userId !== userId) {
         const user = await storage.getUser(userId);
         if (user) {
           const commentPreview = comment.content.slice(0, 50) + (comment.content.length > 50 ? "..." : "");
-          await notificationService.notifyCommentLike(
+          const notification = await notificationService.notifyCommentLike(
             comment.userId,
             user.firstName || "Someone",
             comment.id,
-            commentPreview
+            commentPreview,
+            userId,
           );
           
           // Broadcast notification to user immediately via WebSocket
-          if ((app as any).broadcastNotification) {
+          if (notification && (app as any).broadcastNotification) {
             (app as any).broadcastNotification(comment.userId);
           }
         }
       }
       
-      res.json({ success: true });
+      res.json({ success: true, liked: true });
     } catch (error) {
       console.error("Error liking mobile comment:", error);
       res.status(500).json({ message: "Failed to like comment" });
@@ -2288,7 +2302,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const { commentId } = req.params;
       
       await storage.unlikeComment(commentId, userId);
-      res.json({ success: true });
+      await refreshCommentLikes();
+      res.json({ success: true, liked: false });
     } catch (error) {
       console.error("Error unliking mobile comment:", error);
       res.status(500).json({ message: "Failed to unlike comment" });
@@ -6697,27 +6712,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(403).json({ message: 'You cannot like your own comment' });
       }
 
-      await storage.likeComment(commentId, userId);
+      const addedLike = await storage.likeComment(commentId, userId);
+      await refreshCommentLikes();
       
-      // Respond immediately for instant UI feedback
-      res.json({ success: true });
-      
-      // Handle notifications asynchronously (fire-and-forget)
-      (async () => {
+      // Finish the one-time alert before the request ends on autoscale.
+      // The client's optimistic update keeps the heart/count immediate.
+      await (async () => {
         try {
-          if (comment && comment.userId !== userId) {
+          if (addedLike && comment.userId !== userId) {
             const user = await storage.getUser(userId);
             if (user) {
               const commentPreview = comment.content.slice(0, 50) + (comment.content.length > 50 ? "..." : "");
-              await notificationService.notifyCommentLike(
+              const notification = await notificationService.notifyCommentLike(
                 comment.userId,
                 user.firstName || "Someone",
                 comment.id,
-                commentPreview
+                commentPreview,
+                userId,
               );
               
               // Broadcast notification via WebSocket
-              if ((app as any).broadcastNotification) {
+              if (notification && (app as any).broadcastNotification) {
                 (app as any).broadcastNotification(comment.userId);
               }
             }
@@ -6726,6 +6741,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           console.error("Error sending comment like notification:", notifError);
         }
       })();
+      res.json({ success: true, liked: true });
     } catch (error) {
       console.error("Error liking comment:", error);
       res.status(500).json({ message: "Failed to like comment" });
@@ -6739,7 +6755,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const { commentId } = req.params;
       
       await storage.unlikeComment(commentId, userId);
-      res.json({ success: true });
+      await refreshCommentLikes();
+      res.json({ success: true, liked: false });
     } catch (error) {
       console.error("Error unliking comment:", error);
       res.status(500).json({ message: "Failed to unlike comment" });

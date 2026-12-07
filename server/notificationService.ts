@@ -18,12 +18,12 @@ export class NotificationService {
   }
 
   async createLikeNotification(
-    data: InsertNotification & { type: "post_like"; relatedId: string; relatedType: "post" | "action" },
+    data: InsertNotification & { type: "post_like" | "comment_like"; relatedId: string; relatedType: "post" | "action" | "comment" },
     likerId: string,
   ) {
     if (data.userId === likerId) return null;
     // The primary key is the concurrency guard: separate requests/instances
-    // can create only one alert for this member and this specific post.
+    // can create only one alert for this member and this specific target.
     const [notification] = await db.insert(notifications).values({
       ...data,
       id: firstLikeAlertId(data.userId, likerId, data.relatedType, data.relatedId),
@@ -393,8 +393,8 @@ export class NotificationService {
     });
   }
 
-  async notifyCommentLike(userId: string, likerName: string, commentId: string, commentPreview: string) {
-    return this.createNotification({
+  async notifyCommentLike(userId: string, likerName: string, commentId: string, commentPreview: string, likerId: string) {
+    return this.createLikeNotification({
       userId,
       type: "comment_like",
       title: "Comment liked",
@@ -403,7 +403,7 @@ export class NotificationService {
       relatedId: commentId,
       relatedType: "comment",
       priority: "low",
-    });
+    }, likerId);
   }
 
   async notifyLiveStream(userId: string, streamerName: string, streamTitle: string, streamId: string) {

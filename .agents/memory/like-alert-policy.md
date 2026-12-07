@@ -1,9 +1,9 @@
 ---
 name: First-like alert policy
-description: Notify only once per member and post, regardless of reaction toggling or cleared alerts.
+description: Notify only once per member and post or comment, regardless of reaction toggling or cleared alerts.
 ---
 
-Unlikes must never notify the post owner. Each member may generate only their initial like alert on a particular post; liking again must not alert again, even after the recipient clears their alerts. New comment alerts remain unchanged.
+Unlikes must never notify the post or comment owner. Each member may generate only their initial like alert on a particular post or comment; liking again must not alert again, even after the recipient clears their alerts. New comment alerts remain unchanged.
 
 **Why:** The user explicitly wants to prevent social friction from unlike alerts and repeated notifications caused by toggling reactions.
 

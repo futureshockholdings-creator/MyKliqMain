@@ -1520,11 +1520,12 @@ export default function Home() {
   });
 
   // Like comment mutation with optimistic updates
+  const pendingCommentLikes = useRef(new Set<string>());
   const likeCommentMutation = useMutation({
-    mutationFn: async (commentId: string) => {
-      await apiRequest("POST", `/api/comments/${commentId}/like`);
+    mutationFn: async ({ commentId, liked }: { commentId: string; liked: boolean }) => {
+      await apiRequest(liked ? "POST" : "DELETE", `/api/comments/${commentId}/like`);
     },
-    onMutate: async (commentId: string) => {
+    onMutate: async ({ commentId, liked }: { commentId: string; liked: boolean }) => {
       // Cancel any outgoing refetches
       await queryClient.cancelQueries({ queryKey: ["/api/kliq-feed"] });
       
@@ -1544,18 +1545,13 @@ export default function Home() {
                 ...item,
                 comments: item.comments.map((comment: any) => {
                   if (comment.id === commentId) {
-                    const isAlreadyLiked = Array.isArray(comment.likes) && user && comment.likes.some((like: any) => like.userId === (user as any).id);
-                    if (isAlreadyLiked) {
-                      return {
-                        ...comment,
-                        likes: comment.likes.filter((like: any) => like.userId !== (user as any).id)
-                      };
-                    } else {
-                      return {
-                        ...comment,
-                        likes: [...(Array.isArray(comment.likes) ? comment.likes : []), { userId: (user as any).id }]
-                      };
-                    }
+                    const wasLiked = !!comment.user_liked;
+                    return {
+                      ...comment,
+                      user_liked: liked,
+                      likes_count: Math.max(0, Number(comment.likes_count || 0) +
+                        (liked === wasLiked ? 0 : liked ? 1 : -1)),
+                    };
                   }
                   return comment;
                 })
@@ -1586,11 +1582,11 @@ export default function Home() {
       }
       toast({
         title: "Error",
-        description: "Failed to like comment",
+        description: "Failed to update comment like",
         variant: "destructive",
       });
     },
-    onSettled: async () => {
+    onSettled: async (_data, _error, { commentId }) => {
       // Clear enterprise cache before refetching to ensure server data persists
       try {
         const { enhancedCache } = await import('@/lib/enterprise/enhancedCache');
@@ -1599,10 +1595,14 @@ export default function Home() {
       } catch (e) {
         console.log('Cache clear (non-critical):', e);
       }
-      queryClient.invalidateQueries({ queryKey: ["/api/kliq-feed"] });
-      // Force immediate refetch of notifications for instant updates
-      queryClient.refetchQueries({ queryKey: ["/api/notifications"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/kliq-koins/wallet"] });
+      try {
+        await queryClient.invalidateQueries({ queryKey: ["/api/kliq-feed"] });
+        // Force immediate refetch of notifications for instant updates
+        queryClient.refetchQueries({ queryKey: ["/api/notifications"] });
+        queryClient.invalidateQueries({ queryKey: ["/api/kliq-koins/wallet"] });
+      } finally {
+        pendingCommentLikes.current.delete(commentId);
+      }
     },
   });
 
@@ -2138,7 +2138,9 @@ export default function Home() {
 
   const handleLikeComment = (comment: any) => {
     if (!userData?.id || (comment.userId ?? comment.author?.id) === userData.id) return;
-    likeCommentMutation.mutate(comment.id);
+    if (pendingCommentLikes.current.size || likeCommentMutation.isPending) return;
+    pendingCommentLikes.current.add(comment.id);
+    likeCommentMutation.mutate({ commentId: comment.id, liked: !comment.user_liked });
   };
 
   const handleCommentSaved = async (deletedCommentId?: string) => {
@@ -3956,10 +3958,11 @@ export default function Home() {
                                   variant="ghost"
                                   onClick={() => handleLikeComment(comment)}
                                   disabled={likeCommentMutation.isPending || !userData?.id || (comment.userId ?? comment.author?.id) === userData.id}
-                                  className="text-muted-foreground hover:text-red-500 p-0 h-auto text-xs"
+                                  className={cn("hover:text-red-500 p-0 h-auto text-xs", comment.user_liked ? "text-red-500" : "text-muted-foreground")}
+                                  aria-pressed={!!comment.user_liked}
                                   data-testid={`button-like-comment-${comment.id}`}
                                 >
-                                  <Heart className="w-3 h-3 mr-1" />
+                                  <Heart className={cn("w-3 h-3 mr-1", comment.user_liked && "fill-current")} />
                                   {comment.likes_count || 0}
                                 </Button>
                                 <Button
