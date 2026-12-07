@@ -41,7 +41,7 @@ export const uploadSinglePart: typeof AwsS3.uploadPartBytes = ({
   xhr.addEventListener("load", () => {
     if (xhr.status >= 200 && xhr.status < 300) finish();
     else finish(new Error(xhr.status === 403 && xhr.responseText.includes("Request has expired")
-      ? "Request has expired" : "Upload did not complete"));
+      ? "Request has expired" : `Upload failed (HTTP ${xhr.status}). Please try again.`));
   });
   xhr.addEventListener("error", () => finish(new Error("Upload connection interrupted")));
   xhr.addEventListener("timeout", () => finish(new Error("Upload connection timed out")));

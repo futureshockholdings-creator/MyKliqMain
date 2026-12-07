@@ -28,6 +28,7 @@ interface ObjectUploaderProps {
     result: UploadResult<Record<string, unknown>, Record<string, unknown>>
   ) => void | Promise<unknown>;
   buttonClassName?: string;
+  completionMessage?: string;
   children: ReactNode;
 }
 
@@ -66,12 +67,13 @@ export function ObjectUploader({
   onGetUploadParameters,
   onComplete,
   buttonClassName,
+  completionMessage,
   children,
 }: ObjectUploaderProps) {
   useUiLanguage();
   const [showModal, setShowModal] = useState(false);
   const { toast } = useToast();
-  const [retry, setRetry] = useState<{ result?: ObjectUploadResult } | null>(null);
+  const [retry, setRetry] = useState<{ result?: ObjectUploadResult; message?: string } | null>(null);
   const [isRetrying, setIsRetrying] = useState(false);
   const latest = useRef({ onGetUploadParameters, onComplete });
   latest.current = { onGetUploadParameters, onComplete };
@@ -104,7 +106,13 @@ export function ObjectUploader({
     setIsRetrying(true);
     try {
       if (result.failed?.length) {
-        setRetry({});
+        const failure: unknown = result.failed[0]?.error;
+        const message = typeof failure === "string" ? failure
+          : failure instanceof Error ? failure.message : undefined;
+        setRetry({
+          message: typeof message === "string" && !/https?:\/\//i.test(message)
+            ? message.slice(0, 300) : undefined,
+        });
         return; // Keep all files so retryAll can resume the failed transfer.
       }
       if (!result.successful?.length) return;
@@ -113,8 +121,10 @@ export function ObjectUploader({
       setShowModal(false);
       // Only discard files after BOTH transfer and profile/media save succeed.
       uppy.cancelAll();
-    } catch {
-      setRetry({ result }); // Retry saving the uploaded URL; don't re-upload.
+    } catch (error) {
+      const message = error instanceof Error && !/https?:\/\//i.test(error.message)
+        ? error.message.slice(0, 300) : undefined;
+      setRetry({ result, message }); // Retry preparation/save, not the transfer.
     } finally {
       completing.current = false;
       retryLock.current = false;
@@ -184,7 +194,8 @@ export function ObjectUploader({
       .on("upload-error", (file, error) => {
         // The completion handler presents a retry action and retains the file.
         // Never log presigned storage URLs or the full upload error payload.
-        console.warn("[ObjectUploader] Transfer interrupted");
+        const status = (error as any)?.source?.status;
+        console.warn(`[ObjectUploader] Transfer interrupted; status=${typeof status === "number" ? status : "unknown"}`);
       })
       .on("complete", (result) => {
         void finishUpload(result);
@@ -202,6 +213,11 @@ export function ObjectUploader({
           <DialogHeader className="px-4 pt-4 pb-2 pr-12 text-left">
             <DialogTitle>{uploadTitle}</DialogTitle>
           </DialogHeader>
+          {isRetrying && (
+            <p role="status" aria-live="polite" className="px-4 pb-3 text-sm text-center">
+              {completionMessage ? uiText(completionMessage) : uiText("Finishing your upload…")}
+            </p>
+          )}
           <Dashboard
             uppy={uppy}
             width="100%"
@@ -230,7 +246,7 @@ export function ObjectUploader({
           <AlertDialogHeader>
             <AlertDialogTitle>{uiText("Try that again")}</AlertDialogTitle>
             <AlertDialogDescription>
-              {retry?.result
+              {retry?.message ? uiText(retry.message) : retry?.result
                 ? uiText("Your file uploaded, but the change hasn’t been saved yet. We’ve kept it ready so you can try again.")
                 : uiText("Your upload couldn’t be finished yet. We’ve kept your selection so you can try again.")}
             </AlertDialogDescription>

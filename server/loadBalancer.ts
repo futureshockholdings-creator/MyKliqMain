@@ -138,14 +138,22 @@ export function requestManagerMiddleware(req: Request, res: Response, next: Next
 
   // Request queueing
   if (!loadBalancer.queueRequest(endpoint)) {
+    if (req.path.startsWith('/objects/')) {
+      console.warn('[MediaServing] Request queue full', { reason: 'active_stream_limit' });
+    }
     return res.status(503).json({ 
       error: 'Server busy. Please try again later.',
       retryAfter: 10 
     });
   }
 
-  // Track response time
-  res.on('finish', () => {
+  // Video players routinely cancel range requests when seeking. Those
+  // responses close without "finish"; counting them forever eventually locks
+  // this object's queue at its limit and returns 503 for every later playback.
+  let released = false;
+  const release = () => {
+    if (released) return;
+    released = true;
     const duration = Date.now() - startTime;
     loadBalancer.releaseRequest(endpoint);
     
@@ -153,7 +161,9 @@ export function requestManagerMiddleware(req: Request, res: Response, next: Next
     if (duration > 2000) {
       console.warn(`🐌 Slow request: ${endpoint} took ${duration}ms`);
     }
-  });
+  };
+  res.once('finish', release);
+  res.once('close', release);
 
   next();
 }

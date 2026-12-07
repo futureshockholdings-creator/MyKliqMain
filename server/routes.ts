@@ -11,6 +11,7 @@ import { healthCheckHandler, simpleHealthCheckHandler, scalabilityReportHandler 
 import { queryOptimizer } from './queryOptimizer';
 import { notificationService } from "./notificationService";
 import { thumbnailService } from "./thumbnailService";
+import { createVideoUploadTicket, prepareUploadedVideo, VideoPreparationError } from "./videoPreparation";
 import { maintenanceService } from "./maintenanceService";
 import { sendChatbotConversation, sendNewUserNotification } from "./emailService";
 import { reconcileUserBorders } from "./borderReconciliation";
@@ -45,6 +46,7 @@ import multer from "multer";
 import { upload as adMediaUpload, validateImage, validateVideo } from "./uploadMiddleware";
 import path from "path";
 import fs from "fs";
+import { randomUUID } from "node:crypto";
 
 // Configure multer for in-memory storage (MVP)
 // TODO: Post-MVP - Migrate to ObjectStorageService for persistent storage
@@ -5356,6 +5358,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // Serve uploaded objects (profile pictures, etc.)
   app.get("/objects/:objectPath(*)", async (req, res) => {
+    // Preparation state is member-scoped, not a public media object.
+    if (req.params.objectPath.startsWith("video-preparation/")) return res.sendStatus(404);
     const objectStorageService = new ObjectStorageService();
     try {
       const objectFile = await objectStorageService.getObjectEntityFile(
@@ -7385,10 +7389,32 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const objectStorage = new ObjectStorageService();
       const uploadURL = await objectStorage.getObjectEntityUploadURL();
-      res.json({ uploadURL });
+      const videoUploadTicket = createVideoUploadTicket(
+        req.user.claims.sub, objectStorage.normalizeObjectEntityPath(uploadURL),
+      );
+      res.json({ uploadURL, videoUploadTicket });
     } catch (error) {
       console.error("Error getting upload URL:", error);
       res.status(500).json({ message: "Failed to get upload URL" });
+    }
+  });
+
+  app.post('/api/media/video/prepare', isAuthenticated, async (req: any, res) => {
+    res.set("Cache-Control", "private, no-store");
+    try {
+      const result = await prepareUploadedVideo(
+        req.body?.videoUploadTicket, req.user.claims.sub, req.body?.retry === true,
+      );
+      res.json(result);
+    } catch (error) {
+      if (error instanceof VideoPreparationError) {
+        return res.status(error.status).json({ message: error.message });
+      }
+      if (error instanceof ObjectNotFoundError) {
+        return res.status(404).json({ message: "The video upload could not be found. Please choose it again." });
+      }
+      console.error("[VideoPreparation] Unable to read preparation state");
+      res.status(503).json({ message: "Video preparation is temporarily unavailable. Please try again." });
     }
   });
 
@@ -7413,13 +7439,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
           else if (contentType.includes('video/webm')) extension = 'webm';
           else if (contentType.includes('video/mp4')) extension = 'mp4';
           
-          const fileName = `uploads/camera-${Date.now()}.${extension}`;
+          const fileName = `uploads/camera-${randomUUID()}.${extension}`;
           
           const objectStorage = new ObjectStorageService();
           const mediaUrl = await objectStorage.uploadBuffer(buffer, fileName, contentType);
           
           console.log(`[MediaUpload] Direct upload successful: ${mediaUrl}, size: ${buffer.length}`);
-          res.json({ mediaUrl, fileName, size: buffer.length });
+          res.json({
+            mediaUrl, fileName, size: buffer.length,
+            ...(contentType.startsWith("video/") ? {
+              videoUploadTicket: createVideoUploadTicket(req.user.claims.sub, mediaUrl),
+            } : {}),
+          });
         } catch (uploadError) {
           console.error("Error during direct upload:", uploadError);
           res.status(500).json({ message: "Failed to upload media" });

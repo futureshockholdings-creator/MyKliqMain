@@ -1,5 +1,4 @@
 import { useState, useRef, useEffect } from "react";
-import { SmartVideoUploader } from "./SmartVideoUploader";
 import { ObjectUploader } from "./ObjectUploader";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
@@ -7,6 +6,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent } from "@/components/ui/card";
 import { Image as ImageIcon, Video, X, Upload, Camera, StopCircle, Circle } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
+import { prepareVideoForPlayback } from "@/lib/prepareUploadedVideo";
 import { useToast } from "@/hooks/use-toast";
 import { uiText, useUiLanguage } from "@/i18n/interfaceText";
 import { formatDisplayNumber } from "@/i18n/formatting";
@@ -17,6 +17,12 @@ export type UploadResult = any;
 interface UploadedMediaObject {
   objectURL: string;
   type: "image" | "video";
+}
+
+interface CapturedUploadResult {
+  mediaUrl: string;
+  fileName?: string;
+  videoUploadTicket?: string;
 }
 
 interface MediaUploadProps {
@@ -33,6 +39,11 @@ export function MediaUpload({ open, onOpenChange, onSuccess, type, userId }: Med
   // Support multiple media items for posts
   const [uploadedMediaItems, setUploadedMediaItems] = useState<{ url: string; type: "image" | "video"; fileName?: string; fileSize?: number }[]>([]);
   const [isUploading, setIsUploading] = useState(false);
+  const [videoPreparationMessage, setVideoPreparationMessage] = useState("");
+  const videoTickets = useRef(new Map<string, string>());
+  const preparedVideos = useRef(new Map<string, string>());
+  const capturedUploads = useRef(new WeakMap<Blob, CapturedUploadResult>());
+  const capturedUploadBusy = useRef(false);
   const { toast } = useToast();
   
   // Legacy single media getter for backward compatibility
@@ -291,9 +302,13 @@ export function MediaUpload({ open, onOpenChange, onSuccess, type, userId }: Med
   };
 
   const uploadCapturedMedia = async () => {
-    if (!capturedMedia) return;
+    if (!capturedMedia || capturedUploadBusy.current) return;
+    capturedUploadBusy.current = true;
+    setIsUploading(true);
     
     try {
+      let result = capturedUploads.current.get(capturedMedia.blob);
+      if (!result) {
       // Determine MIME type based on captured media type
       let mimeType: string;
       
@@ -332,16 +347,21 @@ export function MediaUpload({ open, onOpenChange, onSuccess, type, userId }: Med
         throw new Error(`Upload failed: ${response.status}`);
       }
       
-      const result = await response.json();
-      console.log(`[CameraUpload] Upload response:`, result);
+      result = await response.json() as CapturedUploadResult;
       
       if (!result?.mediaUrl) {
         throw new Error('No media URL returned from server');
       }
-      
+      capturedUploads.current.set(capturedMedia.blob, result);
+      }
+      let mediaUrl = result.mediaUrl;
+      if (capturedMedia.type === "video") {
+        if (!result.videoUploadTicket) throw new Error("Please update the backend before uploading videos.");
+        mediaUrl = await prepareVideoForPlayback(result.videoUploadTicket, setVideoPreparationMessage);
+      }
       // Add camera capture to media items array
       const newMediaItem = {
-        url: result.mediaUrl,
+        url: mediaUrl,
         type: capturedMedia.type,
         fileName: result.fileName || 'camera-capture',
         fileSize: capturedMedia.blob.size
@@ -362,9 +382,13 @@ export function MediaUpload({ open, onOpenChange, onSuccess, type, userId }: Med
       console.error("[CameraUpload] Upload error:", error);
       toast({
         title: "Upload failed",
-        description: "Failed to upload captured media. Please try again.",
+        description: error instanceof Error ? error.message : "Failed to upload captured media. Please try again.",
         variant: "destructive"
       });
+    } finally {
+      setVideoPreparationMessage("");
+      capturedUploadBusy.current = false;
+      setIsUploading(false);
     }
   };
 
@@ -378,8 +402,10 @@ export function MediaUpload({ open, onOpenChange, onSuccess, type, userId }: Med
       const response = await apiRequest("POST", "/api/media/upload");
       
       if (!response?.uploadURL) {
-        console.error("Invalid response:", response);
         throw new Error("No upload URL received from server");
+      }
+      if (response.videoUploadTicket) {
+        videoTickets.current.set(response.uploadURL.split("?")[0], response.videoUploadTicket);
       }
       
       return {
@@ -400,22 +426,38 @@ export function MediaUpload({ open, onOpenChange, onSuccess, type, userId }: Med
   const handleUploadComplete = async (result: UploadResult) => {
     if (result.successful && result.successful.length > 0) {
       // Handle multiple files
-      const newMediaItems = result.successful.map((uploadedFile: any) => {
+      const newMediaItems: { url: string; type: "image" | "video"; fileName: string; fileSize: number }[] = [];
+      try {
+      for (const uploadedFile of result.successful) {
         const fileType = uploadedFile.type || '';
         const mediaType = fileType.startsWith('image/') ? 'image' : 'video';
         
         // The uploadURL contains the presigned URL with query parameters (signature, etc.)
         // We need to strip the query parameters to get the actual file URL
         const presignedUrl = uploadedFile.uploadURL || uploadedFile.response?.uploadURL || '';
-        const mediaUrl = presignedUrl.split('?')[0]; // Remove query parameters
+        let mediaUrl = presignedUrl.split('?')[0]; // Remove query parameters
+        if (!mediaUrl) throw new Error("The upload did not return a file location. Please try again.");
+        if (mediaType === "video") {
+          const ticket = videoTickets.current.get(mediaUrl);
+          if (!ticket) throw new Error("Please publish the updated backend before uploading videos.");
+          let readyUrl = preparedVideos.current.get(mediaUrl);
+          if (!readyUrl) {
+            readyUrl = await prepareVideoForPlayback(ticket, setVideoPreparationMessage);
+            preparedVideos.current.set(mediaUrl, readyUrl);
+          }
+          mediaUrl = readyUrl;
+        }
         
-        return {
+        newMediaItems.push({
           url: mediaUrl,
           type: mediaType as "image" | "video",
           fileName: uploadedFile.name || 'uploaded-file',
           fileSize: uploadedFile.size || 0
-        };
-      });
+        });
+      }
+      } finally {
+        setVideoPreparationMessage("");
+      }
       
       // Add new items to existing array (for posts) or replace (for stories/events)
       if (type === "post") {
@@ -758,6 +800,7 @@ export function MediaUpload({ open, onOpenChange, onSuccess, type, userId }: Med
                   <div className="flex space-x-2">
                     <Button
                       onClick={uploadCapturedMedia}
+                      disabled={isUploading}
                       className="flex-1 bg-green-600 hover:bg-green-700 text-white"
                       data-testid="button-upload-captured"
                     >
@@ -766,6 +809,7 @@ export function MediaUpload({ open, onOpenChange, onSuccess, type, userId }: Med
                     </Button>
                     <Button
                       onClick={retakeCapturedMedia}
+                      disabled={isUploading}
                       variant="outline"
                       className="flex-1"
                       data-testid="button-retake"
@@ -805,6 +849,7 @@ export function MediaUpload({ open, onOpenChange, onSuccess, type, userId }: Med
                 ]}
                 onGetUploadParameters={handleGetUploadParameters}
                 onComplete={handleUploadComplete}
+                completionMessage={videoPreparationMessage}
                 buttonClassName="bg-white text-black border-2 border-black hover:bg-gray-50 w-full sm:w-auto"
               >
                 <Upload className="w-4 h-4 mr-2" />
@@ -834,7 +879,7 @@ export function MediaUpload({ open, onOpenChange, onSuccess, type, userId }: Med
               </Button>
               <Button
                 onClick={handleSubmit}
-                disabled={isUploading}
+                disabled={isUploading || !!videoPreparationMessage}
                 className="bg-primary hover:bg-primary/90 text-primary-foreground w-full sm:w-auto"
                 data-testid="button-submit-post"
               >
@@ -844,6 +889,11 @@ export function MediaUpload({ open, onOpenChange, onSuccess, type, userId }: Med
               </Button>
             </div>
           </div>
+          {videoPreparationMessage && (
+            <p role="status" aria-live="polite" className="text-sm text-center">
+              {uiText(videoPreparationMessage)}
+            </p>
+          )}
         </div>
       </DialogContent>
     </Dialog>
