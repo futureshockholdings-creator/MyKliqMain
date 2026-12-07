@@ -34,3 +34,4 @@
 - [Manual pyramid ordering](pyramid-manual-order.md) — Update Pyramid uses Save/Cancel drafts; Smart Ranking remains available on mobile and desktop.
 - [Emoji picker presentation](emoji-picker-presentation.md) — preserve the visual grid; organize similar icons together without labeled sections or category controls.
 - [Event announcement times](event-announcement-time.md) — format linked event times locally like the Events page, not from server-generated New York clock text.
+- [Scrapbook album selection](scrapbook-album-selection.md) — new albums appear immediately; list only real albums, with no selection meaning the overall scrapbook.

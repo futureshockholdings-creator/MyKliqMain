@@ -952,7 +952,8 @@ export default function Home() {
   // Scrapbook queries
   const { data: scrapbookAlbums = [] } = useQuery({
     queryKey: ['/api/scrapbook/albums'],
-    enabled: showReflectDialog && reflectTab === 'scrapbook',
+    enabled: (showReflectDialog && reflectTab === 'scrapbook') ||
+      showSavePostDialog || showSaveCommentDialog || showCreateAlbumDialog,
     staleTime: 0,
   });
 
@@ -4534,12 +4535,12 @@ export default function Home() {
               {(scrapbookAlbums as any[]).length > 0 && (
                 <>
               <Label htmlFor="album-select" className="text-black dark:text-black">{uiText("Album (optional)")}</Label>
-              <Select value={saveAlbumId} onValueChange={setSaveAlbumId}>
-                <SelectTrigger data-testid="select-album" className="bg-white dark:bg-white text-black dark:text-black border-gray-300">
-                  <SelectValue placeholder={uiText("No album (add to All)")} />
+              <div className="flex items-center gap-2">
+              <Select value={saveAlbumId === "none" ? "" : saveAlbumId} onValueChange={setSaveAlbumId}>
+                <SelectTrigger id="album-select" data-testid="select-album" className="min-w-0 flex-1 bg-white dark:bg-white text-black dark:text-black border-gray-300">
+                  <SelectValue placeholder={uiText("Album (optional)")} />
                 </SelectTrigger>
                 <SelectContent className="bg-white dark:bg-white border-gray-300">
-                  <SelectItem value="none" className="text-black dark:text-black">{uiText("No album")}</SelectItem>
                   {(scrapbookAlbums as any[]).map((album: any) => (
                     <SelectItem key={album.id} value={album.id} className="text-black dark:text-black">
                       <div className="flex items-center gap-2">
@@ -4553,6 +4554,21 @@ export default function Home() {
                   ))}
                 </SelectContent>
               </Select>
+              {saveAlbumId !== "none" && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => setSaveAlbumId("none")}
+                  aria-label={uiText("Remove")}
+                  title={uiText("Remove")}
+                  className="shrink-0 text-black dark:text-black"
+                  data-testid="button-clear-post-album"
+                >
+                  <X className="h-4 w-4" />
+                </Button>
+              )}
+              </div>
                 </>
               )}
               <Button
@@ -4647,12 +4663,12 @@ export default function Home() {
               {(scrapbookAlbums as any[]).length > 0 && (
                 <>
               <Label htmlFor="comment-album-select" className="text-black dark:text-black">{uiText("Album (optional)")}</Label>
-              <Select value={saveAlbumId} onValueChange={setSaveAlbumId}>
-                <SelectTrigger data-testid="select-comment-album" className="bg-white dark:bg-white text-black dark:text-black border-gray-300">
-                  <SelectValue placeholder={uiText("No album (add to All)")} />
+              <div className="flex items-center gap-2">
+              <Select value={saveAlbumId === "none" ? "" : saveAlbumId} onValueChange={setSaveAlbumId}>
+                <SelectTrigger id="comment-album-select" data-testid="select-comment-album" className="min-w-0 flex-1 bg-white dark:bg-white text-black dark:text-black border-gray-300">
+                  <SelectValue placeholder={uiText("Album (optional)")} />
                 </SelectTrigger>
                 <SelectContent className="bg-white dark:bg-white border-gray-300">
-                  <SelectItem value="none" className="text-black dark:text-black">{uiText("No album")}</SelectItem>
                   {(scrapbookAlbums as any[]).map((album: any) => (
                     <SelectItem key={album.id} value={album.id} className="text-black dark:text-black">
                       <div className="flex items-center gap-2">
@@ -4666,6 +4682,21 @@ export default function Home() {
                   ))}
                 </SelectContent>
               </Select>
+              {saveAlbumId !== "none" && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => setSaveAlbumId("none")}
+                  aria-label={uiText("Remove")}
+                  title={uiText("Remove")}
+                  className="shrink-0 text-black dark:text-black"
+                  data-testid="button-clear-comment-album"
+                >
+                  <X className="h-4 w-4" />
+                </Button>
+              )}
+              </div>
                 </>
               )}
               <Button

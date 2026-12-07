@@ -25,9 +25,12 @@ export async function applyScrapbookChange(
   if (method === "POST" && path === "/api/scrapbook/albums" && saved?.id) {
     client.setQueryData<(ScrapbookAlbum & { saveCount: number })[]>(
       ["/api/scrapbook/albums"],
-      previous => previous
-        ? [{ ...saved, saveCount: 0 }, ...previous.filter(album => album.id !== saved.id)]
-        : previous,
+      // Saving from a post can create the first album before Reflect has ever
+      // loaded this query. Seed that cache too, not only an existing list.
+      previous => [
+        { ...saved, saveCount: 0 },
+        ...(previous ?? []).filter(album => album.id !== saved.id),
+      ],
     );
   } else if (method === "PATCH" && albumMatch && saved?.id) {
     client.setQueryData<ScrapbookAlbum[]>(["/api/scrapbook/albums"], previous =>
