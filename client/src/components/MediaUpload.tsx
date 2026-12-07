@@ -40,6 +40,8 @@ export function MediaUpload({ open, onOpenChange, onSuccess, type, userId }: Med
   const [uploadedMediaItems, setUploadedMediaItems] = useState<{ url: string; type: "image" | "video"; fileName?: string; fileSize?: number }[]>([]);
   const [isUploading, setIsUploading] = useState(false);
   const [videoPreparationMessage, setVideoPreparationMessage] = useState("");
+  const [isMediaBusy, setIsMediaBusy] = useState(false);
+  const mediaBusy = useRef(false);
   const videoTickets = useRef(new Map<string, string>());
   const preparedVideos = useRef(new Map<string, string>());
   const capturedUploads = useRef(new WeakMap<Blob, CapturedUploadResult>());
@@ -375,8 +377,10 @@ export function MediaUpload({ open, onOpenChange, onSuccess, type, userId }: Med
       setCapturedMedia(null);
       
       toast({
-        title: "Media uploaded!",
-        description: "Your captured media has been uploaded successfully."
+        title: type === "post" ? uiText("Ready to post") : uiText("Media ready"),
+        description: type === "post"
+          ? uiText("Your media is attached. Add a caption if you like, then tap Post.")
+          : uiText("Your media is attached and ready.")
       });
     } catch (error) {
       console.error("[CameraUpload] Upload error:", error);
@@ -461,7 +465,9 @@ export function MediaUpload({ open, onOpenChange, onSuccess, type, userId }: Med
       
       // Add new items to existing array (for posts) or replace (for stories/events)
       if (type === "post") {
-        setUploadedMediaItems(prev => [...prev, ...newMediaItems].slice(0, 10)); // Max 10 items
+        setUploadedMediaItems(prev => [
+          ...prev, ...newMediaItems.filter(item => !prev.some(existing => existing.url === item.url)),
+        ].slice(0, 10)); // A completion retry must not attach the same upload twice.
       } else {
         setUploadedMediaItems(newMediaItems.slice(0, 1)); // Single item for stories/events
       }
@@ -470,10 +476,12 @@ export function MediaUpload({ open, onOpenChange, onSuccess, type, userId }: Med
       const sizeWarning = totalSize > 200 * 1024 * 1024;
       
       toast({
-        title: result.successful.length > 1 ? "Media files uploaded!" : "Media uploaded!",
+        title: type === "post" ? uiText("Ready to post") : uiText("Media ready"),
         description: sizeWarning 
           ? `${result.successful.length} file(s) uploaded (${formatFileSize(totalSize)}). Note: Large files.`
-          : `${result.successful.length} file(s) uploaded successfully.`
+          : type === "post"
+            ? uiText("Your media is attached. Add a caption if you like, then tap Post.")
+            : uiText("Your media is attached and ready.")
       });
     } else if (result.failed && result.failed.length > 0) {
       console.error("Upload failed:", result.failed);
@@ -486,6 +494,7 @@ export function MediaUpload({ open, onOpenChange, onSuccess, type, userId }: Med
   };
 
   const handleSubmit = async () => {
+    if (mediaBusy.current || capturedUploadBusy.current || isUploading) return;
     if (type === "event") {
       // For events, just pass the media data back to parent
       if (!uploadedMedia) {
@@ -581,8 +590,15 @@ export function MediaUpload({ open, onOpenChange, onSuccess, type, userId }: Med
     }
   };
 
+  const handleComposerOpenChange = (nextOpen: boolean) => {
+    // Do not dismiss the draft while bytes are transferring or while its
+    // playback copy is being attached. Successful posting closes explicitly.
+    if (!nextOpen && (mediaBusy.current || capturedUploadBusy.current || isUploading)) return;
+    onOpenChange(nextOpen);
+  };
+
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={handleComposerOpenChange}>
       <DialogContent className="sm:max-w-xl bg-card border-border">
         <DialogHeader>
           <DialogTitle className="text-foreground">
@@ -835,7 +851,13 @@ export function MediaUpload({ open, onOpenChange, onSuccess, type, userId }: Med
           <div className="flex flex-col gap-3">
             <div className="flex flex-col sm:flex-row gap-2">
               <ObjectUploader
-                maxNumberOfFiles={type === "post" ? 10 : 1}
+                maxNumberOfFiles={type === "post" ? Math.max(1, 10 - uploadedMediaItems.length) : 1}
+                directSelection
+                disabled={isUploading || (type === "post" && uploadedMediaItems.length >= 10)}
+                onBusyChange={value => {
+                  mediaBusy.current = value;
+                  setIsMediaBusy(value);
+                }}
                 maxFileSize={262144000} // 250MB
                 allowedFileTypes={[
                   // Image formats
@@ -858,7 +880,7 @@ export function MediaUpload({ open, onOpenChange, onSuccess, type, userId }: Med
               
               <Button
                 onClick={startCamera}
-                disabled={cameraMode !== "off" || !!capturedMedia || !!uploadedMedia}
+                disabled={isMediaBusy || isUploading || cameraMode !== "off" || !!capturedMedia || !!uploadedMedia}
                 className="bg-blue-600 hover:bg-blue-700 text-white border-2 border-blue-700 w-full sm:w-auto"
                 data-testid="button-access-camera"
               >
@@ -871,7 +893,8 @@ export function MediaUpload({ open, onOpenChange, onSuccess, type, userId }: Med
             <div className="flex flex-col-reverse sm:flex-row gap-2 sm:justify-end">
               <Button
                 variant="outline"
-                onClick={() => onOpenChange(false)}
+                onClick={() => handleComposerOpenChange(false)}
+                disabled={isUploading || isMediaBusy}
                 className="border-border text-muted-foreground hover:bg-muted w-full sm:w-auto"
                 data-testid="button-cancel"
               >
@@ -879,17 +902,17 @@ export function MediaUpload({ open, onOpenChange, onSuccess, type, userId }: Med
               </Button>
               <Button
                 onClick={handleSubmit}
-                disabled={isUploading || !!videoPreparationMessage}
+                disabled={isUploading || isMediaBusy || !!videoPreparationMessage}
                 className="bg-primary hover:bg-primary/90 text-primary-foreground w-full sm:w-auto"
                 data-testid="button-submit-post"
               >
                 {type === "event"
                   ? (isUploading ? uiText("Uploading...") : uiText("Upload Media"))
-                  : (isUploading ? uiText("Sharing...") : type === "post" ? uiText("Share Post") : uiText("Share Story"))}
+                  : (isUploading ? uiText("Sharing...") : type === "post" ? uiText("Post") : uiText("Share Story"))}
               </Button>
             </div>
           </div>
-          {videoPreparationMessage && (
+          {videoPreparationMessage && !isMediaBusy && (
             <p role="status" aria-live="polite" className="text-sm text-center">
               {uiText(videoPreparationMessage)}
             </p>

@@ -14,6 +14,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { uiText, useUiLanguage } from "@/i18n/interfaceText";
 
 type ObjectUploadResult = UploadResult<Record<string, unknown>, Record<string, unknown>>;
+type CompletedUploadFile = NonNullable<ObjectUploadResult["successful"]>[number];
 
 interface ObjectUploaderProps {
   maxNumberOfFiles?: number;
@@ -29,6 +30,9 @@ interface ObjectUploaderProps {
   ) => void | Promise<unknown>;
   buttonClassName?: string;
   completionMessage?: string;
+  directSelection?: boolean;
+  disabled?: boolean;
+  onBusyChange?: (busy: boolean) => void;
   children: ReactNode;
 }
 
@@ -59,6 +63,8 @@ interface ObjectUploaderProps {
  *   policies.
  * @param props.buttonClassName - Optional CSS class name for the button
  * @param props.children - Content to be rendered inside the button
+ * @param props.directSelection - Select and upload directly, with progress in the
+ *   parent composer instead of a second picker dialog.
  */
 export function ObjectUploader({
   maxNumberOfFiles = 1,
@@ -68,6 +74,9 @@ export function ObjectUploader({
   onComplete,
   buttonClassName,
   completionMessage,
+  directSelection = false,
+  disabled = false,
+  onBusyChange,
   children,
 }: ObjectUploaderProps) {
   useUiLanguage();
@@ -75,10 +84,22 @@ export function ObjectUploader({
   const { toast } = useToast();
   const [retry, setRetry] = useState<{ result?: ObjectUploadResult; message?: string } | null>(null);
   const [isRetrying, setIsRetrying] = useState(false);
-  const latest = useRef({ onGetUploadParameters, onComplete });
-  latest.current = { onGetUploadParameters, onComplete };
+  const [isBusy, setIsBusy] = useState(false);
+  const [phase, setPhase] = useState<"uploading" | "preparing">("uploading");
+  const [uploadProgress, setUploadProgress] = useState(0);
+  const fileInput = useRef<HTMLInputElement>(null);
+  const busy = useRef(false);
+  const latest = useRef({ onGetUploadParameters, onComplete, onBusyChange, maxFileSize, maxNumberOfFiles });
+  latest.current = { onGetUploadParameters, onComplete, onBusyChange, maxFileSize, maxNumberOfFiles };
   const completing = useRef(false);
   const retryLock = useRef(false);
+  const retainedTransfers = useRef(new Map<string, CompletedUploadFile>());
+
+  const setBusy = (value: boolean) => {
+    busy.current = value;
+    setIsBusy(value);
+    latest.current.onBusyChange?.(value);
+  };
 
   const photosOnly = !!allowedFileTypes?.length && allowedFileTypes.every(type =>
     type.startsWith("image/") || /^\.(jpe?g|png|gif|webp|heic|heif|bmp|tiff?|avif)$/i.test(type)
@@ -102,8 +123,14 @@ export function ObjectUploader({
 
   const finishUpload = async (result: ObjectUploadResult) => {
     if (completing.current) return;
+    for (const file of result.successful || []) retainedTransfers.current.set(file.id, file);
+    // retryAll only reports the files it retried. Keep the successful part of
+    // a mixed batch too, so it is attached without transferring it again.
+    const completedResult = { ...result, successful: [...retainedTransfers.current.values()] };
     completing.current = true;
     setIsRetrying(true);
+    setBusy(true);
+    setPhase("preparing");
     try {
       if (result.failed?.length) {
         const failure: unknown = result.failed[0]?.error;
@@ -115,8 +142,8 @@ export function ObjectUploader({
         });
         return; // Keep all files so retryAll can resume the failed transfer.
       }
-      if (!result.successful?.length) return;
-      await latest.current.onComplete?.(result);
+      if (!completedResult.successful.length) return;
+      await latest.current.onComplete?.(completedResult);
       setRetry(null);
       setShowModal(false);
       // Only discard files after BOTH transfer and profile/media save succeed.
@@ -124,11 +151,12 @@ export function ObjectUploader({
     } catch (error) {
       const message = error instanceof Error && !/https?:\/\//i.test(error.message)
         ? error.message.slice(0, 300) : undefined;
-      setRetry({ result, message }); // Retry preparation/save, not the transfer.
+      setRetry({ result: completedResult, message }); // Retry preparation/save, not the transfer.
     } finally {
       completing.current = false;
       retryLock.current = false;
       setIsRetrying(false);
+      setBusy(false);
     }
   };
   
@@ -162,6 +190,13 @@ export function ObjectUploader({
           };
         },
       })
+      .on("upload", () => {
+        setPhase("uploading");
+        setUploadProgress(0);
+        setBusy(true);
+      })
+      .on("progress", progress => setUploadProgress(progress))
+      .on("cancel-all", () => retainedTransfers.current.clear())
       .on("restriction-failed", (file, error) => {
         console.error("Upload restriction failed:", error);
         
@@ -170,7 +205,7 @@ export function ObjectUploader({
         
         if (file) {
           const fileSize = formatFileSize(file.size || 0);
-          const maxSize = formatFileSize(maxFileSize);
+          const maxSize = formatFileSize(latest.current.maxFileSize);
           
           if (error.message.includes("exceeds maximum allowed size")) {
             errorMessage = "File too large";
@@ -181,7 +216,8 @@ export function ObjectUploader({
             description = `${fileExt} files are not supported. Please choose a different file format.`;
           } else if (error.message.includes("maximum number of files")) {
             errorMessage = "Too many files";
-            description = `You can only upload ${maxNumberOfFiles} file${maxNumberOfFiles > 1 ? 's' : ''} at a time.`;
+            const limit = latest.current.maxNumberOfFiles;
+            description = `You can only upload ${limit} file${limit > 1 ? 's' : ''} at a time.`;
           }
         }
         
@@ -202,12 +238,108 @@ export function ObjectUploader({
       })
   );
 
+  const retryUpload = () => {
+    if (!retry || isBusy || retryLock.current) return;
+    retryLock.current = true;
+    if (retry.result) {
+      void finishUpload(retry.result);
+    } else {
+      setIsRetrying(true);
+      setPhase("uploading");
+      setBusy(true);
+      void uppy.retryAll().catch(() => {
+        retryLock.current = false;
+        setIsRetrying(false);
+        setBusy(false);
+      });
+    }
+  };
+
   return (
     <div>
-      <Button onClick={() => setShowModal(true)} className={buttonClassName}>
+      <Button
+        type="button"
+        disabled={disabled || isBusy}
+        onClick={() => {
+          if (busy.current) return;
+          if (directSelection) fileInput.current?.click();
+          else setShowModal(true);
+        }}
+        className={buttonClassName}
+      >
         {children}
       </Button>
 
+      {directSelection ? (
+        <>
+          <input
+            ref={fileInput}
+            type="file"
+            className="hidden"
+            aria-label={chooseLabel}
+            accept={allowedFileTypes?.filter(type => type !== "*").join(",") || undefined}
+            multiple={maxNumberOfFiles > 1}
+            onChange={event => {
+              const files = Array.from(event.currentTarget.files || []);
+              event.currentTarget.value = "";
+              if (!files.length || busy.current) return;
+              // A replacement selection is deliberate. Until then, retain any
+              // failed transfer/completed upload for the inline retry action.
+              if (retry) {
+                uppy.cancelAll();
+                setRetry(null);
+              }
+              uppy.setOptions({
+                restrictions: {
+                  maxNumberOfFiles, maxFileSize,
+                  allowedFileTypes: allowedFileTypes || ["*"],
+                },
+              });
+              try {
+                uppy.addFiles(files.map(file => ({
+                  name: file.name, type: file.type, data: file, source: "device",
+                })));
+              } catch {
+                // Restriction failures already produce their own explanation.
+                // Unexpected picker errors must not crash the posting dialog.
+                if (!uppy.getFiles().length) {
+                  setRetry({ message: "This selection could not be added. Please choose your file again." });
+                  return;
+                }
+              }
+              if (!uppy.getFiles().length) return;
+              setPhase("uploading");
+              setUploadProgress(0);
+              setBusy(true);
+              void uppy.upload().catch(() => {
+                setRetry({ message: "Your upload was interrupted. Your selection is retained; please try again." });
+                setBusy(false);
+              });
+            }}
+          />
+          {isBusy && (
+            <div role="status" aria-live="polite" className="mt-3 space-y-2 text-sm text-center">
+              <p>{phase === "preparing"
+                ? uiText(completionMessage || "Preparing your media…")
+                : `${uiText("Uploading…")} ${Math.round(uploadProgress)}%`}</p>
+              <progress
+                aria-label={phase === "preparing" ? uiText("Preparing media") : uiText("Upload progress")}
+                max={100}
+                value={phase === "uploading" ? uploadProgress : undefined}
+                className="h-2 w-full accent-blue-600"
+              />
+            </div>
+          )}
+          {retry && !isBusy && (
+            <div role="alert" className="mt-3 space-y-2 text-sm">
+              <p>{uiText(retry.message || "Your file is retained. Please try again to finish adding it.")}</p>
+              <Button type="button" variant="outline" onClick={retryUpload}>
+                {uiText("Try again")}
+              </Button>
+            </div>
+          )}
+        </>
+      ) : (
       <Dialog open={showModal} onOpenChange={setShowModal}>
         <DialogContent className="max-w-3xl gap-0 overflow-hidden p-0" aria-describedby={undefined}>
           <DialogHeader className="px-4 pt-4 pb-2 pr-12 text-left">
@@ -223,6 +355,7 @@ export function ObjectUploader({
             width="100%"
             height="min(650px, calc(100dvh - 8rem))"
             proudlyDisplayPoweredByUppy={false}
+            doneButtonHandler={null}
             locale={{
               strings: {
                 // Preserve Uppy's clickable placeholders and upload behavior.
@@ -241,7 +374,8 @@ export function ObjectUploader({
           />
         </DialogContent>
       </Dialog>
-      <AlertDialog open={retry !== null} onOpenChange={open => { if (!open && !isRetrying) setRetry(null); }}>
+      )}
+      <AlertDialog open={!directSelection && retry !== null} onOpenChange={open => { if (!open && !isRetrying) setRetry(null); }}>
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>{uiText("Try that again")}</AlertDialogTitle>
@@ -256,19 +390,8 @@ export function ObjectUploader({
             <Button
               data-testid="button-retry-upload"
               disabled={isRetrying}
-              onClick={() => {
-                if (!retry || isRetrying || retryLock.current) return;
-                retryLock.current = true;
-                if (retry.result) {
-                  void finishUpload(retry.result);
-                } else {
-                  setIsRetrying(true);
-                  void uppy.retryAll().catch(() => {
-                    retryLock.current = false;
-                    setIsRetrying(false);
-                  });
-                }
-              }}
+              type="button"
+              onClick={retryUpload}
             >
               {isRetrying ? uiText("Trying again…") : uiText("Try again")}
             </Button>
