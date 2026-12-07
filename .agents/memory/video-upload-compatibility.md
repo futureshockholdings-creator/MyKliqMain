@@ -9,7 +9,7 @@ A thumbnail, a `.mov`/`.mp4` extension, or a successful post save does not estab
 
 **How to apply:** Prefer bounded server-side preparation over large WebAssembly conversions on an iPhone. Keep originals, reuse completed transfers when preparation/save is retried, and retain durable member-scoped preparation status across server instances. Repackage already-compatible video rather than re-encoding it unnecessarily. Conversion consumes backend CPU and creates an additional stored copy; do not describe it as free or instantaneous.
 
-The owner confirmed that prepared iPhone videos play correctly and that the direct upload flow works better. Preserve that conversion behavior when improving the upload interface. Their required posting flow is: select the video once, show upload/preparation in the posting card, attach it once ready, then tap Post. Do not require Done, reopening a picker, or another selection/preparation pass.
+The owner confirmed that prepared iPhone videos and the direct upload flow work correctly. Preserve that conversion behavior when improving the upload interface. Their required posting flow is: select the video once, show upload/preparation in the posting card, attach it once ready, then tap Post. Do not require Done, reopening a picker, or another selection/preparation pass.
 
 **Why:** The owner reported that the separate picker/composer handoff required repeated steps even though playback was finally correct.
 
