@@ -444,6 +444,19 @@ interface ExtendedWebSocket extends WebSocket {
 }
 
 export async function registerRoutes(app: Express): Promise<Server> {
+  const isKliqMessageRecipient = async (userId: string, recipientId: unknown) => {
+    if (typeof recipientId !== "string" || !recipientId || recipientId === userId) return false;
+    // Use the same accepted membership as the inbox's New Conversation list.
+    // Joining users also excludes deleted/nonexistent recipients.
+    const [member] = await db.select({ id: users.id }).from(friendships)
+      .innerJoin(users, eq(friendships.friendId, users.id))
+      .where(and(
+        eq(friendships.userId, userId),
+        eq(friendships.friendId, recipientId),
+        eq(friendships.status, "accepted"),
+      )).limit(1);
+    return !!member;
+  };
   const refreshCommentLikes = async () => {
     try {
       const { invalidateCache } = await import('./cache');
@@ -7620,6 +7633,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (!participantId) {
         return res.status(400).json({ message: "Participant ID is required" });
       }
+      if (!await isKliqMessageRecipient(userId, participantId)) {
+        return res.status(403).json({ message: "Recipient is not a member of your Kliq" });
+      }
 
       // Check if conversation already exists between these users
       const conversations = await storage.getConversations(userId);
@@ -7648,6 +7664,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const userId = req.user.claims.sub;
       const { otherUserId } = req.params;
+      res.setHeader("Cache-Control", "no-store");
+      if (!await isKliqMessageRecipient(userId, otherUserId)) {
+        return res.status(403).json({ message: "Recipient is not a member of your Kliq" });
+      }
       const conversation = await storage.getConversation(userId, otherUserId);
       
       if (!conversation) {
@@ -7665,6 +7685,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const userId = req.user.claims.sub;
       const { receiverId, content, mediaUrl, mediaType, gifId, memeId, movieconId } = req.body;
+      if (!await isKliqMessageRecipient(userId, receiverId)) {
+        return res.status(403).json({ message: "Recipient is not a member of your Kliq" });
+      }
 
       // Validate that we have at least one type of content
       if (!receiverId || (!content?.trim() && !mediaUrl && !gifId && !memeId && !movieconId)) {

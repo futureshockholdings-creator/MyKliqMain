@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { useParams, Link } from "wouter";
+import { useParams, useLocation, Link } from "wouter";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, Send, X, Video } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -121,12 +121,16 @@ interface ConversationData {
   messages: MessageData[];
 }
 
+const isUnavailableRecipient = (error: unknown) =>
+  error instanceof Error && /^(?:403|404):/.test(error.message);
+
 export function Conversation() {
   useUiLanguage();
   const { conversationId } = useParams<{ conversationId: string }>();
   // Direct-message routes identify the recipient, including before a thread exists.
   const otherUserId = conversationId;
   const { user } = useAuth() as unknown as { user: User | null };
+  const [, navigate] = useLocation();
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [messageText, setMessageText] = useState("");
@@ -136,21 +140,41 @@ export function Conversation() {
   } | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
-  const { data: conversation, isLoading } = useQuery<ConversationData>({
+  const {
+    data: conversation, isLoading, isSuccess: isConversationSuccess,
+    isFetchedAfterMount, error: conversationError, refetch: refetchConversation,
+    isFetching: isConversationFetching,
+  } = useQuery<ConversationData>({
     queryKey: ["/api/messages/conversation", otherUserId],
-    enabled: !!otherUserId,
+    queryFn: () => apiRequest("GET", `/api/messages/conversation/${encodeURIComponent(otherUserId)}`),
+    enabled: !!otherUserId && !!user && otherUserId !== user.id,
+    retry: (failureCount, error) => !isUnavailableRecipient(error) && failureCount < 2,
     refetchOnMount: "always",
     staleTime: 5000, // Consider data stale after 5 seconds
     gcTime: 5 * 60 * 1000, // Cache for 5 minutes
     refetchInterval: 3000, // Poll every 3 seconds for new messages
   });
+  const recipientUnavailable = (!!user && otherUserId === user.id) ||
+    isUnavailableRecipient(conversationError);
+  // Cached profile/history is not proof of current membership. Wait for the
+  // server's membership check before exposing any conversation controls.
+  const canOpenConversation = isFetchedAfterMount && isConversationSuccess && !recipientUnavailable;
+
+  useEffect(() => {
+    if (recipientUnavailable) navigate("/messages", { replace: true });
+  }, [recipientUnavailable, navigate]);
+
+  useEffect(() => {
+    setMessageText("");
+    setSelectedMedia(null);
+  }, [otherUserId]);
 
   const { data: recipient, isPending: isRecipientPending, refetch: refetchRecipient } = useQuery<ConversationParticipant>({
     // Reuse the profile screen's cache so its Message button opens with the
     // recipient's identity already available, without depending on message history.
     queryKey: ["/api/user/profile", otherUserId],
     queryFn: () => apiRequest("GET", `/api/user/profile/${otherUserId}`),
-    enabled: !!otherUserId && !!user,
+    enabled: !!otherUserId && !!user && canOpenConversation,
     placeholderData: () => {
       const friends = queryClient.getQueryData<{ friend: ConversationParticipant }[]>(["/api/friends"]);
       const friend = friends?.find(row => row.friend?.id === otherUserId)?.friend;
@@ -167,7 +191,7 @@ export function Conversation() {
 
   // Mark message notifications as read when opening the conversation
   useEffect(() => {
-    if (otherUserId) {
+    if (otherUserId && canOpenConversation) {
       // Mark notifications from this sender as read
       apiRequest("PATCH", `/api/notifications/mark-read-by-related/${otherUserId}`, {
         types: ["message", "incognito_message"]
@@ -178,7 +202,7 @@ export function Conversation() {
         console.error("Failed to mark notifications as read:", err);
       });
     }
-  }, [otherUserId, queryClient]);
+  }, [otherUserId, canOpenConversation, queryClient]);
 
   const sendMessageMutation = useMutation({
     mutationFn: async (messageData: {
@@ -188,6 +212,7 @@ export function Conversation() {
       memeId?: string;
       movieconId?: string;
     }) => {
+      if (!canOpenConversation) throw new Error("403: Recipient is unavailable");
       return apiRequest("POST", `/api/messages/send`, {
         receiverId: otherUserId,
         ...messageData,
@@ -202,6 +227,10 @@ export function Conversation() {
       scrollToBottom();
     },
     onError: (error) => {
+      if (isUnavailableRecipient(error)) {
+        navigate("/messages", { replace: true });
+        return;
+      }
       toast({
         title: "Error",
         description: "Failed to send message. Please try again.",
@@ -216,7 +245,7 @@ export function Conversation() {
 
   const handleSendMessage = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!displayUser || displayUser.id !== otherUserId || isLoading) return;
+    if (!canOpenConversation || !displayUser || displayUser.id !== otherUserId || isLoading) return;
     const content = messageText.trim();
     
     if (content || selectedMedia) {
@@ -278,7 +307,25 @@ export function Conversation() {
     return userData.email?.[0]?.toUpperCase() || "U";
   };
 
-  if (!displayUser && (isLoading || isRecipientPending)) {
+  if (recipientUnavailable) return null;
+
+  if (!canOpenConversation && conversationError) {
+    return (
+      <PageWrapper className="bg-background text-foreground p-4">
+        <div className="max-w-2xl mx-auto space-y-4">
+          <Link to="/messages">
+            <Button variant="ghost" size="sm"><ArrowLeft className="w-4 h-4" /></Button>
+          </Link>
+          <p>{uiText("Unable to load your kliq members.")}</p>
+          <Button onClick={() => void refetchConversation()} disabled={isConversationFetching}>
+            {uiText("Try again")}
+          </Button>
+        </div>
+      </PageWrapper>
+    );
+  }
+
+  if (!canOpenConversation || (!displayUser && (isLoading || isRecipientPending))) {
     return (
       <PageWrapper className="bg-background text-foreground p-4">
         <div className="max-w-2xl mx-auto">
@@ -383,11 +430,11 @@ export function Conversation() {
             )}
             
             <form onSubmit={handleSendMessage} className="flex gap-2">
-              <MessageMediaPicker
+              {displayUser && canOpenConversation && <MessageMediaPicker
                 onSelectMeme={handleMemeSelect}
                 onSelectMoviecon={handleMovieconSelect}
                 onSelectMedia={handleMediaSelect}
-              />
+              />}
               <Input
                 value={messageText}
                 onChange={(e) => setMessageText(e.target.value)}
