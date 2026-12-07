@@ -14,6 +14,7 @@ import { ForcedLightSurface } from "@/components/ForcedLightSurface";
 import { ImageGallery } from "@/components/ImageGallery";
 import { uiText, useUiLanguage } from "@/i18n/interfaceText";
 import { displayLanguage } from "@/i18n/formatting";
+import { formatEventAnnouncement } from "@/lib/eventAnnouncement";
 
 export default function PostView() {
   useUiLanguage();
@@ -132,7 +133,7 @@ export default function PostView() {
           </CardHeader>
           <CardContent className="space-y-4">
             {post.content && (
-              <p className="text-lg">{post.content}</p>
+              <p className="text-lg">{formatEventAnnouncement(post.content, post.sourceEventDate)}</p>
             )}
 
             {(post.mediaUrl || (post.media && post.media.length > 0)) && (

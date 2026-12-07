@@ -18,6 +18,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { apiRequest } from "@/lib/queryClient";
 import { isPostUnavailable, showPostUnavailable } from "@/lib/postAvailability";
 import { applySavedPostEdit } from "@/lib/postDataCache";
+import { formatEventAnnouncement } from "@/lib/eventAnnouncement";
 import { enhancedCache } from "@/lib/enterprise/enhancedCache";
 import { resolveAssetUrl, resolveProfileImageUrl } from "@/lib/apiConfig";
 import { useToast } from "@/hooks/use-toast";
@@ -2763,7 +2764,7 @@ export default function Home() {
                                     )}
                                   </div>
                                 )}
-                                <p className="text-sm text-foreground line-clamp-2">{post.content}</p>
+                                <p className="text-sm text-foreground line-clamp-2">{formatEventAnnouncement(post.content || "", post.sourceEventDate)}</p>
                                 <div className="flex items-center gap-4 text-xs text-muted-foreground">
                                   <span className="flex items-center gap-1">
                                     <Heart className="w-3 h-3" />
@@ -2973,7 +2974,7 @@ export default function Home() {
                                       )}
                                     </div>
                                   )}
-                                  <p className="text-sm text-foreground line-clamp-3">{save.post.content}</p>
+                                  <p className="text-sm text-foreground line-clamp-3">{formatEventAnnouncement(save.post.content || "", save.post.sourceEventDate)}</p>
                                   
                                   {/* Author Info */}
                                   <div className="flex items-center gap-2 text-xs text-muted-foreground">
@@ -3713,7 +3714,7 @@ export default function Home() {
 
               {item.content && (
                 <PostContentWithEmbeds
-                  content={item.content}
+                  content={formatEventAnnouncement(item.content, item.sourceEventDate)}
                   translateFn={translatePost}
                 />
               )}

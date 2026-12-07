@@ -229,7 +229,7 @@ export interface IStorage {
   
   // Post operations
   getPosts(userId: string, filters: string[], postId?: string): Promise<(Omit<Post, 'likes'> & { author: User; likes: PostLike[]; comments: (Comment & { author: User })[] })[]>;
-  getPostById(postId: string): Promise<Post | undefined>;
+  getPostById(postId: string): Promise<(Post & { sourceEventDate: Date | null }) | undefined>;
   createPost(post: InsertPost & { sourceEventId?: string | null }): Promise<Post>;
   createPostWithMedia(post: InsertPost, mediaItems: { url: string; type: "image" | "video" }[]): Promise<Post & { media: PostMedia[] }>;
   getPostMedia(postId: string): Promise<PostMedia[]>;
@@ -922,6 +922,7 @@ export class DatabaseStorage implements IStorage {
         },
         postType: posts.postType,
         sourceEventId: posts.sourceEventId,
+        sourceEventDate: events.eventDate,
         videoThumbnailUrl: posts.videoThumbnailUrl,
         author: users,
         authorBorder: profileBorders,
@@ -931,6 +932,7 @@ export class DatabaseStorage implements IStorage {
       })
       .from(posts)
       .innerJoin(users, eq(posts.userId, users.id))
+      .leftJoin(events, eq(posts.sourceEventId, events.id))
       .leftJoin(originalPostAuthor, eq(posts.originalAuthorId, originalPostAuthor.id))
       .leftJoin(profileBorders, eq(users.equippedBorderId, profileBorders.id))
       .leftJoin(gifs, eq(posts.gifId, gifs.id))
@@ -1034,6 +1036,7 @@ export class DatabaseStorage implements IStorage {
       originalAuthor: post.originalAuthor,
       postType: post.postType,
       sourceEventId: post.sourceEventId,
+      sourceEventDate: post.sourceEventDate,
       videoThumbnailUrl: post.videoThumbnailUrl,
       author: post.author,
       authorBorder: post.authorBorder,
@@ -1408,9 +1411,13 @@ export class DatabaseStorage implements IStorage {
     };
   }
 
-  async getPostById(postId: string): Promise<Post | undefined> {
-    const [post] = await db.select().from(posts).where(eq(posts.id, postId));
-    return post;
+  async getPostById(postId: string): Promise<(Post & { sourceEventDate: Date | null }) | undefined> {
+    const [result] = await db
+      .select({ post: posts, sourceEventDate: events.eventDate })
+      .from(posts)
+      .leftJoin(events, eq(posts.sourceEventId, events.id))
+      .where(eq(posts.id, postId));
+    return result ? { ...result.post, sourceEventDate: result.sourceEventDate } : undefined;
   }
 
   async createPost(post: InsertPost & { sourceEventId?: string | null }): Promise<Post> {
@@ -2804,12 +2811,15 @@ export class DatabaseStorage implements IStorage {
       month: 'short', 
       day: 'numeric',
       year: eventDate.getFullYear() !== new Date().getFullYear() ? 'numeric' : undefined,
-      timeZone: 'America/New_York' // Use user's timezone - could be made configurable per user
+      timeZone: 'America/New_York' // Explicit fallback zone for text-only clients.
     });
     const formattedTime = eventDate.toLocaleTimeString("en-US", { 
       hour: 'numeric', 
       minute: '2-digit',
-      timeZone: 'America/New_York' // Use user's timezone - could be made configurable per user
+      // Text-only clients need an explicit zone. The PWA formats sourceEventDate
+      // in the viewer's local zone, exactly like the Events page.
+      timeZone: 'America/New_York',
+      timeZoneName: 'short',
     });
     
     let postContent = `📅 Created an event: "${newEvent.title}"`;
@@ -2880,12 +2890,13 @@ export class DatabaseStorage implements IStorage {
           month: 'short', 
           day: 'numeric',
           year: eventDate.getFullYear() !== new Date().getFullYear() ? 'numeric' : undefined,
-          timeZone: 'America/New_York' // Use user's timezone - could be made configurable per user
+          timeZone: 'America/New_York' // Explicit fallback zone for text-only clients.
         });
         const formattedTime = eventDate.toLocaleTimeString("en-US", { 
           hour: 'numeric', 
           minute: '2-digit',
-          timeZone: 'America/New_York' // Use user's timezone - could be made configurable per user
+          timeZone: 'America/New_York',
+          timeZoneName: 'short',
         });
         
         let postContent = `✏️ Updated Event Details\n📅 "${updatedEvent.title}"`;
@@ -3983,10 +3994,12 @@ export class DatabaseStorage implements IStorage {
       .select({
         save: scrapbookSaves,
         post: posts,
+        sourceEventDate: events.eventDate,
         author: users,
       })
       .from(scrapbookSaves)
       .innerJoin(posts, eq(scrapbookSaves.postId, posts.id))
+      .leftJoin(events, eq(posts.sourceEventId, events.id))
       .innerJoin(users, eq(posts.userId, users.id))
       .where(and(...conditions))
       .orderBy(desc(scrapbookSaves.savedAt));
@@ -4021,9 +4034,9 @@ export class DatabaseStorage implements IStorage {
 
     // Combine and sort by savedAt
     const allSaves = [
-      ...postSaves.map(({ save, post, author }) => ({
+      ...postSaves.map(({ save, post, author, sourceEventDate }) => ({
         ...save,
-        post: { ...post, author },
+        post: { ...post, author, sourceEventDate },
         type: 'post' as const,
       })),
       ...actionSaves.filter(Boolean),
