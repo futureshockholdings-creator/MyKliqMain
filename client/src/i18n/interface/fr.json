@@ -3092,5 +3092,6 @@
   "{{count}} mutual friends": "{{count}} amis en commun",
   "{{count}} mutual friends_many": "{{count}} amis en commun",
   "{{count}} mutual friends_one": "{{count}} ami en commun",
-  "{{count}} mutual friends_other": "{{count}} amis en commun"
+  "{{count}} mutual friends_other": "{{count}} amis en commun",
+  "KliqCheck - One Search, 5 Sources": "KliqCheck - Une recherche, 5 sources"
 }

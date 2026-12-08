@@ -3065,5 +3065,6 @@
   "{{count}} device_other": "{{count}} Geräte",
   "{{count}} mutual friends": "{{count}} gemeinsame Freunde",
   "{{count}} mutual friends_one": "{{count}} gemeinsamer Freund",
-  "{{count}} mutual friends_other": "{{count}} gemeinsame Freunde"
+  "{{count}} mutual friends_other": "{{count}} gemeinsame Freunde",
+  "KliqCheck - One Search, 5 Sources": "KliqCheck - Eine Suche, 5 Quellen"
 }

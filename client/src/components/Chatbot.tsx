@@ -289,6 +289,11 @@ const knowledgeBase: KnowledgeBase = {
     keywords: ['espn', 'espn api', 'sports data', 'game data', 'score data'],
     response: "MyKliq uses ESPN API to provide accurate, real-time sports data! Features: 1) Live game scores updated automatically, 2) Team schedules and upcoming games, 3) Historical game results, 4) Coverage for NBA, NFL, MLB, NHL, NCAA Football, 5) Reliable professional sports data. The integration ensures you get official, accurate scores and updates for all your followed teams. Follow teams in Settings → Sports Preferences!",
     relatedTopics: ['sports-teams', 'sports-updates', 'settings']
+  },
+  'kliqcheck': {
+    keywords: ['kliqcheck', 'kliq check', 'factcheck', 'fact check', 'web search', '5 sources', 'google search'],
+    response: "KliqCheck (One Search, 5 Sources) is the quick lookup bar on the Headlines page. Type any topic once and tap search to get ready-to-open links across five sources: 1) Google Search, 2) Wikipedia, 3) Google News, 4) YouTube, and 5) Reddit Discussions. Tap any card to open that source in a new tab and compare perspectives quickly.",
+    relatedTopics: ['home', 'headlines']
   }
 };
 

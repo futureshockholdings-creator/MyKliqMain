@@ -3065,5 +3065,6 @@
   "{{count}} device_other": "{{count}} devices",
   "{{count}} mutual friends": "{{count}} mutual friends",
   "{{count}} mutual friends_one": "{{count}} mutual friend",
-  "{{count}} mutual friends_other": "{{count}} mutual friends"
+  "{{count}} mutual friends_other": "{{count}} mutual friends",
+  "KliqCheck - One Search, 5 Sources": "KliqCheck - One Search, 5 Sources"
 }

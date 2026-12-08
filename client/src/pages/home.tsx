@@ -2586,7 +2586,7 @@ export default function Home() {
         </CardContent>
       </Card>
 
-      {/* FactCheck powered by Google */}
+      {/* KliqCheck - One Search, 5 Sources */}
       <GoogleSearch />
 
       {/* Location Check-in Dialog */}

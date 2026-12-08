@@ -3038,5 +3038,6 @@
   "Save {{count}} sports_other": "스포츠 {{count}}개 저장",
   "{{count}} device_other": "기기 {{count}}대",
   "{{count}} mutual friends": "공통 친구 {{count}}명",
-  "{{count}} mutual friends_other": "공통 친구 {{count}}명"
+  "{{count}} mutual friends_other": "공통 친구 {{count}}명",
+  "KliqCheck - One Search, 5 Sources": "KliqCheck - 한 번의 검색, 5개의 출처"
 }

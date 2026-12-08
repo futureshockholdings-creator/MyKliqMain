@@ -99,8 +99,8 @@ export function GoogleSearch() {
             }
           }}
           onKeyPress={handleKeyPress}
-          placeholder={uiText("FactCheck powered by Google")}
-          aria-label={uiText("FactCheck powered by Google")}
+          placeholder={uiText("KliqCheck - One Search, 5 Sources")}
+          aria-label={uiText("KliqCheck - One Search, 5 Sources")}
           className="flex-1 bg-white text-black border-gray-300 placeholder:text-gray-500 text-sm h-8"
           style={{ backgroundColor: 'white', color: 'black' }}
           data-testid="input-google-search"

@@ -3038,5 +3038,6 @@
   "Save {{count}} sports_other": "{{count}}個のスポーツを保存",
   "{{count}} device_other": "{{count}}台のデバイス",
   "{{count}} mutual friends": "共通の友達 {{count}}人",
-  "{{count}} mutual friends_other": "共通の友達 {{count}}人"
+  "{{count}} mutual friends_other": "共通の友達 {{count}}人",
+  "KliqCheck - One Search, 5 Sources": "KliqCheck - 1回の検索で5つの情報源"
 }

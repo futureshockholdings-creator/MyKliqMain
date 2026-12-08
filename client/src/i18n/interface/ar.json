@@ -3173,5 +3173,6 @@
   "{{count}} mutual friends_one": "صديق مشترك واحد ({{count}})",
   "{{count}} mutual friends_two": "صديقان مشتركان ({{count}})",
   "{{count}} mutual friends_zero": "لا أصدقاء مشتركين ({{count}})",
-  "{{count}} mutual friends_other": "{{count}} صديق مشترك"
+  "{{count}} mutual friends_other": "{{count}} صديق مشترك",
+  "KliqCheck - One Search, 5 Sources": "KliqCheck - بحث واحد، 5 مصادر"
 }
