@@ -178,96 +178,184 @@ export const PyramidChart = forwardRef<HTMLDivElement, PyramidChartProps>(functi
     setLocation(`/user/${friend.id}`);
   };
 
-  const renderFriend = (friend: Friend) => (
-    <div
-      key={friend.id}
-      draggable
-      onDragStart={() => handleDragStart(friend)}
-      onDragOver={handleDragOver}
-      onDrop={() => handleDrop(friend)}
-      className={cn(
-        "relative group cursor-move transition-all duration-300 hover:scale-105 flex flex-col items-center",
-        draggedFriend?.id === friend.id && "opacity-50"
-      )}
-    >
-      {/* Action buttons - appear on hover */}
-      <div data-pyramid-controls className="absolute -top-2 -right-2 flex gap-1 z-20 opacity-0 group-hover:opacity-100 transition-opacity">
-        {onVideoCall && (
-          <Button
-            size="sm"
-            variant="ghost"
-            onClick={(e) => {
-              e.stopPropagation();
-              onVideoCall([friend.id]);
-            }}
-            className="w-8 h-8 p-0 bg-red-500 hover:bg-red-600 text-white rounded-full shadow-lg"
-            data-testid={`button-video-call-${friend.id}`}
-          >
-            <Phone className="w-4 h-4" />
-          </Button>
-        )}
-        {onMessage && (
-          <Button
-            size="sm"
-            variant="ghost"
-            onClick={(e) => {
-              e.stopPropagation();
-              onMessage(friend.id, getName(friend));
-            }}
-            className="w-8 h-8 p-0 bg-primary hover:bg-primary/90 text-primary-foreground rounded-full shadow-lg"
-            data-testid={`button-message-${friend.id}`}
-          >
-            <MessageCircle className="w-4 h-4" />
-          </Button>
-        )}
-      </div>
+  // Graduated sizing per pyramid row:
+  // Rows 1 & 2 stay large; downsizing begins at row 3 so rows 5-7 fit cleanly on mobile & desktop.
+  const getRowStyle = (rowIndex: number) => {
+    switch (rowIndex) {
+      case 0:
+        return {
+          rowGap: "gap-0",
+          ring: "p-2",
+          avatar: "w-20 h-20 border-4",
+          fallback: "text-lg",
+          nameWrap: "mt-2.5",
+          name: "text-sm max-w-[100px]",
+          actionBtn: "w-8 h-8",
+          actionIcon: "w-4 h-4",
+        };
+      case 1:
+        return {
+          rowGap: "gap-4 sm:gap-6",
+          ring: "p-2",
+          avatar: "w-20 h-20 border-4",
+          fallback: "text-lg",
+          nameWrap: "mt-2.5",
+          name: "text-sm max-w-[100px]",
+          actionBtn: "w-8 h-8",
+          actionIcon: "w-4 h-4",
+        };
+      case 2:
+        return {
+          rowGap: "gap-3 sm:gap-4",
+          ring: "p-1.5",
+          avatar: "w-14 h-14 sm:w-16 sm:h-16 border-[3px]",
+          fallback: "text-base",
+          nameWrap: "mt-2",
+          name: "text-xs sm:text-sm max-w-[74px] sm:max-w-[92px]",
+          actionBtn: "w-7 h-7 sm:w-8 sm:h-8",
+          actionIcon: "w-3.5 h-3.5 sm:w-4 sm:h-4",
+        };
+      case 3:
+        return {
+          rowGap: "gap-2 sm:gap-3.5",
+          ring: "p-1 sm:p-1.5",
+          avatar: "w-12 h-12 sm:w-14 sm:h-14 border-2 sm:border-[3px]",
+          fallback: "text-sm sm:text-base",
+          nameWrap: "mt-1.5",
+          name: "text-[11px] sm:text-xs max-w-[60px] sm:max-w-[82px]",
+          actionBtn: "w-7 h-7",
+          actionIcon: "w-3.5 h-3.5",
+        };
+      case 4:
+        return {
+          rowGap: "gap-1.5 sm:gap-3",
+          ring: "p-1",
+          avatar: "w-10 h-10 sm:w-12 sm:h-12 border-2",
+          fallback: "text-xs sm:text-sm",
+          nameWrap: "mt-1.5",
+          name: "text-[10px] sm:text-xs max-w-[50px] sm:max-w-[74px]",
+          actionBtn: "w-6 h-6 sm:w-7 sm:h-7",
+          actionIcon: "w-3 h-3 sm:w-3.5 sm:h-3.5",
+        };
+      case 5:
+        return {
+          rowGap: "gap-1 sm:gap-2.5",
+          ring: "p-[3px] sm:p-1",
+          avatar: "w-8 h-8 sm:w-11 sm:h-11 border-2",
+          fallback: "text-[11px] sm:text-xs",
+          nameWrap: "mt-1",
+          name: "text-[9px] sm:text-[11px] max-w-[42px] sm:max-w-[66px]",
+          actionBtn: "w-6 h-6",
+          actionIcon: "w-3 h-3",
+        };
+      default:
+        return {
+          rowGap: "gap-1 sm:gap-2",
+          ring: "p-[2px] sm:p-1",
+          avatar: "w-7 h-7 sm:w-10 sm:h-10 border-2",
+          fallback: "text-[10px] sm:text-xs",
+          nameWrap: "mt-1",
+          name: "text-[9px] sm:text-[11px] max-w-[36px] sm:max-w-[60px]",
+          actionBtn: "w-6 h-6",
+          actionIcon: "w-3 h-3",
+        };
+    }
+  };
 
-      {/* Remove button - appears on hold */}
-      {showRemoveButton === friend.id && onRemove && (
-        <div data-pyramid-controls className="absolute -top-2 -left-2 z-30">
-          <Button
-            size="sm"
-            variant="ghost"
-            onClick={(e) => handleRemoveClick(friend.id, e)}
-            className="w-8 h-8 p-0 bg-destructive hover:bg-destructive/90 text-destructive-foreground rounded-full shadow-lg animate-in zoom-in-95 duration-200"
-            data-testid={`button-remove-${friend.id}`}
-          >
-            <X className="w-4 h-4" />
-          </Button>
-        </div>
-      )}
-
-      <div 
+  const renderFriend = (friend: Friend, rowIndex: number) => {
+    const rowStyle = getRowStyle(rowIndex);
+    return (
+      <div
+        key={friend.id}
+        draggable
+        onDragStart={() => handleDragStart(friend)}
+        onDragOver={handleDragOver}
+        onDrop={() => handleDrop(friend)}
         className={cn(
-          "p-2 rounded-full bg-gradient-to-r from-primary to-secondary cursor-pointer shadow-lg hover:shadow-xl transition-all duration-200",
-          isHolding === friend.id && "animate-pulse scale-110",
-          showRemoveButton === friend.id && "animate-bounce"
+          "relative group cursor-move transition-all duration-300 hover:scale-105 flex flex-col items-center min-w-0",
+          draggedFriend?.id === friend.id && "opacity-50"
         )}
-        onClick={(e) => handleAvatarClick(friend, e)}
-        onMouseDown={() => handleHoldStart(friend)}
-        onMouseUp={handleHoldEnd}
-        onMouseLeave={handleHoldEnd}
-        onTouchStart={() => handleHoldStart(friend)}
-        onTouchEnd={handleHoldEnd}
-        data-testid={`friend-avatar-${friend.id}`}
       >
-        <Avatar className="w-20 h-20 border-4 border-background">
-          <AvatarImage src={resolveAssetUrl(friend.profileImageUrl)} />
-          <AvatarFallback className="bg-muted text-muted-foreground text-lg font-bold">
-            {getInitials(friend)}
-          </AvatarFallback>
-        </Avatar>
+        {/* Action buttons - appear on hover */}
+        <div data-pyramid-controls className="absolute -top-2 -right-2 flex gap-1 z-20 opacity-0 group-hover:opacity-100 transition-opacity">
+          {onVideoCall && (
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={(e) => {
+                e.stopPropagation();
+                onVideoCall([friend.id]);
+              }}
+              className={cn(rowStyle.actionBtn, "p-0 bg-red-500 hover:bg-red-600 text-white rounded-full shadow-lg")}
+              data-testid={`button-video-call-${friend.id}`}
+            >
+              <Phone className={rowStyle.actionIcon} />
+            </Button>
+          )}
+          {onMessage && (
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={(e) => {
+                e.stopPropagation();
+                onMessage(friend.id, getName(friend));
+              }}
+              className={cn(rowStyle.actionBtn, "p-0 bg-primary hover:bg-primary/90 text-primary-foreground rounded-full shadow-lg")}
+              data-testid={`button-message-${friend.id}`}
+            >
+              <MessageCircle className={rowStyle.actionIcon} />
+            </Button>
+          )}
+        </div>
+
+        {/* Remove button - appears on hold */}
+        {showRemoveButton === friend.id && onRemove && (
+          <div data-pyramid-controls className="absolute -top-2 -left-2 z-30">
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={(e) => handleRemoveClick(friend.id, e)}
+              className={cn(rowStyle.actionBtn, "p-0 bg-destructive hover:bg-destructive/90 text-destructive-foreground rounded-full shadow-lg animate-in zoom-in-95 duration-200")}
+              data-testid={`button-remove-${friend.id}`}
+            >
+              <X className={rowStyle.actionIcon} />
+            </Button>
+          </div>
+        )}
+
+        <div 
+          className={cn(
+            rowStyle.ring,
+            "rounded-full bg-gradient-to-r from-primary to-secondary cursor-pointer shadow-lg hover:shadow-xl transition-all duration-200",
+            isHolding === friend.id && "animate-pulse scale-110",
+            showRemoveButton === friend.id && "animate-bounce"
+          )}
+          onClick={(e) => handleAvatarClick(friend, e)}
+          onMouseDown={() => handleHoldStart(friend)}
+          onMouseUp={handleHoldEnd}
+          onMouseLeave={handleHoldEnd}
+          onTouchStart={() => handleHoldStart(friend)}
+          onTouchEnd={handleHoldEnd}
+          data-testid={`friend-avatar-${friend.id}`}
+        >
+          <Avatar className={cn(rowStyle.avatar, "border-background")}>
+            <AvatarImage src={resolveAssetUrl(friend.profileImageUrl)} />
+            <AvatarFallback className={cn("bg-muted text-muted-foreground font-bold", rowStyle.fallback)}>
+              {getInitials(friend)}
+            </AvatarFallback>
+          </Avatar>
+        </div>
+        <div className={cn("text-center", rowStyle.nameWrap)}>
+          <p data-pyramid-name className={cn("font-medium text-foreground truncate", rowStyle.name)}>
+            {getName(friend)}
+          </p>
+        </div>
       </div>
-      <div className="text-center mt-3">
-        <p data-pyramid-name className="text-sm font-medium text-foreground truncate max-w-[100px]">
-          {getName(friend)}
-        </p>
-      </div>
-    </div>
-  );
+    );
+  };
 
   return (
-    <div ref={ref} data-pyramid-capture-root className="bg-card border border-border rounded-xl p-6 space-y-6">
+    <div ref={ref} data-pyramid-capture-root className="bg-card border border-border rounded-xl p-3 sm:p-6 space-y-5 sm:space-y-6">
       <div data-pyramid-header className="text-center">
         <h3 data-pyramid-title className="text-xl font-bold text-primary mb-2">
           {kliqLeftEmoji} {kliqName || uiText("My Kliq")} {kliqRightEmoji}
@@ -280,16 +368,14 @@ export const PyramidChart = forwardRef<HTMLDivElement, PyramidChartProps>(functi
       </div>
 
       {/* Pyramid Layout */}
-      <div className="space-y-6">
+      <div className="space-y-4 sm:space-y-5">
         {pyramidRows.map((rowFriends, rowIndex) => (
-          <div key={rowIndex} className="flex justify-center">
+          <div key={rowIndex} className="flex justify-center w-full">
             <div data-pyramid-row className={cn(
-              "flex gap-4 justify-center items-end",
-              rowIndex === 0 && "gap-0", // Top friend gets special spacing
-              rowIndex === 1 && "gap-6",
-              rowIndex >= 2 && "gap-4"
+              "flex justify-center items-end",
+              getRowStyle(rowIndex).rowGap
             )}>
-              {rowFriends.map(renderFriend)}
+              {rowFriends.map((friend) => renderFriend(friend, rowIndex))}
             </div>
           </div>
         ))}
