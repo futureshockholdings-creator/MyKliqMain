@@ -30,3 +30,18 @@ A parking lot for MyKliq enhancement ideas to revisit later.
   - Two options for the ticket graphic: a single branded MyKliq ticket image (simpler), or dynamically generated ticket images with the sender's name and invite code stamped directly on the ticket.
   - Requires one AWS Amplify rewrite rule for `/invite/*` pointing to the Replit backend so messaging app link crawlers receive the Open Graph preview tags and recipients get instant server-side device routing.
 
+---
+
+## 3. In-App Photo Editor (Filters, Stylized Text & Emojis on Pictures)
+- **Added:** December 10, 2026
+- **Inspiration:** TikTok / Instagram-style bold outlined text, background highlight behind text, and emoji overlays on photos — visual reference saved at `attached_assets/IMG_2470_1796960095911.jpeg`.
+- **Goal:** Let users customize pictures right inside MyKliq before posting (filters, styled text overlays, emojis/stickers) without needing a separate editing app.
+- **Key UX & Technical Notes to Revisit:**
+  - Opens as a lightweight optional "Edit Photo" step right after picking or taking a picture (before upload), keeping the one-tap flow fast for users who just want to post as-is.
+  - **Filters:** One-tap color/mood presets (e.g., Warm, Cool, Vintage, B&W, Vivid, High Contrast) plus basic brightness/contrast tweaks.
+  - **Text Overlays:** Multiple font styles, text colors, bold outline/drop-shadow styles, and optional solid/brush highlight background behind text (matching the attached reference). Drag to reposition, pinch or slider to resize/rotate.
+  - **Emojis / Stickers:** Pick emojis from the organized emoji picker and place/resize/rotate them anywhere on the photo.
+  - **Client-side Canvas export:** Flattens the photo + edits into a single standard JPEG/PNG on the user's device right before uploading through the existing media upload pipeline — no extra server processing cost, and the finished image displays identically everywhere (Headlines, Stories, Scrapbook).
+  - Keep touch controls simple and thumb-friendly for mobile, with an Undo / Reset option and clear visibility in front of navigation popups.
+
+
