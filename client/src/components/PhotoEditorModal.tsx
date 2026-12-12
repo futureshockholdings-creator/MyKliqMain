@@ -1035,7 +1035,10 @@ export function PhotoEditorModal({
           <Button
             type="button"
             variant="outline"
-            onClick={onClose}
+            onClick={(e) => {
+              e.stopPropagation();
+              onClose();
+            }}
             disabled={isSaving}
             className="w-full sm:w-auto"
             data-testid="button-editor-cancel"

@@ -41,6 +41,8 @@ export function MediaUpload({ open, onOpenChange, onSuccess, type, userId }: Med
   // Support multiple media items for posts
   const [uploadedMediaItems, setUploadedMediaItems] = useState<{ url: string; previewUrl?: string; type: "image" | "video"; fileName?: string; fileSize?: number }[]>([]);
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
+  const photoEditorClosingRef = useRef(false);
+  const photoEditorCloseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [isUploading, setIsUploading] = useState(false);
   const [videoPreparationMessage, setVideoPreparationMessage] = useState("");
   const [isMediaBusy, setIsMediaBusy] = useState(false);
@@ -681,16 +683,65 @@ export function MediaUpload({ open, onOpenChange, onSuccess, type, userId }: Med
     }
   };
 
+  const closePhotoEditor = () => {
+    photoEditorClosingRef.current = true;
+    if (photoEditorCloseTimerRef.current) {
+      clearTimeout(photoEditorCloseTimerRef.current);
+    }
+    setEditingIndex(null);
+    // Keep the parent MediaUpload dialog guarded briefly so trailing touch/click
+    // or Radix outside-interaction events from closing the editor cannot dismiss it.
+    photoEditorCloseTimerRef.current = setTimeout(() => {
+      photoEditorClosingRef.current = false;
+      photoEditorCloseTimerRef.current = null;
+    }, 350);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (photoEditorCloseTimerRef.current) {
+        clearTimeout(photoEditorCloseTimerRef.current);
+      }
+    };
+  }, []);
+
   const handleComposerOpenChange = (nextOpen: boolean) => {
-    // Do not dismiss the draft while bytes are transferring or while its
-    // playback copy is being attached. Successful posting closes explicitly.
-    if (!nextOpen && (mediaBusy.current || capturedUploadBusy.current || isUploading)) return;
+    // Do not dismiss the draft while the photo editor is open/closing, or while
+    // bytes are transferring or a playback copy is being attached.
+    if (
+      !nextOpen &&
+      (editingIndex !== null ||
+        photoEditorClosingRef.current ||
+        mediaBusy.current ||
+        capturedUploadBusy.current ||
+        isUploading)
+    ) {
+      return;
+    }
     onOpenChange(nextOpen);
   };
 
   return (
+    <>
     <Dialog open={open} onOpenChange={handleComposerOpenChange}>
-      <DialogContent className="sm:max-w-xl bg-card border-border">
+      <DialogContent
+        className="sm:max-w-xl bg-card border-border"
+        onPointerDownOutside={(e) => {
+          if (editingIndex !== null || photoEditorClosingRef.current) {
+            e.preventDefault();
+          }
+        }}
+        onInteractOutside={(e) => {
+          if (editingIndex !== null || photoEditorClosingRef.current) {
+            e.preventDefault();
+          }
+        }}
+        onEscapeKeyDown={(e) => {
+          if (editingIndex !== null || photoEditorClosingRef.current) {
+            e.preventDefault();
+          }
+        }}
+      >
         <DialogHeader>
           <DialogTitle className="text-foreground">
             {type === "event" ? uiText("Add Media to Event") : `Create ${type === "post" ? "Post" : "Story"}`}
@@ -1030,20 +1081,21 @@ export function MediaUpload({ open, onOpenChange, onSuccess, type, userId }: Med
           )}
         </div>
       </DialogContent>
-
-      {editingIndex !== null && uploadedMediaItems[editingIndex]?.type === "image" && (
-        <PhotoEditorModal
-          open={editingIndex !== null}
-          imageUrl={
-            uploadedMediaItems[editingIndex].previewUrl ||
-            resolveAssetUrl(uploadedMediaItems[editingIndex].url) ||
-            uploadedMediaItems[editingIndex].url
-          }
-          fileName={uploadedMediaItems[editingIndex].fileName}
-          onClose={() => setEditingIndex(null)}
-          onSave={handleSaveEditedPhoto}
-        />
-      )}
     </Dialog>
+
+    {editingIndex !== null && uploadedMediaItems[editingIndex]?.type === "image" && (
+      <PhotoEditorModal
+        open={editingIndex !== null}
+        imageUrl={
+          uploadedMediaItems[editingIndex].previewUrl ||
+          resolveAssetUrl(uploadedMediaItems[editingIndex].url) ||
+          uploadedMediaItems[editingIndex].url
+        }
+        fileName={uploadedMediaItems[editingIndex].fileName}
+        onClose={closePhotoEditor}
+        onSave={handleSaveEditedPhoto}
+      />
+    )}
+    </>
   );
 }
