@@ -140,7 +140,7 @@ export function Messages() {
 
   if (isLoading) {
     return (
-      <PageWrapper className="bg-background text-foreground p-4">
+      <PageWrapper showFooter={false} className="bg-background text-foreground p-4">
         <div className="w-full max-w-6xl mx-auto px-4 md:px-6">
           <div className="flex flex-wrap items-center gap-4 mb-6">
             <Link to="/">
@@ -170,7 +170,7 @@ export function Messages() {
   }
 
   return (
-    <PageWrapper className="bg-background text-foreground p-4">
+    <PageWrapper showFooter={false} className="bg-background text-foreground p-4">
       <div className="w-full max-w-6xl mx-auto px-4 md:px-6">
         <div className="flex flex-wrap items-center gap-4 mb-6">
           <Link to="/">

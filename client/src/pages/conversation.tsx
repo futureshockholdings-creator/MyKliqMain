@@ -311,7 +311,7 @@ export function Conversation() {
 
   if (!canOpenConversation && conversationError) {
     return (
-      <PageWrapper className="bg-background text-foreground p-4">
+      <PageWrapper showFooter={false} className="bg-background text-foreground p-4">
         <div className="max-w-2xl mx-auto space-y-4">
           <Link to="/messages">
             <Button variant="ghost" size="sm"><ArrowLeft className="w-4 h-4" /></Button>
@@ -327,7 +327,7 @@ export function Conversation() {
 
   if (!canOpenConversation || (!displayUser && (isLoading || isRecipientPending))) {
     return (
-      <PageWrapper className="bg-background text-foreground p-4">
+      <PageWrapper showFooter={false} className="bg-background text-foreground p-4">
         <div className="max-w-2xl mx-auto">
           <div className="flex items-center gap-4 mb-6">
             <Link to="/messages">
@@ -346,7 +346,7 @@ export function Conversation() {
   }
 
   return (
-    <PageWrapper className="bg-background text-foreground">
+    <PageWrapper showFooter={false} className="bg-background text-foreground">
       <div className="flex flex-col flex-1">
         {/* Header */}
         <div className="border-b border-border p-4 bg-background">
