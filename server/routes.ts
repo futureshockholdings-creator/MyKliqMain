@@ -9433,6 +9433,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Public VIP ticket OG image endpoint with public cache headers for iMessage/WhatsApp/SMS crawlers
+  app.get('/api/invite-ticket.png', (_req, res) => {
+    const candidates = [
+      path.resolve(process.cwd(), 'dist', 'vip-invite-ticket.png'),
+      path.resolve(process.cwd(), 'client', 'public', 'vip-invite-ticket.png'),
+    ];
+    const imagePath = candidates.find((p) => fs.existsSync(p));
+    if (!imagePath) {
+      return res.status(404).end();
+    }
+    res.setHeader('Content-Type', 'image/png');
+    res.setHeader('Cache-Control', 'public, max-age=86400');
+    return res.sendFile(imagePath);
+  });
+
   // Smart VIP Ticket Invite Link (serves rich Open Graph preview tags for iMessage/WhatsApp/SMS
   // and renders the interactive glowing VIP Ticket reveal page with smart device routing)
   app.get('/invite/:code', async (req, res) => {
@@ -9478,7 +9493,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         ? `Tap to open your VIP invite (Code: ${displayCode}) — "MyKliq, MyPeople, MySpace"`
         : `Tap to open your VIP invite — "MyKliq, MyPeople, MySpace"`;
       const canonicalUrl = `https://mykliq.app/invite/${encodedCode}`;
-      const ogImageUrl = 'https://mykliq.app/vip-invite-ticket.png';
+      const ogImageUrl = 'https://api.mykliq.app/api/invite-ticket.png';
       const playStoreUrl = 'https://play.google.com/store/apps/details?id=com.mykliq';
       const signupUrl = displayCode ? `/signup?inviteCode=${encodedCode}` : '/signup';
 

@@ -1,5 +1,4 @@
 // Device detection utilities
-import { generateVipTicketFile } from "./vipTicketGenerator";
 
 export interface DeviceInfo {
   isApple: boolean;
@@ -77,10 +76,11 @@ export const getInviteMessage = (firstName: string, inviteCode: string): string 
 };
 
 /**
- * Share an invite using the native mobile share sheet when available,
- * attaching the personalized glowing VIP Ticket PNG image + tappable invite link
- * so the ticket drops straight into iMessage, WhatsApp, or SMS with zero pasting.
- * Falls back cleanly to link-only share or clipboard copy where file sharing isn't supported.
+ * Share an invite using the native mobile share sheet when available.
+ * Shares the clean smart invite URL (no PNG file attachment) so iMessage,
+ * WhatsApp, and SMS render the glowing VIP Ticket as a TAPPABLE rich link card
+ * that opens the invite flow on iPhone/Desktop and routes Android to Google Play.
+ * Falls back to clipboard copy on desktop/unsupported browsers.
  */
 export const shareInvite = async (
   firstName: string,
@@ -88,39 +88,14 @@ export const shareInvite = async (
 ): Promise<"shared" | "copied" | "cancelled"> => {
   const inviteUrl = getInviteUrl(inviteCode);
   const shareTitle = `${firstName} invited you to join MyKliq`;
-  const shareText = `${firstName} wants you to join their Kliq on MyKliq! Use Invite Code ${inviteCode} — "MyKliq, MyPeople, MySpace"`;
   const fullMessage = getInviteMessage(firstName, inviteCode);
 
   if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
-    // 1. Try sharing the actual personalized VIP Ticket PNG image + tappable link
     try {
-      const ticketFile = await generateVipTicketFile(firstName, inviteCode);
-      if (
-        ticketFile &&
-        typeof navigator.canShare === "function" &&
-        navigator.canShare({ files: [ticketFile] })
-      ) {
-        // Put the invite URL inside `text` (not separate `url`) because iOS Safari
-        // can drop `text` or fail when both `files` and `url` are passed together.
-        await navigator.share({
-          title: shareTitle,
-          text: fullMessage,
-          files: [ticketFile],
-        });
-        return "shared";
-      }
-    } catch (err: any) {
-      if (err?.name === "AbortError") {
-        return "cancelled";
-      }
-      // Fall through to link-only native share if file share is unsupported by target
-    }
-
-    // 2. Fallback: native share with title + text + URL
-    try {
+      // Share title + clean URL so iOS iMessage renders a tappable rich VIP ticket link card
+      // (attaching a PNG file or mixing long text prevents iMessage from making the card clickable).
       await navigator.share({
         title: shareTitle,
-        text: shareText,
         url: inviteUrl,
       });
       return "shared";
@@ -128,11 +103,11 @@ export const shareInvite = async (
       if (err?.name === "AbortError") {
         return "cancelled";
       }
-      // Fall through to clipboard copy
+      // Fall through to clipboard copy if share fails
     }
   }
 
-  // 3. Desktop / unsupported browser fallback: copy full message + link
+  // Desktop / unsupported browser fallback: copy full message + link
   await navigator.clipboard.writeText(fullMessage);
   return "copied";
 };
