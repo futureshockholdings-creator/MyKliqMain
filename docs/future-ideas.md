@@ -16,7 +16,7 @@ A parking lot for MyKliq enhancement ideas to revisit later.
 
 ---
 
-## 2. VIP Ticket Invite Card & Smart Invite Link
+## 2. VIP Ticket Invite Card & Smart Invite Link *(Implemented — December 11, 2026)*
 - **Added:** December 10, 2026
 - **Inspiration:** Frenzy-style glowing VIP ticket ("YOU'RE INVITED / INVITE ONLY / ADMIT ONE / tap to open") — visual reference saved at `attached_assets/IMG_2469_1796958382250.jpeg`.
 - **Goal:** Upgrade the copy/share invite flow so that when a member sends their invite in iMessage, WhatsApp, SMS, or other messaging apps, it appears as a rich, tappable MyKliq VIP ticket card with their invite message/code, and tapping it automatically routes the recipient based on their device.

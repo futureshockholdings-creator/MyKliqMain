@@ -422,15 +422,15 @@ function FeedInviteCard({
           <ol className="space-y-2 text-xs text-muted-foreground">
             <li className="flex items-start gap-2">
               <span className="font-bold text-foreground shrink-0 w-4">{uiText("1.")}</span>
-              <span>{uiText("Tap the green")} <strong className="text-foreground">{uiText("Copy")}</strong> {uiText("button below — your full invite message is instantly copied to your clipboard.")}</span>
+              <span>{uiText("Tap")} <strong className="text-foreground">{uiText("Share VIP Invite")}</strong> {uiText("to text your tappable MyKliq ticket straight to a friend, or tap")} <strong className="text-foreground">{uiText("Copy")}</strong>{uiText(".")}</span>
             </li>
             <li className="flex items-start gap-2">
               <span className="font-bold text-foreground shrink-0 w-4">{uiText("2.")}</span>
-              <span>{uiText("Open a text message, WhatsApp, iMessage, or any messaging app on your phone.")}</span>
+              <span>{uiText("Send it in iMessage, WhatsApp, SMS, or any messaging app.")}</span>
             </li>
             <li className="flex items-start gap-2">
               <span className="font-bold text-foreground shrink-0 w-4">{uiText("3.")}</span>
-              <span>{uiText("Long-press in the message field, tap")} <strong className="text-foreground">{uiText("Paste")}</strong>{uiText(", then hit send. That's it!")}</span>
+              <span>{uiText("When your friend taps the VIP ticket, their device routes them straight to MyKliq with your code ready!")}</span>
             </li>
           </ol>
         </div>

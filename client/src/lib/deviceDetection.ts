@@ -59,10 +59,52 @@ export const detectDevice = (): DeviceInfo => {
 };
 
 /**
- * Get a formatted invite message based on the user's device
+ * Build a personal smart VIP invite URL for a member's invite code
+ */
+export const getInviteUrl = (inviteCode: string): string => {
+  const cleanCode = inviteCode.trim();
+  return `https://mykliq.app/invite/${encodeURIComponent(cleanCode)}`;
+};
+
+/**
+ * Get a formatted invite message including the smart VIP invite link
+ * so iMessage, WhatsApp, and SMS render a rich tappable VIP ticket preview card
  */
 export const getInviteMessage = (firstName: string, inviteCode: string): string => {
-  return `${firstName} wants you to join their Kliq. Use the following Invite Code ${inviteCode} and Join MyKliq "MyKliq, MyPeople, MySpace"`;
+  const inviteUrl = getInviteUrl(inviteCode);
+  return `${firstName} wants you to join their Kliq on MyKliq! Use Invite Code ${inviteCode} — "MyKliq, MyPeople, MySpace"\n${inviteUrl}`;
+};
+
+/**
+ * Share an invite using the native mobile share sheet when available,
+ * falling back to clipboard copy on desktop/unsupported browsers.
+ */
+export const shareInvite = async (
+  firstName: string,
+  inviteCode: string
+): Promise<"shared" | "copied" | "cancelled"> => {
+  const inviteUrl = getInviteUrl(inviteCode);
+  const shareText = `${firstName} wants you to join their Kliq on MyKliq! Use Invite Code ${inviteCode} — "MyKliq, MyPeople, MySpace"`;
+  const fullMessage = getInviteMessage(firstName, inviteCode);
+
+  if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
+    try {
+      await navigator.share({
+        title: `${firstName} invited you to join MyKliq`,
+        text: shareText,
+        url: inviteUrl,
+      });
+      return "shared";
+    } catch (err: any) {
+      if (err?.name === "AbortError") {
+        return "cancelled";
+      }
+      // Fall through to clipboard copy if share fails for another reason
+    }
+  }
+
+  await navigator.clipboard.writeText(fullMessage);
+  return "copied";
 };
 
 /**

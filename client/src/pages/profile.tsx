@@ -17,7 +17,7 @@ import { ProfileMusicPlayer } from "@/components/ProfileMusicPlayer";
 import { ObjectUploader } from "@/components/ObjectUploader";
 import { applyProfileImageUpdate } from "@/lib/profileImageCache";
 import { InviteCard } from "@/components/InviteCard";
-import { getInviteMessage } from "@/lib/deviceDetection";
+import { getInviteMessage, shareInvite } from "@/lib/deviceDetection";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Camera, Share2 } from "lucide-react";
 import { PageWrapper } from "@/components/PageWrapper";
@@ -191,13 +191,17 @@ export default function Profile() {
             <div className="flex flex-col gap-3">
               <Button
                 className="w-full bg-primary hover:bg-primary/90 text-primary-foreground gap-2 py-6 text-base"
-                onClick={() => {
-                  navigator.clipboard.writeText(getInviteMessage(typedUser.firstName!, typedUser.inviteCode!)).catch(() => {});
+                onClick={async () => {
+                  try {
+                    await shareInvite(typedUser.firstName!, typedUser.inviteCode!);
+                  } catch {
+                    navigator.clipboard.writeText(getInviteMessage(typedUser.firstName!, typedUser.inviteCode!)).catch(() => {});
+                  }
                   setShowOnboardingModal(false);
                 }}
               >
                 <Share2 className="w-5 h-5" />
-                {uiText("Copy & Share")}
+                {uiText("Share VIP Invite")}
               </Button>
               <Button
                 variant="ghost"

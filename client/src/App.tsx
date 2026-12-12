@@ -50,6 +50,7 @@ import CommunityGuidelines from "./pages/community-guidelines";
 import TermsOfUse from "./pages/terms-of-use";
 import ContactUs from "./pages/contact-us";
 import Signup from "@/pages/signup";
+import InvitePage from "@/pages/invite";
 import Login from "@/pages/login";
 import ForgotPassword from "@/pages/forgot-password";
 import AdminPage from "@/pages/admin";
@@ -362,6 +363,7 @@ function Router() {
       <Route path="/advertiser-onboarding" component={AdvertiserOnboarding} />
 
       <Route path="/landing" component={Landing} />
+      <Route path="/invite/:code" component={InvitePage} />
       <Route path="/signup*" component={Signup} />
       <Route path="/login" component={Login} />
       <Route path="/forgot-password" component={ForgotPassword} />

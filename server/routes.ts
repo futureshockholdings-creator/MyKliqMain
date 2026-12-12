@@ -9401,6 +9401,326 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Public invite preview API (returns only safe display fields for VIP ticket reveal)
+  app.get('/api/invite-preview/:code', async (req, res) => {
+    try {
+      const normalized = normalizeInviteCode(req.params.code || '');
+      if (!normalized) {
+        return res.status(400).json({ valid: false, status: 'invalid' });
+      }
+
+      const owner = await storage.getUserByInviteCode(normalized);
+      if (!owner) {
+        return res.status(404).json({ valid: false, status: 'not_found' });
+      }
+
+      const friends = await storage.getFriends(owner.id);
+      const isFull = friends.length >= 28;
+      const kliqClosed = Boolean(owner.kliqClosed);
+
+      return res.json({
+        valid: !kliqClosed && !isFull,
+        status: kliqClosed ? 'closed' : isFull ? 'full' : 'active',
+        firstName: owner.firstName || 'A friend',
+        kliqName: owner.kliqName || 'My Kliq',
+        inviteCode: normalizeInviteCode(owner.inviteCode),
+        kliqClosed,
+        isFull,
+      });
+    } catch (error) {
+      console.error('[InvitePreview] Error loading invite preview:', error);
+      return res.status(500).json({ valid: false, status: 'error' });
+    }
+  });
+
+  // Smart VIP Ticket Invite Link (serves rich Open Graph preview tags for iMessage/WhatsApp/SMS
+  // and renders the interactive glowing VIP Ticket reveal page with smart device routing)
+  app.get('/invite/:code', async (req, res) => {
+    const escapeHtml = (str: string) =>
+      str
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+
+    try {
+      const normalized = normalizeInviteCode(req.params.code || '');
+      const owner = normalized ? await storage.getUserByInviteCode(normalized) : null;
+
+      let status: 'active' | 'closed' | 'full' | 'not_found' = 'not_found';
+      let firstName = '';
+      let displayCode = normalized;
+
+      if (owner) {
+        firstName = owner.firstName || 'A friend';
+        displayCode = normalizeInviteCode(owner.inviteCode);
+        const friends = await storage.getFriends(owner.id);
+        if (owner.kliqClosed) {
+          status = 'closed';
+        } else if (friends.length >= 28) {
+          status = 'full';
+        } else {
+          status = 'active';
+        }
+      }
+
+      const safeFirstName = escapeHtml(firstName);
+      const safeCode = escapeHtml(displayCode);
+      const encodedCode = encodeURIComponent(displayCode);
+      const userAgent = req.get('user-agent') || '';
+      const isAndroid = /Android/i.test(userAgent);
+
+      const ogTitle = firstName
+        ? `${firstName} invited you to join MyKliq`
+        : `You're invited to join MyKliq`;
+      const ogDescription = displayCode
+        ? `Tap to open your VIP invite (Code: ${displayCode}) — "MyKliq, MyPeople, MySpace"`
+        : `Tap to open your VIP invite — "MyKliq, MyPeople, MySpace"`;
+      const canonicalUrl = `https://mykliq.app/invite/${encodedCode}`;
+      const ogImageUrl = 'https://mykliq.app/vip-invite-ticket.png';
+      const playStoreUrl = 'https://play.google.com/store/apps/details?id=com.mykliq';
+      const signupUrl = displayCode ? `/signup?inviteCode=${encodedCode}` : '/signup';
+
+      const statusBanner =
+        status === 'closed'
+          ? `<div class="status-pill warn">This Kliq is currently closed to new members.</div>`
+          : status === 'full'
+          ? `<div class="status-pill warn">This Kliq has reached its 28-member limit.</div>`
+          : status === 'not_found'
+          ? `<div class="status-pill warn">This invite link could not be found, but you can still explore MyKliq.</div>`
+          : '';
+
+      const primaryHref = isAndroid ? playStoreUrl : signupUrl;
+      const primaryLabel = isAndroid ? 'Get MyKliq on Google Play →' : 'Tap to Open Invite →';
+      const subHint = isAndroid
+        ? 'Copy your invite code below before opening Google Play'
+        : 'Your invite code will be applied automatically';
+
+      res.setHeader('Content-Type', 'text/html; charset=utf-8');
+      res.setHeader('Cache-Control', 'no-cache');
+      return res.status(200).send(`<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>${escapeHtml(ogTitle)}</title>
+  <meta name="description" content="${escapeHtml(ogDescription)}" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="MyKliq" />
+  <meta property="og:title" content="${escapeHtml(ogTitle)}" />
+  <meta property="og:description" content="${escapeHtml(ogDescription)}" />
+  <meta property="og:url" content="${escapeHtml(canonicalUrl)}" />
+  <meta property="og:image" content="${ogImageUrl}" />
+  <meta property="og:image:secure_url" content="${ogImageUrl}" />
+  <meta property="og:image:type" content="image/png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="${escapeHtml(ogTitle)}" />
+  <meta name="twitter:description" content="${escapeHtml(ogDescription)}" />
+  <meta name="twitter:image" content="${ogImageUrl}" />
+  <meta name="theme-color" content="#0d0716" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100dvh;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: radial-gradient(circle at 50% 42%, rgba(232, 121, 249, 0.36) 0%, rgba(126, 34, 206, 0.22) 38%, #09050f 78%);
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: calc(24px + env(safe-area-inset-top)) 20px calc(28px + env(safe-area-inset-bottom));
+    }
+    .wrap {
+      width: 100%;
+      max-width: 390px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+    }
+    .heading {
+      font-size: 42px;
+      font-weight: 900;
+      line-height: 0.94;
+      letter-spacing: -0.02em;
+      color: #ffffff;
+      text-shadow: 0 0 22px rgba(244, 114, 182, 0.95), 0 0 44px rgba(192, 132, 252, 0.65);
+      margin-bottom: 24px;
+    }
+    .ticket {
+      position: relative;
+      width: 248px;
+      padding: 24px 18px;
+      border-radius: 18px;
+      background: linear-gradient(135deg, #dff4ff 0%, #f5f3ff 38%, #fce7f3 72%, #dff6ff 100%);
+      color: #3b3552;
+      transform: rotate(3deg);
+      box-shadow: 0 0 36px rgba(236, 72, 153, 0.78), 0 0 72px rgba(168, 85, 247, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+      transition: transform 0.25s ease;
+    }
+    .ticket:hover { transform: rotate(0deg) scale(1.02); }
+    .ticket::before, .ticket::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 48px;
+      height: 20px;
+      background: #1a0c28;
+      border-radius: 0 0 28px 28px;
+      box-shadow: inset 0 -2px 8px rgba(236, 72, 153, 0.5);
+    }
+    .ticket::before { top: -2px; }
+    .ticket::after { bottom: -2px; border-radius: 28px 28px 0 0; box-shadow: inset 0 2px 8px rgba(236, 72, 153, 0.5); }
+    .ticket-label {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.16em;
+      color: #5b5375;
+    }
+    .ticket-inner {
+      margin: 12px 0;
+      border: 1.5px solid rgba(107, 99, 133, 0.24);
+      border-radius: 14px;
+      padding: 22px 12px;
+      position: relative;
+      background: linear-gradient(160deg, rgba(255,255,255,0.72), rgba(243,232,255,0.35));
+    }
+    .brand {
+      font-size: 38px;
+      font-weight: 900;
+      letter-spacing: -0.03em;
+      background: linear-gradient(180deg, #9ca3af 0%, #374151 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      display: inline-block;
+    }
+    .sparkle {
+      position: absolute;
+      top: 14px;
+      right: 34px;
+      font-size: 16px;
+      color: #ffffff;
+      text-shadow: 0 0 10px #ffffff, 0 0 16px #f472b6;
+    }
+    .from-name {
+      margin-top: 8px;
+      font-size: 13px;
+      font-weight: 800;
+      color: #6d28d9;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .code-btn {
+      margin-top: 10px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 8px;
+      border: none;
+      background: #1f1635;
+      color: #fde047;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      cursor: pointer;
+    }
+    .code-btn:hover { background: #2d204d; }
+    .status-pill {
+      margin-top: 18px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 600;
+      background: rgba(254, 243, 199, 0.14);
+      border: 1px solid rgba(253, 224, 71, 0.45);
+      color: #fef08a;
+    }
+    .cta {
+      margin-top: 26px;
+      width: 100%;
+      max-width: 280px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 15px 22px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #fde047, #f59e0b);
+      color: #1c1000;
+      text-decoration: none;
+      font-weight: 900;
+      font-size: 16px;
+      box-shadow: 0 10px 28px rgba(245, 158, 11, 0.42);
+    }
+    .cta:active { transform: scale(0.98); }
+    .hint {
+      margin-top: 12px;
+      font-size: 12px;
+      color: #e9d5ff;
+    }
+    .login-link {
+      margin-top: 18px;
+      font-size: 13px;
+      color: #f9a8d4;
+      text-decoration: underline;
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <h1 class="heading">YOU'RE<br/>INVITED</h1>
+    <div class="ticket">
+      <div class="ticket-label">INVITE ONLY</div>
+      <div class="ticket-inner">
+        <span class="sparkle" aria-hidden="true">✦</span>
+        <div class="brand">MyKliq</div>
+        ${safeFirstName ? `<div class="from-name">From ${safeFirstName}</div>` : ''}
+        ${safeCode ? `<button type="button" class="code-btn" id="copyCodeBtn" data-code="${safeCode}">${safeCode} · Copy</button>` : ''}
+      </div>
+      <div class="ticket-label">ADMIT ONE</div>
+    </div>
+    ${statusBanner}
+    <a class="cta" id="openInviteCta" href="${escapeHtml(primaryHref)}">${escapeHtml(primaryLabel)}</a>
+    <p class="hint" id="inviteHint">${escapeHtml(subHint)}</p>
+    <a class="login-link" href="/login">Already have MyKliq? Log in</a>
+  </main>
+  <script>
+    (function () {
+      var btn = document.getElementById('copyCodeBtn');
+      if (btn) {
+        btn.addEventListener('click', function () {
+          var code = btn.getAttribute('data-code') || '';
+          if (navigator.clipboard && code) {
+            navigator.clipboard.writeText(code).then(function () {
+              btn.textContent = code + ' · Copied!';
+              setTimeout(function () { btn.textContent = code + ' · Copy'; }, 2000);
+            }).catch(function () {});
+          }
+        });
+      }
+      var isAndroidClient = /Android/i.test(navigator.userAgent || '');
+      var cta = document.getElementById('openInviteCta');
+      var hint = document.getElementById('inviteHint');
+      if (isAndroidClient && cta) {
+        cta.href = '${playStoreUrl}';
+        cta.textContent = 'Get MyKliq on Google Play →';
+        if (hint) hint.textContent = 'Copy your invite code above before opening Google Play';
+      }
+    })();
+  </script>
+</body>
+</html>`);
+    } catch (error) {
+      console.error('[InviteRoute] Error rendering VIP invite page:', error);
+      return res.redirect('/signup');
+    }
+  });
+
   // PIN-based verification for account security
   app.post('/api/auth/verify-pin', async (req, res) => {
     try {

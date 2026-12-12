@@ -218,6 +218,14 @@ export default function Signup() {
               {/* Step 1: Basic Info */}
               {currentStep === 1 && (
                 <div className="space-y-4">
+                {inviteCode && (
+                  <div
+                    className="rounded-lg border border-green-300 bg-green-50 px-3.5 py-2.5 text-sm font-semibold text-green-900 text-center"
+                    data-testid="banner-invite-code-applied"
+                  >
+                    {uiText("VIP Invite Code {{code}} applied!", { code: inviteCode })}
+                  </div>
+                )}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="space-y-2">
                     <Label className="text-foreground flex items-center gap-2">
