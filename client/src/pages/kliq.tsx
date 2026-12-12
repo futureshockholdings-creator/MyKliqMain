@@ -19,7 +19,7 @@ import { useGroupVideoCall } from "@/contexts/GroupVideoCallContext";
 import { apiRequest } from "@/lib/queryClient";
 import { resolveAssetUrl, getApiBaseUrl } from "@/lib/apiConfig";
 import { useToast } from "@/hooks/use-toast";
-import { getInviteMessage, getAppStoreUrl, getDownloadText } from "@/lib/deviceDetection";
+import { getInviteMessage, getAppStoreUrl, getDownloadText, shareInvite } from "@/lib/deviceDetection";
 import { InviteCard } from "@/components/InviteCard";
 import { useAuth } from "@/hooks/useAuth";
 import { isUnauthorizedError } from "@/lib/authUtils";
@@ -1154,11 +1154,12 @@ export default function Kliq() {
                         <button
                           onClick={async () => {
                             try {
-                              const msg = getInviteMessage(userData?.firstName ?? "", userData?.inviteCode ?? "");
-                              await navigator.clipboard.writeText(msg);
-                               toast({ title: "Invite copied!", description: uiText("Paste it to {{name}} in any messaging app.", { name: person.firstName ?? "them" }) });
+                              const outcome = await shareInvite(userData?.firstName ?? "", userData?.inviteCode ?? "");
+                              if (outcome === "copied") {
+                                toast({ title: "Invite copied!", description: uiText("Paste it to {{name}} in any messaging app.", { name: person.firstName ?? "them" }) });
+                              }
                             } catch {
-                               toast({ title: "Could not copy", description: "Please copy your invite code manually from below.", variant: "destructive" });
+                              toast({ title: "Could not share", description: "Please copy your invite code manually from below.", variant: "destructive" });
                             }
                           }}
                           className="w-full text-sm font-bold py-2 px-3 rounded-lg border-2 border-black"

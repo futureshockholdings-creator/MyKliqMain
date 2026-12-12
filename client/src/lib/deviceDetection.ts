@@ -1,4 +1,5 @@
 // Device detection utilities
+import { generateVipTicketFile } from "./vipTicketGenerator";
 
 export interface DeviceInfo {
   isApple: boolean;
@@ -77,20 +78,48 @@ export const getInviteMessage = (firstName: string, inviteCode: string): string 
 
 /**
  * Share an invite using the native mobile share sheet when available,
- * falling back to clipboard copy on desktop/unsupported browsers.
+ * attaching the personalized glowing VIP Ticket PNG image + tappable invite link
+ * so the ticket drops straight into iMessage, WhatsApp, or SMS with zero pasting.
+ * Falls back cleanly to link-only share or clipboard copy where file sharing isn't supported.
  */
 export const shareInvite = async (
   firstName: string,
   inviteCode: string
 ): Promise<"shared" | "copied" | "cancelled"> => {
   const inviteUrl = getInviteUrl(inviteCode);
+  const shareTitle = `${firstName} invited you to join MyKliq`;
   const shareText = `${firstName} wants you to join their Kliq on MyKliq! Use Invite Code ${inviteCode} — "MyKliq, MyPeople, MySpace"`;
   const fullMessage = getInviteMessage(firstName, inviteCode);
 
   if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
+    // 1. Try sharing the actual personalized VIP Ticket PNG image + tappable link
+    try {
+      const ticketFile = await generateVipTicketFile(firstName, inviteCode);
+      if (
+        ticketFile &&
+        typeof navigator.canShare === "function" &&
+        navigator.canShare({ files: [ticketFile] })
+      ) {
+        // Put the invite URL inside `text` (not separate `url`) because iOS Safari
+        // can drop `text` or fail when both `files` and `url` are passed together.
+        await navigator.share({
+          title: shareTitle,
+          text: fullMessage,
+          files: [ticketFile],
+        });
+        return "shared";
+      }
+    } catch (err: any) {
+      if (err?.name === "AbortError") {
+        return "cancelled";
+      }
+      // Fall through to link-only native share if file share is unsupported by target
+    }
+
+    // 2. Fallback: native share with title + text + URL
     try {
       await navigator.share({
-        title: `${firstName} invited you to join MyKliq`,
+        title: shareTitle,
         text: shareText,
         url: inviteUrl,
       });
@@ -99,10 +128,11 @@ export const shareInvite = async (
       if (err?.name === "AbortError") {
         return "cancelled";
       }
-      // Fall through to clipboard copy if share fails for another reason
+      // Fall through to clipboard copy
     }
   }
 
+  // 3. Desktop / unsupported browser fallback: copy full message + link
   await navigator.clipboard.writeText(fullMessage);
   return "copied";
 };
