@@ -670,8 +670,13 @@ export function PhotoEditorModal({
   };
 
   return (
-    <Dialog open={open} onOpenChange={(next) => { if (!next && !isSaving) onClose(); }}>
-      <DialogContent className="sm:max-w-2xl bg-card text-card-foreground border-border p-4 sm:p-5 max-h-[92dvh] overflow-y-auto">
+    <Dialog open={open}>
+      <DialogContent
+        className="sm:max-w-2xl bg-card text-card-foreground border-border p-4 sm:p-5 max-h-[92dvh] overflow-y-auto"
+        onPointerDownOutside={(e) => e.preventDefault()}
+        onInteractOutside={(e) => e.preventDefault()}
+        onEscapeKeyDown={(e) => e.preventDefault()}
+      >
         <DialogHeader className="pb-1">
           <div className="flex items-center justify-between gap-2">
             <DialogTitle className="text-foreground text-base sm:text-lg font-bold">
