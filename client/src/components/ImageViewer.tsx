@@ -33,6 +33,10 @@ export function ImageViewer({
   const [touchEnd, setTouchEnd] = useState<number | null>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const previousActiveElement = useRef<Element | null>(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+  const historyPushedRef = useRef(false);
+  const closedByPopstateRef = useRef(false);
 
   const totalItems = media.length;
 
@@ -53,6 +57,34 @@ export function ImageViewer({
       setCurrentIndex(initialIndex);
     }
   }, [isOpen, initialIndex]);
+
+  // Intercept Android / browser back button & swipe-back gesture so it closes
+  // only the full-screen photo viewer instead of navigating away or closing the app.
+  useEffect(() => {
+    if (!isOpen) return;
+
+    closedByPopstateRef.current = false;
+    const marker = { ...(window.history.state || {}), __mykliqImageViewer: true };
+    window.history.pushState(marker, "", window.location.href);
+    historyPushedRef.current = true;
+
+    const handlePopState = () => {
+      historyPushedRef.current = false;
+      closedByPopstateRef.current = true;
+      onCloseRef.current();
+    };
+
+    window.addEventListener("popstate", handlePopState);
+    return () => {
+      window.removeEventListener("popstate", handlePopState);
+      if (historyPushedRef.current && !closedByPopstateRef.current) {
+        historyPushedRef.current = false;
+        if (window.history.state?.__mykliqImageViewer) {
+          window.history.back();
+        }
+      }
+    };
+  }, [isOpen]);
 
   useEffect(() => {
     if (!isOpen) return;
