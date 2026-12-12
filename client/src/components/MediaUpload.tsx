@@ -4,12 +4,14 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent } from "@/components/ui/card";
-import { Image as ImageIcon, Video, X, Upload, Camera, StopCircle, Circle } from "lucide-react";
+import { Image as ImageIcon, Video, X, Upload, Camera, StopCircle, Circle, Wand2 } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
+import { resolveAssetUrl } from "@/lib/apiConfig";
 import { prepareVideoForPlayback } from "@/lib/prepareUploadedVideo";
 import { useToast } from "@/hooks/use-toast";
 import { uiText, useUiLanguage } from "@/i18n/interfaceText";
 import { formatDisplayNumber } from "@/i18n/formatting";
+import { PhotoEditorModal } from "./PhotoEditorModal";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type UploadResult = any;
@@ -37,7 +39,8 @@ export function MediaUpload({ open, onOpenChange, onSuccess, type, userId }: Med
   useUiLanguage();
   const [content, setContent] = useState("");
   // Support multiple media items for posts
-  const [uploadedMediaItems, setUploadedMediaItems] = useState<{ url: string; type: "image" | "video"; fileName?: string; fileSize?: number }[]>([]);
+  const [uploadedMediaItems, setUploadedMediaItems] = useState<{ url: string; previewUrl?: string; type: "image" | "video"; fileName?: string; fileSize?: number }[]>([]);
+  const [editingIndex, setEditingIndex] = useState<number | null>(null);
   const [isUploading, setIsUploading] = useState(false);
   const [videoPreparationMessage, setVideoPreparationMessage] = useState("");
   const [isMediaBusy, setIsMediaBusy] = useState(false);
@@ -430,7 +433,7 @@ export function MediaUpload({ open, onOpenChange, onSuccess, type, userId }: Med
   const handleUploadComplete = async (result: UploadResult) => {
     if (result.successful && result.successful.length > 0) {
       // Handle multiple files
-      const newMediaItems: { url: string; type: "image" | "video"; fileName: string; fileSize: number }[] = [];
+      const newMediaItems: { url: string; previewUrl?: string; type: "image" | "video"; fileName: string; fileSize: number }[] = [];
       try {
       for (const uploadedFile of result.successful) {
         const fileType = uploadedFile.type || '';
@@ -452,8 +455,14 @@ export function MediaUpload({ open, onOpenChange, onSuccess, type, userId }: Med
           mediaUrl = readyUrl;
         }
         
+        const localPreviewUrl =
+          mediaType === "image" && uploadedFile.data instanceof Blob
+            ? URL.createObjectURL(uploadedFile.data)
+            : undefined;
+
         newMediaItems.push({
           url: mediaUrl,
+          previewUrl: localPreviewUrl,
           type: mediaType as "image" | "video",
           fileName: uploadedFile.name || 'uploaded-file',
           fileSize: uploadedFile.size || 0
@@ -580,13 +589,81 @@ export function MediaUpload({ open, onOpenChange, onSuccess, type, userId }: Med
     }
   };
 
+  const handleSaveEditedPhoto = async (editedBlob: Blob, editedFileName: string) => {
+    if (editingIndex === null) return;
+    const targetIndex = editingIndex;
+    setIsUploading(true);
+    try {
+      const response = await apiRequest("POST", "/api/media/upload");
+      if (!response?.uploadURL) {
+        throw new Error("No upload URL received from server");
+      }
+
+      const putRes = await fetch(response.uploadURL, {
+        method: "PUT",
+        headers: { "Content-Type": "image/jpeg" },
+        body: editedBlob,
+      });
+      if (!putRes.ok) {
+        throw new Error(`Upload failed (${putRes.status})`);
+      }
+
+      const cleanUrl = response.uploadURL.split("?")[0];
+      const nextPreviewUrl = URL.createObjectURL(editedBlob);
+
+      setUploadedMediaItems((prev) =>
+        prev.map((item, idx) => {
+          if (idx !== targetIndex) return item;
+          if (item.previewUrl?.startsWith("blob:")) {
+            URL.revokeObjectURL(item.previewUrl);
+          }
+          return {
+            ...item,
+            url: cleanUrl,
+            previewUrl: nextPreviewUrl,
+            fileName: editedFileName,
+            fileSize: editedBlob.size,
+          };
+        })
+      );
+
+      toast({
+        title: uiText("Photo updated!"),
+        description: uiText("Your edits are saved and ready to post."),
+      });
+    } catch (error) {
+      console.error("[PhotoEditor] Failed to upload edited photo:", error);
+      toast({
+        title: uiText("Error"),
+        description: uiText("Failed to save edited photo. Please try again."),
+        variant: "destructive",
+      });
+      throw error;
+    } finally {
+      setIsUploading(false);
+    }
+  };
+
   const removeMedia = (index?: number) => {
     if (index !== undefined) {
       // Remove specific item by index
-      setUploadedMediaItems(prev => prev.filter((_, i) => i !== index));
+      setUploadedMediaItems(prev => {
+        const target = prev[index];
+        if (target?.previewUrl?.startsWith("blob:")) {
+          URL.revokeObjectURL(target.previewUrl);
+        }
+        return prev.filter((_, i) => i !== index);
+      });
     } else {
       // Remove all items (for backward compatibility)
-      setUploadedMediaItems([]);
+      setUploadedMediaItems(prev => {
+        prev.forEach(item => {
+          if (item.previewUrl?.startsWith("blob:")) {
+            URL.revokeObjectURL(item.previewUrl);
+          }
+        });
+        return [];
+      });
     }
   };
 
@@ -647,11 +724,21 @@ export function MediaUpload({ open, onOpenChange, onSuccess, type, userId }: Med
                       {uploadedMediaItems.map((media, index) => (
                         <div key={index} className="relative group aspect-square">
                           {media.type === "image" ? (
-                            <img
-                              src={media.url}
-                              alt={uiText("Upload {{count}}", { count: formatDisplayNumber(index + 1) })}
-                              className="w-full h-full object-cover rounded-md"
-                            />
+                            <>
+                              <img
+                                src={media.previewUrl || resolveAssetUrl(media.url) || media.url}
+                                alt={uiText("Upload {{count}}", { count: formatDisplayNumber(index + 1) })}
+                                className="w-full h-full object-cover rounded-md"
+                              />
+                              <button
+                                type="button"
+                                onClick={() => setEditingIndex(index)}
+                                className="absolute bottom-1 left-1 rounded bg-black/80 px-1.5 py-0.5 text-[10px] font-bold text-white hover:bg-black transition-colors"
+                                data-testid={`button-edit-photo-${index}`}
+                              >
+                                {uiText("Edit")}
+                              </button>
+                            </>
                           ) : (
                             <div className="w-full h-full bg-gray-800 rounded-md flex items-center justify-center">
                               <Video className="w-6 h-6 text-blue-400" />
@@ -661,7 +748,7 @@ export function MediaUpload({ open, onOpenChange, onSuccess, type, userId }: Med
                             size="icon"
                             variant="destructive"
                             onClick={() => removeMedia(index)}
-                            className="absolute -top-1 -right-1 w-5 h-5 rounded-full opacity-0 group-hover:opacity-100 transition-opacity"
+                            className="absolute -top-1 -right-1 w-5 h-5 rounded-full opacity-90 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity"
                           >
                             <X className="w-3 h-3" />
                           </Button>
@@ -679,19 +766,23 @@ export function MediaUpload({ open, onOpenChange, onSuccess, type, userId }: Med
                 /* Single file preview for stories/events or single post image */
                 <Card className="relative bg-muted border-border">
                   <CardContent className="p-3">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center space-x-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center space-x-3 min-w-0">
                         {uploadedMedia?.type === "image" ? (
-                          <ImageIcon className="w-8 h-8 text-green-400" />
+                          <img
+                            src={uploadedMedia.previewUrl || resolveAssetUrl(uploadedMedia.url) || uploadedMedia.url}
+                            alt={uiText("Selected photo")}
+                            className="w-12 h-12 rounded-md object-cover border border-border shrink-0"
+                          />
                         ) : (
-                          <Video className="w-8 h-8 text-blue-400" />
+                          <Video className="w-8 h-8 text-blue-400 shrink-0" />
                         )}
-                        <div>
+                        <div className="min-w-0">
                           <p className="text-sm text-foreground font-medium">
                             {uploadedMedia?.type === "image" ? uiText("Image") : uiText("Video")} {uiText("uploaded")}
                           </p>
                           {uploadedMedia?.fileName && (
-                            <p className="text-xs text-muted-foreground truncate max-w-[200px]">
+                            <p className="text-xs text-muted-foreground truncate max-w-[180px]">
                               {uploadedMedia.fileName}
                             </p>
                           )}
@@ -703,14 +794,29 @@ export function MediaUpload({ open, onOpenChange, onSuccess, type, userId }: Med
                           )}
                         </div>
                       </div>
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        onClick={() => removeMedia()}
-                        className="text-destructive hover:bg-destructive/10"
-                      >
-                        <X className="w-4 h-4" />
-                      </Button>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        {uploadedMedia?.type === "image" && (
+                          <Button
+                            type="button"
+                            size="sm"
+                            onClick={() => setEditingIndex(0)}
+                            disabled={isUploading || isMediaBusy}
+                            className="bg-purple-700 hover:bg-purple-800 text-white font-semibold h-8 px-2.5 text-xs"
+                            data-testid="button-edit-photo-0"
+                          >
+                            <Wand2 className="w-3.5 h-3.5 mr-1" />
+                            {uiText("Edit Photo")}
+                          </Button>
+                        )}
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => removeMedia()}
+                          className="text-destructive hover:bg-destructive/10"
+                        >
+                          <X className="w-4 h-4" />
+                        </Button>
+                      </div>
                     </div>
                   </CardContent>
                 </Card>
@@ -910,6 +1016,20 @@ export function MediaUpload({ open, onOpenChange, onSuccess, type, userId }: Med
           )}
         </div>
       </DialogContent>
+
+      {editingIndex !== null && uploadedMediaItems[editingIndex]?.type === "image" && (
+        <PhotoEditorModal
+          open={editingIndex !== null}
+          imageUrl={
+            uploadedMediaItems[editingIndex].previewUrl ||
+            resolveAssetUrl(uploadedMediaItems[editingIndex].url) ||
+            uploadedMediaItems[editingIndex].url
+          }
+          fileName={uploadedMediaItems[editingIndex].fileName}
+          onClose={() => setEditingIndex(null)}
+          onSave={handleSaveEditedPhoto}
+        />
+      )}
     </Dialog>
   );
 }
