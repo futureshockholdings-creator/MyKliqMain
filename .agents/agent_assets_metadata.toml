@@ -6,9 +6,25 @@ id = "YzKLeFF_BzYRDzqIpQ9Q6"
 uri = "file://mobile/assets/splash.png"
 type = "image"
 title = "MyKliq Splash Screen — Final"
+logical_id = "99b80fe7-8082-4677-975f-5e36817bef7c"
 
 [[outputs]]
 id = "bgkw5RdGj7zDiCMD73NIe"
 uri = "file://mobile/ios-xcode-export.zip"
 type = "unspecified"
 title = "MyKliq iOS – Complete Xcode Export (updated)"
+logical_id = "4f630135-1cc0-4f1d-abba-ac6003ba12aa"
+
+[[outputs]]
+id = "m8Vms2t04iBLLTgNjDN3U"
+uri = "file://generated-artifacts/vip-ticket-mockups.html"
+type = "html"
+title = "MyKliq VIP Ticket Invite Mockups"
+description = "Side-by-side preview of both ticket graphic styles (in iMessage) and both tap-to-open flows (on mobile)."
+logical_id = "75f2ad29-aafe-40d7-92a7-0ee17258af08"
+content_hash = "sha256:2faba7da9cda31bb85db9853294c72c88e5367f1f939030b517d504e0a07560a"
+size = 17992
+mtime_ms = 1797046268295
+storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:c7dd138c-576d-4490-a426-c0be6e6124ca/75f2ad29-aafe-40d7-92a7-0ee17258af08/4bde49bd-7d30-4526-afb0-1e7ad7f83884"
+storage_version_token = "1797046278012624"
+content_type = "text/html"

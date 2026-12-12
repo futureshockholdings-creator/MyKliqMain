@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MyKliq VIP Ticket Invite — Option Mockups</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: #0b0914;
+      color: #f4f2fa;
+      padding: 32px 20px 64px;
+      line-height: 1.5;
+    }
+    .page {
+      max-width: 1080px;
+      margin: 0 auto;
+    }
+    .header {
+      text-align: center;
+      margin-bottom: 40px;
+    }
+    .header h1 {
+      font-size: 28px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 8px;
+    }
+    .header p {
+      color: #b7b0cc;
+      font-size: 15px;
+      max-width: 640px;
+      margin: 0 auto;
+    }
+    .section {
+      margin-bottom: 52px;
+    }
+    .section-title {
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: #f472b6;
+      margin-bottom: 6px;
+    }
+    .section-heading {
+      font-size: 22px;
+      font-weight: 800;
+      margin-bottom: 20px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+      gap: 28px;
+    }
+    .option-card {
+      background: #151126;
+      border: 1px solid #2c2448;
+      border-radius: 20px;
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    .option-card.recommended {
+      border-color: #ec4899;
+      box-shadow: 0 0 0 1px rgba(236, 72, 153, 0.25), 0 16px 40px rgba(236, 72, 153, 0.12);
+    }
+    .option-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .option-label {
+      font-size: 17px;
+      font-weight: 700;
+    }
+    .badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #db2777;
+      color: #ffffff;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      white-space: nowrap;
+    }
+    .badge.alt {
+      background: #2b2347;
+      color: #d8d2ea;
+    }
+    .option-desc {
+      font-size: 14px;
+      color: #c7c0dc;
+    }
+
+    /* Realistic iMessage Bubble Container */
+    .imessage-stage {
+      background: #000000;
+      border-radius: 22px;
+      padding: 16px;
+      border: 1px solid #26262e;
+    }
+    .imessage-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      color: #9ca3af;
+      margin-bottom: 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid #1f1f26;
+    }
+    .imessage-text-bubble {
+      background: #2563eb;
+      color: #ffffff;
+      font-size: 13px;
+      padding: 10px 13px;
+      border-radius: 16px 16px 4px 16px;
+      margin-left: auto;
+      max-width: 92%;
+      margin-bottom: 8px;
+    }
+    .imessage-link-card {
+      background: #1c1c1e;
+      border-radius: 16px;
+      overflow: hidden;
+      border: 1px solid #2e2e34;
+      max-width: 92%;
+      margin-left: auto;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+    }
+    .imessage-meta {
+      padding: 10px 13px 12px;
+      background: #1c1c1e;
+    }
+    .imessage-meta-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: #ffffff;
+      margin-bottom: 2px;
+    }
+    .imessage-meta-sub {
+      font-size: 11px;
+      color: #a1a1aa;
+    }
+
+    /* VIP Ticket Artwork (matches IMG_2469 reference) */
+    .ticket-art {
+      position: relative;
+      background: radial-gradient(circle at 50% 52%, rgba(232, 121, 249, 0.42) 0%, rgba(168, 85, 247, 0.18) 42%, #0d0716 78%);
+      padding: 18px 16px 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      min-height: 280px;
+    }
+    .ticket-art.tall {
+      min-height: 410px;
+      padding: 26px 20px 24px;
+    }
+    .ticket-heading {
+      font-size: 26px;
+      font-weight: 900;
+      line-height: 0.94;
+      text-align: center;
+      color: #ffffff;
+      letter-spacing: -0.02em;
+      text-shadow: 0 0 18px rgba(244, 114, 182, 0.95), 0 0 36px rgba(192, 132, 252, 0.65);
+      margin-bottom: 14px;
+      z-index: 2;
+    }
+    .ticket-art.tall .ticket-heading {
+      font-size: 32px;
+      margin-bottom: 20px;
+    }
+    .ticket-body {
+      position: relative;
+      width: 176px;
+      padding: 16px 14px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #e0f2fe 0%, #f5f3ff 38%, #fce7f3 72%, #e0f2fe 100%);
+      color: #3b3552;
+      transform: rotate(3deg);
+      box-shadow:
+        0 0 28px rgba(236, 72, 153, 0.72),
+        0 0 60px rgba(168, 85, 247, 0.45),
+        inset 0 1px 0 rgba(255, 255, 255, 0.95);
+      text-align: center;
+      z-index: 2;
+    }
+    .ticket-art.tall .ticket-body {
+      width: 215px;
+      padding: 20px 16px;
+    }
+    /* Top & bottom ticket notches */
+    .ticket-body::before,
+    .ticket-body::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 38px;
+      height: 16px;
+      background: #1a0c28;
+      border-radius: 0 0 24px 24px;
+      box-shadow: inset 0 -2px 6px rgba(236, 72, 153, 0.5);
+    }
+    .ticket-body::before {
+      top: -2px;
+    }
+    .ticket-body::after {
+      bottom: -2px;
+      border-radius: 24px 24px 0 0;
+      box-shadow: inset 0 2px 6px rgba(236, 72, 153, 0.5);
+    }
+    .ticket-top-label {
+      font-size: 9px;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      color: #6b6385;
+      margin-top: 8px;
+      margin-bottom: 8px;
+    }
+    .ticket-inner {
+      border: 1px solid rgba(107, 99, 133, 0.22);
+      border-radius: 12px;
+      padding: 18px 8px;
+      position: relative;
+      background: linear-gradient(160deg, rgba(255,255,255,0.65), rgba(243,232,255,0.35));
+    }
+    .ticket-art.tall .ticket-inner {
+      padding: 24px 10px;
+    }
+    .ticket-brand {
+      font-size: 27px;
+      font-weight: 900;
+      letter-spacing: -0.03em;
+      background: linear-gradient(180deg, #9ca3af 0%, #4b5563 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 1px 0 rgba(255,255,255,0.9));
+      position: relative;
+      display: inline-block;
+    }
+    .ticket-art.tall .ticket-brand {
+      font-size: 32px;
+    }
+    .sparkle {
+      position: absolute;
+      top: 10px;
+      right: 26px;
+      font-size: 14px;
+      color: #ffffff;
+      text-shadow: 0 0 8px #ffffff, 0 0 14px #f472b6;
+    }
+    .ticket-personal-name {
+      margin-top: 6px;
+      font-size: 11px;
+      font-weight: 800;
+      color: #7c3aed;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .ticket-code-pill {
+      display: inline-block;
+      margin-top: 6px;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: #1f1635;
+      color: #fde047;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+    }
+    .ticket-bottom-label {
+      font-size: 9px;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      color: #6b6385;
+      margin-top: 8px;
+      margin-bottom: 6px;
+    }
+    .tap-to-open {
+      margin-top: 14px;
+      font-size: 19px;
+      font-weight: 900;
+      color: #fde047;
+      letter-spacing: -0.02em;
+      text-shadow:
+        -2px -2px 0 #451a03,
+         2px -2px 0 #451a03,
+        -2px  2px 0 #451a03,
+         2px  2px 0 #451a03,
+         0px  4px 12px rgba(250, 204, 21, 0.45);
+      z-index: 2;
+    }
+
+    /* Phone Screen Mockups for Step 2 */
+    .phone-frame {
+      background: #0a0712;
+      border: 2px solid #2e264a;
+      border-radius: 28px;
+      overflow: hidden;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+    }
+    .phone-notch {
+      height: 22px;
+      background: #0a0712;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .phone-pill {
+      width: 68px;
+      height: 6px;
+      border-radius: 999px;
+      background: #27223d;
+    }
+    .cta-btn {
+      margin-top: 16px;
+      width: 100%;
+      max-width: 240px;
+      padding: 13px 18px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #fde047, #f59e0b);
+      color: #1c1000;
+      font-weight: 900;
+      font-size: 15px;
+      text-align: center;
+      box-shadow: 0 8px 24px rgba(245, 158, 11, 0.4);
+      z-index: 2;
+    }
+    .sub-hint {
+      margin-top: 10px;
+      font-size: 11px;
+      color: #d8b4fe;
+      text-align: center;
+      z-index: 2;
+    }
+
+    /* Direct Signup Screen Mockup */
+    .signup-screen {
+      background: #ffffff;
+      color: #111827;
+      padding: 22px 20px 26px;
+      min-height: 410px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .signup-banner {
+      background: #dcfce7;
+      border: 1px solid #86efac;
+      color: #14532d;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 9px 12px;
+      border-radius: 10px;
+      text-align: center;
+    }
+    .signup-title {
+      font-size: 20px;
+      font-weight: 800;
+      text-align: center;
+      margin-top: 4px;
+    }
+    .fake-field {
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 13px;
+      color: #6b7280;
+      background: #f9fafb;
+    }
+    .fake-submit {
+      margin-top: 8px;
+      background: #1b57e8;
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 14px;
+      padding: 12px;
+      border-radius: 10px;
+      text-align: center;
+    }
+    .pros {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 13px;
+      color: #d4cee8;
+    }
+    .pros li::before {
+      content: "• ";
+      color: #f472b6;
+      font-weight: 900;
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <div class="header">
+      <h1>MyKliq VIP Ticket Invite — Visual Comparison</h1>
+      <p>Compare how the invite looks inside a text message (Choice 1) and what happens the moment your friend taps it (Choice 2).</p>
+    </div>
+
+    <!-- CHOICE 1 -->
+    <div class="section">
+      <div class="section-title">Choice 1 — Ticket Graphic in Text Messages</div>
+      <div class="section-heading">How the link preview card looks in iMessage / WhatsApp / SMS</div>
+
+      <div class="grid">
+        <!-- Option 1A -->
+        <div class="option-card recommended">
+          <div class="option-top">
+            <div class="option-label">Option A: Branded MyKliq VIP Ticket</div>
+            <span class="badge">Recommended</span>
+          </div>
+          <p class="option-desc">Clean, iconic ticket graphic matching your reference. The sender's name and code appear right in the message bubble and card title below.</p>
+
+          <div class="imessage-stage">
+            <div class="imessage-bar">
+              <span>iMessage Preview</span>
+              <span>Today 4:15 PM</span>
+            </div>
+            <div class="imessage-text-bubble">
+              Marcus invited you to their Kliq! Use code KQ-7M4P-9X2R — "MyKliq, MyPeople, MySpace"
+            </div>
+            <div class="imessage-link-card">
+              <div class="ticket-art">
+                <div class="ticket-heading">YOU'RE<br />INVITED</div>
+                <div class="ticket-body">
+                  <div class="ticket-top-label">INVITE ONLY</div>
+                  <div class="ticket-inner">
+                    <span class="sparkle">✦</span>
+                    <div class="ticket-brand">MyKliq</div>
+                  </div>
+                  <div class="ticket-bottom-label">ADMIT ONE</div>
+                </div>
+                <div class="tap-to-open">tap to open</div>
+              </div>
+              <div class="imessage-meta">
+                <div class="imessage-meta-title">Marcus invited you to join MyKliq</div>
+                <div class="imessage-meta-sub">mykliq.app • Invite Code: KQ-7M4P-9X2R</div>
+              </div>
+            </div>
+          </div>
+
+          <ul class="pros">
+            <li>Loads instantly and looks razor-sharp on every messaging app</li>
+            <li>No clutter on the ticket itself — stays super faithful to your reference</li>
+            <li>Sender's name and invite code still show cleanly in the link title</li>
+          </ul>
+        </div>
+
+        <!-- Option 1B -->
+        <div class="option-card">
+          <div class="option-top">
+            <div class="option-label">Option B: Personalized Ticket Image</div>
+            <span class="badge alt">Dynamic</span>
+          </div>
+          <p class="option-desc">Server stamps each sender's name and invite code directly onto the ticket image itself whenever a link preview is generated.</p>
+
+          <div class="imessage-stage">
+            <div class="imessage-bar">
+              <span>iMessage Preview</span>
+              <span>Today 4:15 PM</span>
+            </div>
+            <div class="imessage-text-bubble">
+              Marcus invited you to their Kliq! Use code KQ-7M4P-9X2R — "MyKliq, MyPeople, MySpace"
+            </div>
+            <div class="imessage-link-card">
+              <div class="ticket-art">
+                <div class="ticket-heading">YOU'RE<br />INVITED</div>
+                <div class="ticket-body">
+                  <div class="ticket-top-label">INVITE ONLY</div>
+                  <div class="ticket-inner">
+                    <span class="sparkle">✦</span>
+                    <div class="ticket-brand">MyKliq</div>
+                    <div class="ticket-personal-name">Marcus's Kliq</div>
+                    <div class="ticket-code-pill">KQ-7M4P-9X2R</div>
+                  </div>
+                  <div class="ticket-bottom-label">ADMIT ONE</div>
+                </div>
+                <div class="tap-to-open">tap to open</div>
+              </div>
+              <div class="imessage-meta">
+                <div class="imessage-meta-title">Marcus invited you to join MyKliq</div>
+                <div class="imessage-meta-sub">mykliq.app</div>
+              </div>
+            </div>
+          </div>
+
+          <ul class="pros">
+            <li>Feels custom-printed for every single member's Kliq</li>
+            <li>Invite code is visible right inside the artwork even if saved as a screenshot</li>
+            <li>Slightly busier inside the ticket and requires dynamic image generation on the server</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- CHOICE 2 -->
+    <div class="section">
+      <div class="section-title">Choice 2 — What Happens When Your Friend Taps the Link</div>
+      <div class="section-heading">On iPhone &amp; Desktop (Android always routes to Google Play)</div>
+
+      <div class="grid">
+        <!-- Option 2A -->
+        <div class="option-card recommended">
+          <div class="option-top">
+            <div class="option-label">Option A: Glowing VIP Ticket Reveal Screen</div>
+            <span class="badge">Recommended</span>
+          </div>
+          <p class="option-desc">Opens to a full-screen glowing MyKliq VIP ticket showing who invited them. One tap on "Open My Invite" takes them into Signup with their code pre-filled.</p>
+
+          <div class="phone-frame">
+            <div class="phone-notch"><div class="phone-pill"></div></div>
+            <div class="ticket-art tall">
+              <div class="ticket-heading">YOU'RE<br />INVITED</div>
+              <div class="ticket-body">
+                <div class="ticket-top-label">INVITE ONLY</div>
+                <div class="ticket-inner">
+                  <span class="sparkle">✦</span>
+                  <div class="ticket-brand">MyKliq</div>
+                  <div class="ticket-personal-name">From Marcus</div>
+                  <div class="ticket-code-pill">KQ-7M4P-9X2R</div>
+                </div>
+                <div class="ticket-bottom-label">ADMIT ONE</div>
+              </div>
+              <div class="cta-btn">Tap to Open Invite →</div>
+              <div class="sub-hint">Your invite code will be applied automatically</div>
+            </div>
+          </div>
+
+          <ul class="pros">
+            <li>Delivers the exciting "VIP ticket reveal" moment before showing a form</li>
+            <li>Works smoothly for both new users and existing members (can also copy code)</li>
+            <li>Only 1 extra tap to enter Signup with the code pre-filled</li>
+          </ul>
+        </div>
+
+        <!-- Option 2B -->
+        <div class="option-card">
+          <div class="option-top">
+            <div class="option-label">Option B: Straight to Signup / Play Store</div>
+            <span class="badge alt">Fastest</span>
+          </div>
+          <p class="option-desc">Skips the ticket reveal screen and drops the recipient directly onto the Signup form with their invite code already filled in.</p>
+
+          <div class="phone-frame">
+            <div class="phone-notch"><div class="phone-pill"></div></div>
+            <div class="signup-screen">
+              <div class="signup-banner">✓ Invited by Marcus • Code KQ-7M4P-9X2R applied</div>
+              <div class="signup-title">Create Your MyKliq Account</div>
+              <div class="fake-field">First Name</div>
+              <div class="fake-field">Last Name</div>
+              <div class="fake-field">Email Address</div>
+              <div class="fake-field">Phone Number</div>
+              <div class="fake-submit">Continue to Security →</div>
+            </div>
+          </div>
+
+          <ul class="pros">
+            <li>Zero extra taps — straight into creating an account</li>
+            <li>Clean green banner confirms whose Kliq they are joining</li>
+            <li>Ticket artwork is still seen in the text message preview before tapping</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
