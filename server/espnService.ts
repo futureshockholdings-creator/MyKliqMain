@@ -56,21 +56,40 @@ export interface Team {
   sport: string;
 }
 
+export interface GameLeader {
+  label: string;
+  player: string;
+  value: string;
+  teamAbbr?: string;
+}
+
 export interface GameUpdate {
   eventId: string;
   sport: string;
   homeTeamId: string;
   homeTeamName: string;
+  homeTeamAbbr?: string | null;
+  homeTeamRecord?: string | null;
   homeTeamScore: number | null;
   homeTeamLogo: string | null;
+  homeLinescores?: string[];
+  homeHits?: number | null;
+  homeErrors?: number | null;
   awayTeamId: string;
   awayTeamName: string;
+  awayTeamAbbr?: string | null;
+  awayTeamRecord?: string | null;
   awayTeamScore: number | null;
   awayTeamLogo: string | null;
+  awayLinescores?: string[];
+  awayHits?: number | null;
+  awayErrors?: number | null;
   status: 'scheduled' | 'in_progress' | 'final';
   statusDetail: string;
   eventDate: Date;
   venue: string | null;
+  broadcast?: string | null;
+  leaders?: GameLeader[];
 }
 
 export interface LeaderboardEntry {
@@ -360,10 +379,10 @@ class ESPNService {
         return [];
       }
 
-      const games: GameUpdate[] = data.events.map((event: ESPNEvent) => {
+      const games: GameUpdate[] = data.events.map((event: any) => {
         const competition = event.competitions[0];
-        const homeTeam = competition.competitors.find(c => c.homeAway === 'home');
-        const awayTeam = competition.competitors.find(c => c.homeAway === 'away');
+        const homeTeam = competition.competitors.find((c: any) => c.homeAway === 'home');
+        const awayTeam = competition.competitors.find((c: any) => c.homeAway === 'away');
         
         // Determine game status
         let status: 'scheduled' | 'in_progress' | 'final' = 'scheduled';
@@ -373,21 +392,144 @@ class ESPNService {
           status = 'in_progress';
         }
 
+        // Extract period/quarter/inning linescores
+        const parseLinescores = (competitor: any): string[] => {
+          if (!Array.isArray(competitor?.linescores)) return [];
+          return competitor.linescores
+            .map((ls: any) => {
+              if (ls?.displayValue !== undefined && ls.displayValue !== null && ls.displayValue !== '') {
+                return String(ls.displayValue);
+              }
+              if (typeof ls?.value === 'number') return String(Math.round(ls.value));
+              return null;
+            })
+            .filter((v: string | null): v is string => v !== null);
+        };
+
+        // Extract top game leaders (supports both NFL-style competition.leaders and NBA/NHL/MLB-style competitor.leaders)
+        const extractLeaders = (): GameLeader[] => {
+          const teamAbbrById = new Map<string, string>();
+          if (homeTeam?.team?.id && homeTeam?.team?.abbreviation) {
+            teamAbbrById.set(String(homeTeam.team.id), homeTeam.team.abbreviation);
+          }
+          if (awayTeam?.team?.id && awayTeam?.team?.abbreviation) {
+            teamAbbrById.set(String(awayTeam.team.id), awayTeam.team.abbreviation);
+          }
+
+          const formatLabel = (raw: string): string => {
+            const upper = raw.trim().toUpperCase();
+            if (upper === 'POINTS' || upper === 'PTS') return 'PTS';
+            if (upper === 'REBOUNDS' || upper === 'REB') return 'REB';
+            if (upper === 'ASSISTS' || upper === 'AST') return 'AST';
+            if (upper === 'GOALS' || upper === 'G') return 'GOALS';
+            if (upper === 'PASSING' || upper === 'PASS') return 'PASS';
+            if (upper === 'RUSHING' || upper === 'RUSH') return 'RUSH';
+            if (upper === 'RECEIVING' || upper === 'REC') return 'REC';
+            if (upper === 'SAVES' || upper === 'SV') return 'SAVES';
+            return upper.slice(0, 6);
+          };
+
+          const result: GameLeader[] = [];
+
+          // 1) Game-level leaders (NFL, CFB, some MLB)
+          if (Array.isArray(competition.leaders) && competition.leaders.length > 0) {
+            for (const cat of competition.leaders) {
+              const top = cat?.leaders?.[0];
+              const player = top?.athlete?.shortName || top?.athlete?.displayName;
+              const val = top?.displayValue;
+              if (!player || !val) continue;
+              const abbr = top?.team?.id ? teamAbbrById.get(String(top.team.id)) : undefined;
+              result.push({
+                label: formatLabel(cat.shortDisplayName || cat.abbreviation || cat.displayName || cat.name || 'STAT'),
+                player,
+                value: String(val),
+                teamAbbr: abbr,
+              });
+              if (result.length >= 3) break;
+            }
+          }
+
+          // 2) Team-level leaders (NBA, WNBA, CBB, NHL, MLB) — pick highest value per category across both teams
+          if (result.length === 0) {
+            const byCategory = new Map<string, { score: number; leader: GameLeader }>();
+            const preferredOrder = ['PTS', 'REB', 'AST', 'GOALS', 'SAVES', 'HR', 'RBI'];
+
+            for (const compTeam of [awayTeam, homeTeam]) {
+              const abbr = compTeam?.team?.abbreviation;
+              if (!Array.isArray(compTeam?.leaders)) continue;
+              for (const cat of compTeam.leaders) {
+                const top = cat?.leaders?.[0];
+                const player = top?.athlete?.shortName || top?.athlete?.displayName;
+                const val = top?.displayValue;
+                if (!player || !val) continue;
+                const label = formatLabel(cat.shortDisplayName || cat.abbreviation || cat.displayName || cat.name || 'STAT');
+                // Skip generic "Rating" or combined multi-stat lines when clean single stats exist
+                if (label === 'RATING') continue;
+                const numericVal = typeof top?.value === 'number' ? top.value : parseFloat(String(val)) || 0;
+                const existing = byCategory.get(label);
+                if (!existing || numericVal > existing.score) {
+                  byCategory.set(label, {
+                    score: numericVal,
+                    leader: { label, player, value: String(val), teamAbbr: abbr },
+                  });
+                }
+              }
+            }
+
+            const sortedEntries = Array.from(byCategory.entries()).sort(([a], [b]) => {
+              const ia = preferredOrder.indexOf(a);
+              const ib = preferredOrder.indexOf(b);
+              if (ia !== -1 && ib !== -1) return ia - ib;
+              if (ia !== -1) return -1;
+              if (ib !== -1) return 1;
+              return 0;
+            });
+
+            for (const [, entry] of sortedEntries.slice(0, 3)) {
+              result.push(entry.leader);
+            }
+          }
+
+          return result;
+        };
+
+        const broadcast =
+          competition.broadcasts?.[0]?.names?.[0] ||
+          competition.geoBroadcasts?.[0]?.media?.shortName ||
+          null;
+
+        const homeHits = typeof homeTeam?.hits === 'number' ? homeTeam.hits : null;
+        const awayHits = typeof awayTeam?.hits === 'number' ? awayTeam.hits : null;
+        const homeErrors = typeof homeTeam?.errors === 'number' ? homeTeam.errors : null;
+        const awayErrors = typeof awayTeam?.errors === 'number' ? awayTeam.errors : null;
+
         return {
           eventId: event.id,
           sport,
           homeTeamId: homeTeam?.team.id || '',
           homeTeamName: homeTeam?.team.displayName || '',
+          homeTeamAbbr: homeTeam?.team.abbreviation || null,
+          homeTeamRecord: homeTeam?.records?.[0]?.summary || null,
           homeTeamScore: homeTeam?.score ? parseInt(homeTeam.score) : null,
           homeTeamLogo: homeTeam?.team.logo || null,
+          homeLinescores: parseLinescores(homeTeam),
+          homeHits,
+          homeErrors,
           awayTeamId: awayTeam?.team.id || '',
           awayTeamName: awayTeam?.team.displayName || '',
+          awayTeamAbbr: awayTeam?.team.abbreviation || null,
+          awayTeamRecord: awayTeam?.records?.[0]?.summary || null,
           awayTeamScore: awayTeam?.score ? parseInt(awayTeam.score) : null,
           awayTeamLogo: awayTeam?.team.logo || null,
+          awayLinescores: parseLinescores(awayTeam),
+          awayHits,
+          awayErrors,
           status,
           statusDetail: competition.status.type.shortDetail || competition.status.type.detail,
           eventDate: new Date(competition.date),
-          venue: competition.venue?.fullName || null
+          venue: competition.venue?.fullName || null,
+          broadcast,
+          leaders: extractLeaders(),
         };
       });
 

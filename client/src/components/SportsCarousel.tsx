@@ -11,20 +11,40 @@ interface LeaderboardEntry {
   score?: string;
 }
 
+interface GameLeader {
+  label: string;
+  player: string;
+  value: string;
+  teamAbbr?: string;
+}
+
 interface TeamSportsUpdate {
   type: 'team';
   id: string;
   eventId?: string;
   sport: string;
   homeTeamName: string;
+  homeTeamAbbr?: string | null;
+  homeTeamRecord?: string | null;
   awayTeamName: string;
+  awayTeamAbbr?: string | null;
+  awayTeamRecord?: string | null;
   homeTeamScore: number | null;
   awayTeamScore: number | null;
+  homeLinescores?: string[];
+  awayLinescores?: string[];
+  homeHits?: number | null;
+  awayHits?: number | null;
+  homeErrors?: number | null;
+  awayErrors?: number | null;
   status: string;
   statusDetail: string;
   homeTeamLogo?: string;
   awayTeamLogo?: string;
   eventDate?: string;
+  venue?: string | null;
+  broadcast?: string | null;
+  leaders?: GameLeader[];
 }
 
 interface IndividualSportsUpdate {
