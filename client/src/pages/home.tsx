@@ -2424,7 +2424,7 @@ export default function Home() {
               </Button>
             </div>
           )}
-          {/* Posting tools wrap to fit the available width. */}
+          {/* Row 1: Core media & reaction posting tools */}
           <div className="mb-3 flex min-w-0 max-w-full flex-wrap items-center gap-2">
             <Dialog open={showEmojiPicker} onOpenChange={setShowEmojiPicker}>
               <DialogTrigger asChild>
@@ -2485,7 +2485,41 @@ export default function Home() {
                 </Button>
               }
             />
+          </div>
 
+          {/* Row 2: Daily Horoscope, Daily Bible Verse, Lets Reflect */}
+          <div className="mb-3 flex min-w-0 flex-wrap items-center gap-2">
+            <Button
+              onClick={() => horoscopeMutation.mutate()}
+              disabled={horoscopeMutation.isPending}
+              variant="outline"
+              size="sm"
+              data-testid="button-daily-horoscope"
+            >
+              {horoscopeMutation.isPending ? uiText("Loading...") : uiText("Daily Horoscope")}
+            </Button>
+            <Button
+              onClick={() => bibleVerseMutation.mutate()}
+              disabled={bibleVerseMutation.isPending}
+              variant="outline"
+              size="sm"
+              data-testid="button-daily-bible-verse"
+            >
+              {bibleVerseMutation.isPending ? uiText("Loading...") : uiText("Daily Bible Verse")}
+            </Button>
+            <Button
+              onClick={handleReflect}
+              disabled={reflectMutation.isPending || !isAuthenticated}
+              variant="outline"
+              size="sm"
+              data-testid="button-lets-reflect"
+            >
+              {reflectMutation.isPending ? uiText("Reflecting...") : uiText("Lets Reflect")}
+            </Button>
+          </div>
+
+          {/* Row 3: Meet Up, Mood, Events, Action Live */}
+          <div className="mb-3 flex min-w-0 max-w-full flex-wrap items-center gap-2">
             <Button 
               size="sm" 
               variant="ghost" 
@@ -2540,44 +2574,11 @@ export default function Home() {
               </Button>
             </Link>
           </div>
-          
-          {/* Daily content actions stay separate from the Post button. */}
-          <div className="mb-3 flex min-w-0 flex-wrap items-center gap-2">
-            <div className="flex min-w-0 flex-wrap items-center gap-2">
-              <Button
-                onClick={() => horoscopeMutation.mutate()}
-                disabled={horoscopeMutation.isPending}
-                variant="outline"
-                size="sm"
-                data-testid="button-daily-horoscope"
-              >
-                {horoscopeMutation.isPending ? uiText("Loading...") : uiText("Daily Horoscope")}
-              </Button>
-              <Button
-                onClick={() => bibleVerseMutation.mutate()}
-                disabled={bibleVerseMutation.isPending}
-                variant="outline"
-                size="sm"
-                data-testid="button-daily-bible-verse"
-              >
-                {bibleVerseMutation.isPending ? uiText("Loading...") : uiText("Daily Bible Verse")}
-              </Button>
-              <Button
-                onClick={handleReflect}
-                disabled={reflectMutation.isPending || !isAuthenticated}
-                variant="outline"
-                size="sm"
-                data-testid="button-lets-reflect"
-              >
-                {reflectMutation.isPending ? uiText("Reflecting...") : uiText("Lets Reflect")}
-              </Button>
-            </div>
-          </div>
           <div className="flex justify-end">
             <Button
               onClick={handleCreatePost}
               disabled={(!newPost.trim() && !selectedMeme && !selectedMoviecon && !selectedMood) || createPostMutation.isPending}
-              className="bg-primary hover:bg-primary/90 !text-black font-bold px-6 flex-shrink-0"
+              className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold px-6 flex-shrink-0"
               style={{ boxShadow: '0 0 15px hsl(var(--primary) / 0.4)' }}
             >
               {createPostMutation.isPending ? uiText("Posting...") : uiText("Post!")}
