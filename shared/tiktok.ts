@@ -17,6 +17,11 @@ export function tikTokVideoId(value: string): string | null {
   return url?.pathname.match(/^\/@[\w.-]+\/video\/(\d{10,25})\/?$/)?.[1] ?? null;
 }
 
+export function isTikTokPhotoUrl(value: string): boolean {
+  const url = parseTikTokUrl(value);
+  return Boolean(url?.pathname.match(/^\/@[\w.-]+\/photo\/(\d{10,25})\/?$/));
+}
+
 export function isTikTokShortLink(value: string): boolean {
   const url = parseTikTokUrl(value);
   if (!url) return false;

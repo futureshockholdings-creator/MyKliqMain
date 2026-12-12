@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ExternalLink, Play, RotateCcw } from 'lucide-react';
+import { ExternalLink, Images, Play, RotateCcw } from 'lucide-react';
 import { SiTiktok } from 'react-icons/si';
-import { isTikTokShortLink, tikTokVideoId } from '@shared/tiktok';
+import { isTikTokPhotoUrl, isTikTokShortLink, tikTokVideoId } from '@shared/tiktok';
 import { apiRequest } from '@/lib/queryClient';
 import { uiText, useUiLanguage } from '@/i18n/interfaceText';
 
@@ -14,8 +14,11 @@ interface Props {
 // The parent keys this by URL so an edited link never retains the old player.
 export function TikTokPlayer({ url, className = '', autoPreview = true }: Props) {
   useUiLanguage();
-  const [phase, setPhase] = useState<'idle' | 'resolving' | 'loading' | 'ready' | 'error'>('idle');
+  const [phase, setPhase] = useState<'idle' | 'resolving' | 'loading' | 'ready' | 'photo' | 'error'>(
+    () => (isTikTokPhotoUrl(url) ? 'photo' : 'idle')
+  );
   const [videoId, setVideoId] = useState<string | null>(null);
+  const [photoUrl, setPhotoUrl] = useState<string | null>(() => (isTikTokPhotoUrl(url) ? url : null));
   const [slow, setSlow] = useState(false);
   const iframe = useRef<HTMLIFrameElement>(null);
   const mounted = useRef(true);
@@ -110,6 +113,11 @@ export function TikTokPlayer({ url, className = '', autoPreview = true }: Props)
 
   const loadPlayer = useCallback(async () => {
     if (busy.current) return;
+    if (isTikTokPhotoUrl(url)) {
+      setPhotoUrl(url);
+      setPhase('photo');
+      return;
+    }
     busy.current = true;
     if (autoPreview) autoStarted.current = true;
     const requestGeneration = ++generation.current;
@@ -121,6 +129,13 @@ export function TikTokPlayer({ url, className = '', autoPreview = true }: Props)
       if (!id && isTikTokShortLink(url)) {
         const result = await apiRequest('POST', '/api/tiktok/resolve', { url });
         // enterpriseApiRequest returns parsed JSON, not a fetch Response.
+        if (result?.contentType === 'photo') {
+          if (mounted.current && requestGeneration === generation.current) {
+            setPhotoUrl(typeof result?.canonicalUrl === 'string' ? result.canonicalUrl : url);
+            setPhase('photo');
+          }
+          return;
+        }
         id = typeof result?.videoId === 'string' && /^\d{10,25}$/.test(result.videoId)
           ? result.videoId : null;
       }
@@ -158,7 +173,30 @@ export function TikTokPlayer({ url, className = '', autoPreview = true }: Props)
           {uiText('View on {{name}}', { name: 'TikTok' })}
         </a>
       </div>
-      {videoId && phase !== 'error' ? (
+      {phase === 'photo' ? (
+        <div className="flex flex-col justify-center items-center text-center gap-3 p-6">
+          <div className="w-12 h-12 rounded-full bg-white/15 flex items-center justify-center">
+            <Images className="w-6 h-6 text-white" aria-hidden="true" />
+          </div>
+          <div className="space-y-1">
+            <p className="text-sm font-semibold text-white">
+              {uiText('TikTok Photo Post')}
+            </p>
+            <p className="text-xs text-white/80 max-w-xs">
+              {uiText('TikTok photo slideshows open directly in the TikTok app or website.')}
+            </p>
+          </div>
+          <a
+            href={photoUrl || url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-2 rounded-lg bg-white text-black hover:bg-white/90 px-4 py-2.5 text-sm font-semibold transition-colors"
+          >
+            <ExternalLink className="w-4 h-4" aria-hidden="true" />
+            {uiText('View on {{name}}', { name: 'TikTok' })}
+          </a>
+        </div>
+      ) : videoId && phase !== 'error' ? (
         <div className="relative mx-auto w-full max-w-[400px]">
           {phase === 'loading' && (
             <p role="status" className="text-center text-sm p-2">
