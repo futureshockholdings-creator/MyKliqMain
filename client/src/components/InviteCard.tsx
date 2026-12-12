@@ -1,7 +1,7 @@
 import { Copy, Share2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
-import { getInviteMessage, getInviteUrl, shareInvite } from "@/lib/deviceDetection";
+import { getInviteMessage, shareInvite } from "@/lib/deviceDetection";
 import { uiText, useUiLanguage } from "@/i18n/interfaceText";
 
 interface InviteCardProps {
@@ -14,7 +14,6 @@ interface InviteCardProps {
 export function InviteCard({ firstName, inviteCode, kliqClosed, showNote = true }: InviteCardProps) {
   useUiLanguage();
   const { toast } = useToast();
-  const inviteUrl = getInviteUrl(inviteCode);
 
   const copyInviteMessage = async () => {
     try {
@@ -60,17 +59,6 @@ export function InviteCard({ firstName, inviteCode, kliqClosed, showNote = true 
             inviteCode,
           })}{" "}
           {'— "MyKliq, MyPeople, MySpace"'}
-          <div className="mt-1.5">
-            <a
-              href={`/invite/${encodeURIComponent(inviteCode)}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-xs font-semibold text-blue-700 dark:text-blue-300 underline break-all"
-              data-testid="link-vip-invite-preview"
-            >
-              {inviteUrl}
-            </a>
-          </div>
         </div>
 
         <div className="flex items-center gap-2">
@@ -88,7 +76,7 @@ export function InviteCard({ firstName, inviteCode, kliqClosed, showNote = true 
             size="sm"
             variant="outline"
             onClick={copyInviteMessage}
-            className="shrink-0 border-2 border-border bg-card text-card-foreground font-bold gap-1.5"
+            className="hidden md:inline-flex shrink-0 border-2 border-border bg-card text-card-foreground font-bold gap-1.5"
             data-testid="button-copy-invite"
           >
             <Copy className="w-4 h-4" />

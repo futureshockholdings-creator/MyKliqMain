@@ -422,7 +422,7 @@ function FeedInviteCard({
           <ol className="space-y-2 text-xs text-muted-foreground">
             <li className="flex items-start gap-2">
               <span className="font-bold text-foreground shrink-0 w-4">{uiText("1.")}</span>
-              <span>{uiText("Tap")} <strong className="text-foreground">{uiText("Share VIP Invite")}</strong> {uiText("to text your tappable MyKliq ticket straight to a friend, or tap")} <strong className="text-foreground">{uiText("Copy")}</strong>{uiText(".")}</span>
+              <span>{uiText("Tap")} <strong className="text-foreground">{uiText("Share VIP Invite")}</strong> {uiText("below to send your tappable MyKliq ticket straight to a friend.")}</span>
             </li>
             <li className="flex items-start gap-2">
               <span className="font-bold text-foreground shrink-0 w-4">{uiText("2.")}</span>
