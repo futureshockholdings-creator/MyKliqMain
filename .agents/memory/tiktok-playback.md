@@ -51,3 +51,9 @@ the official player is the preferred way to show TikTok's initial presentation.
 loaded frames during the page visit, respect Close, retain external fallback, and keep private
 messages and the restored global layout unchanged. TikTok controls the initial
 poster or unavailable screen; do not guarantee a thumbnail.
+
+TikTok `player/v1` emits both codeless `onError` and structured `onPlayerError` for non-fatal `3002` (`AUTOPLAY_ERROR`) events, and checks `document.referrer` for domain attribution (rejecting `no-referrer` with `2005` rate-limit errors on iOS Safari).
+
+**Why:** Listening to codeless `onError`, using `referrerPolicy="no-referrer"`, and setting `allow="... autoplay 'none'"` tore down working embedded videos in production immediately after resolving a valid video ID.
+
+**How to apply:** Use `referrerPolicy="strict-origin-when-cross-origin"`, omit `autoplay 'none'` from `allow` (relying on `autoplay=0` in `src`), ignore codeless `onError` and `3002` in `onPlayerError`, and only tear down the player on fatal codes (`1001`, `1002`, `2001`, `2005`). Treat `/photo/` TikTok URLs as external TikTok Photo Post cards rather than erroring.

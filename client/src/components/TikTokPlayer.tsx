@@ -18,6 +18,7 @@ export function TikTokPlayer({ url, className = '', autoPreview = true }: Props)
     () => (isTikTokPhotoUrl(url) ? 'photo' : 'idle')
   );
   const [videoId, setVideoId] = useState<string | null>(null);
+  const resolvedVideoIdRef = useRef<string | null>(null);
   const [photoUrl, setPhotoUrl] = useState<string | null>(() => (isTikTokPhotoUrl(url) ? url : null));
   const [slow, setSlow] = useState(false);
   const iframe = useRef<HTMLIFrameElement>(null);
@@ -96,9 +97,15 @@ export function TikTokPlayer({ url, className = '', autoPreview = true }: Props)
            (event.data.type === 'onStateChange' && event.data.value === 1))) {
         pausePlayer();
       }
-      if (['onError', 'onPlayerError'].includes(event.data.type)) {
-        clearTimeout(timer);
-        setPhase('error');
+      if (event.data.type === 'onPlayerError') {
+        const errorCode = Number(event.data.value?.errorCode);
+        console.warn('[TikTokPlayer] onPlayerError:', event.data.value);
+        // Ignore 3002 (AUTOPLAY_ERROR) — video is still loaded and playable on tap.
+        // Only tear down the player on fatal load/embed errors.
+        if ([1001, 1002, 2001, 2005].includes(errorCode)) {
+          clearTimeout(timer);
+          setPhase('error');
+        }
       }
     };
     window.addEventListener('message', onMessage);
@@ -125,7 +132,7 @@ export function TikTokPlayer({ url, className = '', autoPreview = true }: Props)
     setSlow(false);
     setVideoId(null);
     try {
-      let id = tikTokVideoId(url);
+      let id = tikTokVideoId(url) || resolvedVideoIdRef.current;
       if (!id && isTikTokShortLink(url)) {
         const result = await apiRequest('POST', '/api/tiktok/resolve', { url });
         // enterpriseApiRequest returns parsed JSON, not a fetch Response.
@@ -140,6 +147,7 @@ export function TikTokPlayer({ url, className = '', autoPreview = true }: Props)
           ? result.videoId : null;
       }
       if (!id) throw new Error('Video unavailable');
+      resolvedVideoIdRef.current = id;
       if (mounted.current && requestGeneration === generation.current) {
         setVideoId(id);
         setPhase('loading');
@@ -209,10 +217,8 @@ export function TikTokPlayer({ url, className = '', autoPreview = true }: Props)
             src={`https://www.tiktok.com/player/v1/${videoId}?autoplay=0${autoPreview ? '&muted=1' : ''}&controls=1`}
             className="block w-full aspect-[9/16] border-0 bg-black"
             loading={autoPreview ? 'lazy' : undefined}
-            allow={autoPreview
-              ? "fullscreen; picture-in-picture; encrypted-media; autoplay 'none'"
-              : 'fullscreen; picture-in-picture; encrypted-media'}
-            allowFullScreen referrerPolicy="no-referrer"
+            allow="fullscreen; picture-in-picture; encrypted-media"
+            allowFullScreen referrerPolicy="strict-origin-when-cross-origin"
             onError={() => setPhase('error')} />
           <button type="button" className="block mx-auto underline text-sm px-4 py-3"
             onClick={() => {
