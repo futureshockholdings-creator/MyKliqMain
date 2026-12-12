@@ -59,6 +59,16 @@ import AdvertiserRequirements from "@/pages/advertiser-requirements";
 import AdvertiserOnboarding from "@/pages/advertiser-onboarding";
 import ChildSafety from "./pages/child-safety";
 
+function scrollToPageTop() {
+  const mainScroll = document.getElementById("main-scroll-container");
+  if (mainScroll && mainScroll.scrollTop > 0) {
+    mainScroll.scrollTo({ top: 0, behavior: "smooth" });
+  }
+  if (window.scrollY > 0) {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+}
+
 // Navigation Component
 import { Home as HomeIcon, Users, Calendar, User, Palette, MessageCircle, Video, MapPin, Bell, Settings as SettingsIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -190,6 +200,10 @@ function Navigation({ currentPath }: { currentPath: string }) {
   }, []);
 
   const handleNavigation = (path: string, requiresPin: boolean = false) => {
+    if (path === currentPath) {
+      scrollToPageTop();
+      return;
+    }
     if (requiresPin && path === "/settings") {
       setPendingSettingsNavigation(true);
       setShowPinModal(true);
@@ -532,9 +546,40 @@ function AppContent() {
   // without authentication but share the app navigation for signed-in members.
   const isPublicPage = ['/signup', '/signup/', '/landing', '/forgot-password'].includes(currentPath);
 
+  // Track whether the page is scrolled down so a mobile tap at the top of the
+  // screen smoothly returns to the top without blocking top controls when already at top.
+  const [isScrolledDown, setIsScrolledDown] = useState(false);
+
+  useEffect(() => {
+    const mainScroll = document.getElementById("main-scroll-container");
+    const updateScrolled = () => {
+      const scrolled = (mainScroll?.scrollTop ?? 0) > 40 || window.scrollY > 40;
+      setIsScrolledDown(scrolled);
+    };
+
+    updateScrolled();
+    mainScroll?.addEventListener("scroll", updateScrolled, { passive: true });
+    window.addEventListener("scroll", updateScrolled, { passive: true });
+    return () => {
+      mainScroll?.removeEventListener("scroll", updateScrolled);
+      window.removeEventListener("scroll", updateScrolled);
+    };
+  }, [currentPath]);
+
   return (
     <TooltipProvider>
       <div className="bg-background min-h-screen h-screen text-foreground">
+        {/* Mobile top-of-screen tap zone to scroll back to top (active only when scrolled down) */}
+        {isScrolledDown && (
+          <button
+            type="button"
+            onClick={scrollToPageTop}
+            aria-label="Scroll to top"
+            className="fixed top-0 left-0 right-0 z-40 md:hidden bg-transparent border-0 p-0 m-0 focus:outline-none"
+            style={{ height: "calc(env(safe-area-inset-top, 0px) + 28px)" }}
+            data-testid="button-tap-top-scroll"
+          />
+        )}
         <OfflineBanner />
         {isAuthenticated && !isLoading && !isPublicPage && (
           <Navigation currentPath={currentPath} />
