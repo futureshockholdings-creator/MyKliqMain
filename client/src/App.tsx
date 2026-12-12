@@ -155,20 +155,20 @@ function Navigation({ currentPath }: { currentPath: string }) {
     if (!mobileNavigation || !desktopNavigation) return;
 
     const updateNavigationSpace = () => {
-      const mobileWidth = mobileNavigation.getBoundingClientRect().width;
-      const desktopHeight = desktopNavigation.getBoundingClientRect().height;
-      // Measure intrinsic navigation, not a width derived from this variable:
+      const mobileHeight = mobileNavigation.getBoundingClientRect().height;
+      const desktopWidth = desktopNavigation.getBoundingClientRect().width;
+      // Measure intrinsic navigation, not a size derived from these variables:
       // longer AND shorter translations must resize without a feedback loop.
-      if (mobileWidth > 0) {
+      if (mobileHeight > 0) {
         document.documentElement.style.setProperty(
-          "--mykliq-mobile-nav-width",
-          `${Math.ceil(mobileWidth)}px`,
+          "--mykliq-mobile-nav-space",
+          `${Math.ceil(mobileHeight + 28)}px`,
         );
       }
-      if (desktopHeight > 0) {
+      if (desktopWidth > 0) {
         document.documentElement.style.setProperty(
-          "--mykliq-desktop-nav-space",
-          `${Math.ceil(desktopHeight + 40)}px`,
+          "--mykliq-desktop-nav-width",
+          `${Math.ceil(desktopWidth)}px`,
         );
       }
     };
@@ -183,8 +183,8 @@ function Navigation({ currentPath }: { currentPath: string }) {
     return () => {
       observer.disconnect();
       window.removeEventListener("resize", updateNavigationSpace);
-      document.documentElement.style.removeProperty("--mykliq-mobile-nav-width");
-      document.documentElement.style.removeProperty("--mykliq-desktop-nav-space");
+      document.documentElement.style.removeProperty("--mykliq-mobile-nav-space");
+      document.documentElement.style.removeProperty("--mykliq-desktop-nav-width");
     };
   }, []);
 
@@ -212,111 +212,119 @@ function Navigation({ currentPath }: { currentPath: string }) {
 
   return (
     <>
-      {/* ── Left Side Navigation (mobile only, hidden on desktop) ── */}
-      <div ref={mobileNavigationRef} className="mobile-navigation-rail fixed left-0 top-0 bottom-0 bg-card border-r-2 border-primary z-50 md:hidden">
-        <div className="flex flex-col items-center py-3 min-h-full h-max">
-          {/* Notification Bell */}
-          <button
-            onClick={toggleNotificationPanel}
-            className={cn(
-              "mobile-navigation-item flex flex-col items-center px-1 py-2 mb-4 transition-colors rounded-lg min-h-11 relative flex-shrink-0",
-              "text-muted-foreground hover:text-foreground hover:bg-muted/50"
-            )}
-            data-testid="notification-bell"
-          >
-            {getTotalUnreadCount() > 0 && (
-              <div className="absolute -top-0.5 -right-0.5 h-5 w-5 bg-destructive rounded-full flex items-center justify-center">
-                <span className="text-[10px] text-destructive-foreground font-bold">
-                  {getTotalUnreadCount() > 99 ? `${formatDisplayNumber(99)}+` : formatDisplayNumber(getTotalUnreadCount())}
-                </span>
-              </div>
-            )}
-            <Bell className="h-[22px] w-[22px]" />
-            <span className="main-navigation-caption text-[10px] mt-0.5">{t('navigation.alerts')}</span>
-          </button>
+      {/* ── Rounded Floating Bottom Navigation Bar (mobile only, hidden on desktop) ── */}
+      <div
+        ref={mobileNavigationRef}
+        className="mobile-navigation-bar flex md:hidden fixed left-1/2 -translate-x-1/2 w-[calc(100%-1rem)] max-w-[540px] bg-card border-2 border-primary rounded-[2rem] shadow-xl z-50 px-2"
+      >
+        <div className="mobile-navigation-scroll flex items-center gap-0.5 w-full overflow-x-auto py-1">
+          <div className="flex items-center gap-0.5 mx-auto">
+            {/* Notification Bell */}
+            <button
+              onClick={toggleNotificationPanel}
+              className={cn(
+                "mobile-navigation-item flex flex-col items-center px-2 py-1.5 transition-colors rounded-xl min-h-11 relative flex-shrink-0",
+                "text-muted-foreground hover:text-foreground hover:bg-muted/50"
+              )}
+              data-testid="notification-bell"
+            >
+              {getTotalUnreadCount() > 0 && (
+                <div className="absolute top-0 right-0.5 h-4 min-w-4 px-1 bg-destructive rounded-full flex items-center justify-center">
+                  <span className="text-[9px] text-destructive-foreground font-bold leading-none">
+                    {getTotalUnreadCount() > 99 ? `${formatDisplayNumber(99)}+` : formatDisplayNumber(getTotalUnreadCount())}
+                  </span>
+                </div>
+              )}
+              <Bell className="h-5 w-5" />
+              <span className="main-navigation-caption text-[10px] mt-0.5">{t('navigation.alerts')}</span>
+            </button>
 
-          <div className="mobile-navigation-destinations flex flex-col items-center gap-2.5 w-full">
             {navItems.map((item) => {
               const isActive = currentPath === item.path;
-              const badgeCount = getBadgeCount(item.badgeType);
-
               return (
                 <button
                   key={item.path}
                   onClick={() => handleNavigation(item.path, item.path === "/settings")}
                   className={cn(
-                    "mobile-navigation-item flex flex-col items-center px-1 py-2 transition-colors rounded-lg min-h-11 relative flex-shrink-0",
+                    "mobile-navigation-item flex flex-col items-center px-2 py-1.5 transition-colors rounded-xl min-h-11 relative flex-shrink-0",
                     isActive ? "text-primary bg-primary/10" : "text-muted-foreground hover:text-foreground hover:bg-muted/50"
                   )}
                   data-testid={`nav-${item.tab}`}
                 >
                   {item.badgeType && (
-                    <div className="absolute -top-0.5 -right-0.5">
-                      <NotificationBadge type={item.badgeType} showIcon={false} showCount={true} className={cn("h-5 w-5", item.badgeType === "messages" && "-right-0.5")} />
+                    <div className="absolute top-0 right-0.5">
+                      <NotificationBadge type={item.badgeType} showIcon={false} showCount={true} className={cn("h-4 w-4 text-[9px]", item.badgeType === "messages" && "-right-0.5")} />
                     </div>
                   )}
-                  <item.icon className="h-[22px] w-[22px]" />
+                  <item.icon className="h-5 w-5" />
                   <span className="main-navigation-caption text-[10px] mt-0.5 text-center">{item.label}</span>
                 </button>
               );
             })}
-          </div>
-          
-          {/* Language Selector at bottom */}
-          <div className="mt-auto mb-4 flex justify-center">
-            <LanguageSelector variant="dropdown" compact />
+
+            {/* Language Selector */}
+            <div className="mobile-navigation-item flex items-center flex-shrink-0">
+              <LanguageSelector variant="dropdown" compact />
+            </div>
           </div>
         </div>
       </div>
 
-      {/* ── Bottom Navigation Bar (desktop only, hidden on mobile) ── */}
-      <div ref={desktopNavigationRef} className="desktop-navigation-bar hidden md:flex fixed bottom-5 left-1/2 -translate-x-1/2 w-[calc(100%-3rem)] max-w-[760px] bg-card border-2 border-primary rounded-[2rem] shadow-xl z-50 items-center justify-center px-4">
-        {/* Notification Bell */}
-        <button
-          onClick={toggleNotificationPanel}
-          className={cn(
-            "desktop-navigation-item flex flex-col items-center px-3 py-1 transition-colors rounded-lg relative min-w-12",
-            "text-muted-foreground hover:text-foreground hover:bg-muted/50"
-          )}
-          data-testid="notification-bell-desktop"
-        >
-          {getTotalUnreadCount() > 0 && (
-            <div className="absolute top-0 right-1 h-5 w-5 bg-destructive rounded-full flex items-center justify-center">
-              <span className="text-[10px] text-destructive-foreground font-bold">
-                {getTotalUnreadCount() > 99 ? `${formatDisplayNumber(99)}+` : formatDisplayNumber(getTotalUnreadCount())}
-              </span>
-            </div>
-          )}
-          <Bell className="w-6 h-6" />
-          <span className="main-navigation-caption text-[11px] mt-0.5">{t('navigation.alerts')}</span>
-        </button>
+      {/* ── Traditional Left Side Navigation Bar (desktop only, hidden on mobile) ── */}
+      <div
+        ref={desktopNavigationRef}
+        className="desktop-navigation-rail hidden md:block fixed left-0 top-0 bottom-0 bg-card border-r-2 border-primary z-50"
+      >
+        <div className="flex flex-col items-center py-4 min-h-full h-max">
+          {/* Notification Bell */}
+          <button
+            onClick={toggleNotificationPanel}
+            className={cn(
+              "desktop-navigation-item flex flex-col items-center px-2 py-2 mb-4 transition-colors rounded-lg min-h-11 relative flex-shrink-0",
+              "text-muted-foreground hover:text-foreground hover:bg-muted/50"
+            )}
+            data-testid="notification-bell-desktop"
+          >
+            {getTotalUnreadCount() > 0 && (
+              <div className="absolute -top-0.5 right-0.5 h-5 w-5 bg-destructive rounded-full flex items-center justify-center">
+                <span className="text-[10px] text-destructive-foreground font-bold">
+                  {getTotalUnreadCount() > 99 ? `${formatDisplayNumber(99)}+` : formatDisplayNumber(getTotalUnreadCount())}
+                </span>
+              </div>
+            )}
+            <Bell className="w-6 h-6" />
+            <span className="main-navigation-caption text-[11px] mt-0.5">{t('navigation.alerts')}</span>
+          </button>
 
-        {navItems.map((item) => {
-          const isActive = currentPath === item.path;
-          return (
-            <button
-              key={item.path}
-              onClick={() => handleNavigation(item.path, item.path === "/settings")}
-              className={cn(
-                "desktop-navigation-item flex flex-col items-center px-3 py-1 transition-colors rounded-lg relative min-w-12",
-                isActive ? "text-primary bg-primary/10" : "text-muted-foreground hover:text-foreground hover:bg-muted/50"
-              )}
-              data-testid={`nav-${item.tab}-desktop`}
-            >
-              {item.badgeType && (
-                <div className="absolute top-0 right-1">
-                  <NotificationBadge type={item.badgeType} showIcon={false} showCount={true} className="h-5 w-5" />
-                </div>
-              )}
-              <item.icon className="w-6 h-6" />
-              <span className="main-navigation-caption text-[11px] mt-0.5 text-center">{item.label}</span>
-            </button>
-          );
-        })}
+          <div className="flex flex-col items-center gap-2.5 w-full">
+            {navItems.map((item) => {
+              const isActive = currentPath === item.path;
+              return (
+                <button
+                  key={item.path}
+                  onClick={() => handleNavigation(item.path, item.path === "/settings")}
+                  className={cn(
+                    "desktop-navigation-item flex flex-col items-center px-2 py-2 transition-colors rounded-lg min-h-11 relative flex-shrink-0",
+                    isActive ? "text-primary bg-primary/10" : "text-muted-foreground hover:text-foreground hover:bg-muted/50"
+                  )}
+                  data-testid={`nav-${item.tab}-desktop`}
+                >
+                  {item.badgeType && (
+                    <div className="absolute -top-0.5 right-0.5">
+                      <NotificationBadge type={item.badgeType} showIcon={false} showCount={true} className="h-5 w-5" />
+                    </div>
+                  )}
+                  <item.icon className="w-6 h-6" />
+                  <span className="main-navigation-caption text-[11px] mt-0.5 text-center">{item.label}</span>
+                </button>
+              );
+            })}
+          </div>
 
-        {/* Language Selector */}
-        <div className="desktop-navigation-item flex items-center">
-          <LanguageSelector variant="dropdown" />
+          {/* Language Selector at bottom */}
+          <div className="mt-auto pt-4 mb-2 flex justify-center">
+            <LanguageSelector variant="dropdown" compact />
+          </div>
         </div>
       </div>
 
@@ -548,7 +556,7 @@ function AppContent() {
             )}
 
             {/* Main Content with proper scrolling and mobile padding */}
-            <div className={cn("relative z-10 min-h-full pb-20 md:pb-28", isAuthenticated && !isLoading && !isPublicPage && "navigation-content-safe-area")}>
+            <div className={cn("relative z-10 min-h-full pb-24 md:pb-8", isAuthenticated && !isLoading && !isPublicPage && "navigation-content-safe-area")}>
               {(!isAuthenticated || isPublicPage) && (
                 <div className="flex justify-end px-4 pt-2">
                   <LanguageSelector variant="dropdown" />
