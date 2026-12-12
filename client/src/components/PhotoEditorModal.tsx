@@ -36,18 +36,24 @@ type TextFontKey = "impact" | "sans" | "comic" | "serif";
 interface FilterPreset {
   id: string;
   label: string;
-  cssFilter: string;
+  brightness: number; // multiplier, 1 = neutral
+  contrast: number; // multiplier, 1 = neutral
+  saturation: number; // multiplier, 1 = neutral
+  sepia: number; // 0..1
+  grayscale: number; // 0..1
+  warmth: number; // -1..1 (positive = warm golden, negative = cool blue)
+  fade: number; // 0..1 (lifts blacks)
 }
 
 const FILTER_PRESETS: FilterPreset[] = [
-  { id: "original", label: "Original", cssFilter: "none" },
-  { id: "vivid", label: "Vivid", cssFilter: "saturate(1.45) contrast(1.12)" },
-  { id: "warm", label: "Warm", cssFilter: "sepia(0.28) saturate(1.25) brightness(1.04)" },
-  { id: "cool", label: "Cool", cssFilter: "hue-rotate(-14deg) saturate(1.15) brightness(1.03)" },
-  { id: "vintage", label: "Vintage", cssFilter: "sepia(0.45) contrast(0.92) brightness(1.05)" },
-  { id: "bw", label: "B&W", cssFilter: "grayscale(1) contrast(1.18)" },
-  { id: "dramatic", label: "Dramatic", cssFilter: "contrast(1.35) saturate(1.15) brightness(0.95)" },
-  { id: "fade", label: "Fade", cssFilter: "contrast(0.86) brightness(1.1) saturate(0.88)" },
+  { id: "original", label: "Original", brightness: 1, contrast: 1, saturation: 1, sepia: 0, grayscale: 0, warmth: 0, fade: 0 },
+  { id: "vivid", label: "Vivid", brightness: 1.04, contrast: 1.16, saturation: 1.5, sepia: 0, grayscale: 0, warmth: 0.04, fade: 0 },
+  { id: "warm", label: "Warm", brightness: 1.05, contrast: 1.04, saturation: 1.2, sepia: 0.25, grayscale: 0, warmth: 0.28, fade: 0 },
+  { id: "cool", label: "Cool", brightness: 1.03, contrast: 1.08, saturation: 1.12, sepia: 0, grayscale: 0, warmth: -0.28, fade: 0 },
+  { id: "vintage", label: "Vintage", brightness: 1.04, contrast: 0.9, saturation: 0.85, sepia: 0.48, grayscale: 0, warmth: 0.14, fade: 0.12 },
+  { id: "bw", label: "B&W", brightness: 1.02, contrast: 1.24, saturation: 0, sepia: 0, grayscale: 1, warmth: 0, fade: 0 },
+  { id: "dramatic", label: "Dramatic", brightness: 0.94, contrast: 1.4, saturation: 1.18, sepia: 0, grayscale: 0, warmth: -0.05, fade: 0 },
+  { id: "fade", label: "Fade", brightness: 1.08, contrast: 0.82, saturation: 0.82, sepia: 0.08, grayscale: 0, warmth: 0.05, fade: 0.2 },
 ];
 
 const TEXT_COLORS = [
@@ -107,19 +113,100 @@ interface EditorSnapshot {
   layers: OverlayLayer[];
 }
 
-function buildCombinedFilter(filterId: string, brightness: number, contrast: number): string {
-  const preset = FILTER_PRESETS.find((f) => f.id === filterId);
-  const parts: string[] = [];
-  if (preset && preset.cssFilter !== "none") {
-    parts.push(preset.cssFilter);
+/**
+ * Pixel-level color filter that works identically across all browsers,
+ * including iOS Safari (which ignores CanvasRenderingContext2D.filter).
+ */
+function applyPixelFilter(
+  ctx: CanvasRenderingContext2D,
+  w: number,
+  h: number,
+  filterId: string,
+  brightnessPct: number,
+  contrastPct: number
+) {
+  const preset = FILTER_PRESETS.find((f) => f.id === filterId) || FILTER_PRESETS[0];
+  const totalBrightness = preset.brightness * (brightnessPct / 100);
+  const totalContrast = preset.contrast * (contrastPct / 100);
+  const { saturation, sepia, grayscale, warmth, fade } = preset;
+
+  const isIdentity =
+    Math.abs(totalBrightness - 1) < 0.005 &&
+    Math.abs(totalContrast - 1) < 0.005 &&
+    Math.abs(saturation - 1) < 0.005 &&
+    sepia === 0 &&
+    grayscale === 0 &&
+    warmth === 0 &&
+    fade === 0;
+
+  if (isIdentity) return;
+
+  const imageData = ctx.getImageData(0, 0, w, h);
+  const data = imageData.data;
+  const warmR = warmth > 0 ? 1 + warmth * 0.25 : 1 + warmth * 0.12;
+  const warmG = warmth > 0 ? 1 + warmth * 0.08 : 1 - warmth * 0.04;
+  const warmB = warmth > 0 ? 1 - warmth * 0.22 : 1 - warmth * 0.28;
+  const fadeLift = fade * 38;
+  const fadeScale = 1 - fade * 0.16;
+
+  for (let i = 0; i < data.length; i += 4) {
+    let r = data[i];
+    let g = data[i + 1];
+    let b = data[i + 2];
+
+    // Brightness
+    if (totalBrightness !== 1) {
+      r *= totalBrightness;
+      g *= totalBrightness;
+      b *= totalBrightness;
+    }
+
+    // Contrast around midpoint 128
+    if (totalContrast !== 1) {
+      r = (r - 128) * totalContrast + 128;
+      g = (g - 128) * totalContrast + 128;
+      b = (b - 128) * totalContrast + 128;
+    }
+
+    // Warm / Cool tint
+    if (warmth !== 0) {
+      r *= warmR;
+      g *= warmG;
+      b *= warmB;
+    }
+
+    // Saturation & Grayscale
+    if (grayscale > 0 || saturation !== 1) {
+      const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+      const sat = grayscale > 0 ? 1 - grayscale : saturation;
+      r = lum + (r - lum) * sat;
+      g = lum + (g - lum) * sat;
+      b = lum + (b - lum) * sat;
+    }
+
+    // Sepia blend
+    if (sepia > 0) {
+      const sr = r * 0.393 + g * 0.769 + b * 0.189;
+      const sg = r * 0.349 + g * 0.686 + b * 0.168;
+      const sb = r * 0.272 + g * 0.534 + b * 0.131;
+      r = r * (1 - sepia) + sr * sepia;
+      g = g * (1 - sepia) + sg * sepia;
+      b = b * (1 - sepia) + sb * sepia;
+    }
+
+    // Fade (lift blacks)
+    if (fade > 0) {
+      r = r * fadeScale + fadeLift;
+      g = g * fadeScale + fadeLift;
+      b = b * fadeScale + fadeLift;
+    }
+
+    data[i] = r < 0 ? 0 : r > 255 ? 255 : r;
+    data[i + 1] = g < 0 ? 0 : g > 255 ? 255 : g;
+    data[i + 2] = b < 0 ? 0 : b > 255 ? 255 : b;
   }
-  if (brightness !== 100) {
-    parts.push(`brightness(${(brightness / 100).toFixed(2)})`);
-  }
-  if (contrast !== 100) {
-    parts.push(`contrast(${(contrast / 100).toFixed(2)})`);
-  }
-  return parts.length > 0 ? parts.join(" ") : "none";
+
+  ctx.putImageData(imageData, 0, 0);
 }
 
 function drawRoundedRect(
@@ -186,11 +273,9 @@ function renderSceneToCanvas(
 
   ctx.clearRect(0, 0, w, h);
 
-  // Draw filtered photo
-  ctx.save();
-  ctx.filter = buildCombinedFilter(filterId, brightness, contrast);
+  // Draw photo and apply cross-browser pixel filter (works on iOS Safari too)
   ctx.drawImage(img, 0, 0, w, h);
-  ctx.restore();
+  applyPixelFilter(ctx, w, h, filterId, brightness, contrast);
 
   // Draw text & emoji layers
   for (const layer of layers) {
@@ -414,24 +499,45 @@ export function PhotoEditorModal({
 
   const selectedLayer = layers.find((l) => l.id === selectedLayerId) || null;
 
-  const handleAddText = () => {
-    const trimmed = draftText.trim();
-    if (!trimmed) return;
-    pushHistory();
-    const newLayer: OverlayLayer = {
-      id: `txt-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-      kind: "text",
-      text: trimmed,
-      x: 0.5,
-      y: 0.25 + (layers.length % 3) * 0.14,
-      size: 11,
-      rotation: 0,
-      color: draftColor,
-      styleMode: draftStyle,
-      fontKey: draftFont,
-    };
-    setLayers((prev) => [...prev, newLayer]);
-    setSelectedLayerId(newLayer.id);
+  // Live-update text directly on the photo as the user types
+  const handleLiveTextChange = (nextValue: string) => {
+    setDraftText(nextValue);
+
+    if (selectedLayer?.kind === "text") {
+      if (nextValue.length === 0) {
+        setLayers((prev) => prev.filter((l) => l.id !== selectedLayer.id));
+        setSelectedLayerId(null);
+      } else {
+        setLayers((prev) =>
+          prev.map((l) => (l.id === selectedLayer.id ? { ...l, text: nextValue } : l))
+        );
+      }
+      return;
+    }
+
+    if (nextValue.trim().length > 0) {
+      pushHistory();
+      const textCount = layers.filter((l) => l.kind === "text").length;
+      const newLayer: OverlayLayer = {
+        id: `txt-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        kind: "text",
+        text: nextValue,
+        x: 0.5,
+        y: 0.28 + (textCount % 3) * 0.18,
+        size: 11,
+        rotation: 0,
+        color: draftColor,
+        styleMode: draftStyle,
+        fontKey: draftFont,
+      };
+      setLayers((prev) => [...prev, newLayer]);
+      setSelectedLayerId(newLayer.id);
+    }
+  };
+
+  // Start a brand-new text caption layer
+  const handleStartNewTextLayer = () => {
+    setSelectedLayerId(null);
     setDraftText("");
   };
 
@@ -801,27 +907,28 @@ export function PhotoEditorModal({
           <div className="space-y-3">
             <div className="flex gap-2">
               <Input
-                value={draftText}
-                onChange={(e) => setDraftText(e.target.value)}
+                value={selectedLayer?.kind === "text" ? selectedLayer.text : draftText}
+                onChange={(e) => handleLiveTextChange(e.target.value)}
                 onKeyDown={(e) => {
                   if (e.key === "Enter") {
                     e.preventDefault();
-                    handleAddText();
+                    handleStartNewTextLayer();
                   }
                 }}
-                placeholder={uiText("Type caption to add on photo...")}
+                placeholder={uiText("Type caption — appears live on photo...")}
                 className="flex-1 bg-white text-black border-gray-300 placeholder:text-gray-500"
                 data-testid="input-photo-text"
               />
               <Button
                 type="button"
-                onClick={handleAddText}
-                disabled={!draftText.trim()}
-                className="bg-primary text-primary-foreground shrink-0"
+                variant="outline"
+                onClick={handleStartNewTextLayer}
+                disabled={selectedLayer?.kind !== "text"}
+                className="shrink-0"
                 data-testid="button-add-photo-text"
               >
                 <Plus className="w-4 h-4 mr-1" />
-                {uiText("Add")}
+                {uiText("New")}
               </Button>
             </div>
 

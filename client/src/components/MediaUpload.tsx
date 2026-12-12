@@ -594,21 +594,35 @@ export function MediaUpload({ open, onOpenChange, onSuccess, type, userId }: Med
     const targetIndex = editingIndex;
     setIsUploading(true);
     try {
-      const response = await apiRequest("POST", "/api/media/upload");
-      if (!response?.uploadURL) {
-        throw new Error("No upload URL received from server");
+      const { buildApiUrl } = await import("../lib/apiConfig");
+      const { getAuthToken } = await import("../lib/tokenStorage");
+
+      const uploadUrl = buildApiUrl("/api/media/upload-direct");
+      const token = getAuthToken();
+      const headers: HeadersInit = {
+        "Content-Type": "image/jpeg",
+      };
+      if (token) {
+        headers["Authorization"] = `Bearer ${token}`;
       }
 
-      const putRes = await fetch(response.uploadURL, {
-        method: "PUT",
-        headers: { "Content-Type": "image/jpeg" },
+      const response = await fetch(uploadUrl, {
+        method: "POST",
+        headers,
         body: editedBlob,
+        credentials: "include",
       });
-      if (!putRes.ok) {
-        throw new Error(`Upload failed (${putRes.status})`);
+
+      if (!response.ok) {
+        const errorText = await response.text().catch(() => "Upload failed");
+        throw new Error(`Upload failed (${response.status}): ${errorText}`);
       }
 
-      const cleanUrl = response.uploadURL.split("?")[0];
+      const result = (await response.json()) as CapturedUploadResult;
+      if (!result?.mediaUrl) {
+        throw new Error("No media URL received from server");
+      }
+
       const nextPreviewUrl = URL.createObjectURL(editedBlob);
 
       setUploadedMediaItems((prev) =>
@@ -619,7 +633,7 @@ export function MediaUpload({ open, onOpenChange, onSuccess, type, userId }: Med
           }
           return {
             ...item,
-            url: cleanUrl,
+            url: result.mediaUrl,
             previewUrl: nextPreviewUrl,
             fileName: editedFileName,
             fileSize: editedBlob.size,
