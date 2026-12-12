@@ -481,7 +481,7 @@ export default function Events() {
                   value={newEvent.title}
                   onChange={(e) => setNewEvent(prev => ({ ...prev, title: e.target.value }))}
                   placeholder={uiText("Enter event title")}
-                  className="bg-white border-gray-300 text-black placeholder:text-gray-400"
+                  className="bg-white border-gray-300 text-black placeholder:text-gray-500"
                   data-testid="input-event-title"
                 />
               </div>
@@ -492,7 +492,7 @@ export default function Events() {
                   value={newEvent.description}
                   onChange={(e) => setNewEvent(prev => ({ ...prev, description: e.target.value }))}
                   placeholder={uiText("What's this event about?")}
-                  className="bg-white border-gray-300 text-black placeholder:text-gray-400 resize-none"
+                  className="bg-white border-gray-300 text-black placeholder:text-gray-500 resize-none"
                   rows={3}
                   data-testid="input-event-description"
                 />
@@ -504,7 +504,7 @@ export default function Events() {
                   value={newEvent.location}
                   onChange={(e) => setNewEvent(prev => ({ ...prev, location: e.target.value }))}
                   placeholder={uiText("Where will this happen?")}
-                  className="bg-white border-gray-300 text-black placeholder:text-gray-400"
+                  className="bg-white border-gray-300 text-black placeholder:text-gray-500"
                   data-testid="input-event-location"
                 />
               </div>
@@ -578,7 +578,7 @@ export default function Events() {
                   value={editingEvent?.title || ""}
                   onChange={(e) => setEditingEvent((prev: any) => ({ ...prev, title: e.target.value }))}
                   placeholder={uiText("Enter event title")}
-                  className="bg-white border-gray-300 text-black placeholder:text-gray-400"
+                  className="bg-white border-gray-300 text-black placeholder:text-gray-500"
                   data-testid="input-edit-event-title"
                 />
               </div>
@@ -589,7 +589,7 @@ export default function Events() {
                   value={editingEvent?.description || ""}
                   onChange={(e) => setEditingEvent((prev: any) => ({ ...prev, description: e.target.value }))}
                   placeholder={uiText("What's this event about?")}
-                  className="bg-white border-gray-300 text-black placeholder:text-gray-400 resize-none"
+                  className="bg-white border-gray-300 text-black placeholder:text-gray-500 resize-none"
                   rows={3}
                   data-testid="input-edit-event-description"
                 />
@@ -601,7 +601,7 @@ export default function Events() {
                   value={editingEvent?.location || ""}
                   onChange={(e) => setEditingEvent((prev: any) => ({ ...prev, location: e.target.value }))}
                   placeholder={uiText("Where will this happen?")}
-                  className="bg-white border-gray-300 text-black placeholder:text-gray-400"
+                  className="bg-white border-gray-300 text-black placeholder:text-gray-500"
                   data-testid="input-edit-event-location"
                 />
               </div>
@@ -898,8 +898,8 @@ export default function Events() {
                           className={cn(
                             "h-8 px-3",
                             userAttendance === 'maybe'
-                              ? "bg-yellow-600 text-white"
-                              : "bg-gray-700 text-gray-300 hover:bg-yellow-600 hover:text-white"
+                              ? "bg-amber-700 text-white"
+                              : "bg-gray-700 text-gray-200 hover:bg-amber-700 hover:text-white"
                           )}
                           data-testid={`button-maybe-${event.id}`}
                         >

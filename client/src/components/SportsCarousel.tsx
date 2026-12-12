@@ -124,11 +124,11 @@ export function SportsCarousel({ updates }: SportsCarouselProps) {
           </span>
           <div className="flex items-center gap-1.5 ml-2">
             {live > 0 && (
-              <span className="text-xs bg-red-500 text-white px-1.5 py-0.5 rounded-full font-medium animate-pulse">
+              <span className="text-xs bg-red-600 text-white px-1.5 py-0.5 rounded-full font-medium animate-pulse">
                 {uiText("{{live}} Live", { "live": live })}</span>
             )}
             {scheduled > 0 && (
-              <span className="text-xs bg-blue-500 text-white px-1.5 py-0.5 rounded-full font-medium">
+              <span className="text-xs bg-blue-600 text-white px-1.5 py-0.5 rounded-full font-medium">
                 {uiText("{{scheduled}} Upcoming", { "scheduled": scheduled })}</span>
             )}
             {final > 0 && (

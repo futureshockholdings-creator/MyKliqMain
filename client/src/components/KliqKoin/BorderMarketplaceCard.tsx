@@ -110,7 +110,7 @@ export function BorderMarketplaceCard({
                     </div>
 
                     {border.owned ? (
-                      <Badge className="w-full bg-green-600">
+                      <Badge className="w-full bg-green-700 text-white">
                         <Check className="w-4 h-4 mr-1" />
                         {uiText("Owned")}
                       </Badge>
@@ -193,7 +193,7 @@ export function BorderMarketplaceCard({
 
                     {isUnlocked ? (
                       border.owned ? (
-                        <Badge className="w-full bg-green-600">
+                        <Badge className="w-full bg-green-700 text-white">
                           <Check className="w-4 h-4 mr-1" />
                           {uiText("Owned")}
                         </Badge>
@@ -201,7 +201,7 @@ export function BorderMarketplaceCard({
                         <Button
                           onClick={() => onPurchase(border.id)}
                           disabled={isPurchasing}
-                          className="w-full bg-green-600 hover:bg-green-700 font-bold"
+                          className="w-full bg-green-700 hover:bg-green-800 text-white font-bold"
                           data-testid={`button-claim-${border.id}`}
                         >
                           {isPurchasing ? uiText("Claiming...") : uiText("Claim Reward")}
@@ -245,12 +245,12 @@ export function BorderMarketplaceCard({
                   </div>
 
                   {border.owned ? (
-                    <Badge className="w-full bg-green-600">
+                    <Badge className="w-full bg-green-700 text-white">
                       <Check className="w-4 h-4 mr-1" />
                       {uiText("Unlocked")}
                     </Badge>
                   ) : (
-                    <Badge className="w-full bg-orange-600">
+                    <Badge className="w-full bg-orange-700 text-white">
                       <Lock className="w-4 h-4 mr-1" />
                       {uiText("Reach {{tier}}-day streak", { "tier": border.tier })}</Badge>
                   )}

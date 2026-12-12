@@ -1274,7 +1274,7 @@ export default function Kliq() {
                       </Button>
                       <Button
                         size="sm"
-                        className="bg-green-600 hover:bg-green-700 text-white"
+                        className="bg-green-700 hover:bg-green-800 text-white"
                         onClick={() => approvePendingMutation.mutate(request.friendId)}
                         disabled={approvePendingMutation.isPending}
                       >

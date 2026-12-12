@@ -4518,7 +4518,7 @@ export default function Home() {
                       />
                       {selectedMediaUrlToSave === media.mediaUrl && (
                         <div className="absolute inset-0 bg-blue-500/20 flex items-center justify-center">
-                          <div className="bg-blue-500 text-white rounded-full w-6 h-6 flex items-center justify-center text-sm font-bold">
+                          <div className="bg-blue-600 text-white rounded-full w-6 h-6 flex items-center justify-center text-sm font-bold">
                             ✓
                           </div>
                         </div>

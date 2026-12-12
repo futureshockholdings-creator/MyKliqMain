@@ -77,7 +77,7 @@ export function IncomingCallOverlay() {
             onClick={acceptCall}
             className={cn(
               "rounded-full w-16 h-16 p-0 shadow-lg hover:scale-110 transition-transform",
-              "bg-green-500 hover:bg-green-600 text-white"
+              "bg-green-700 hover:bg-green-800 text-white"
             )}
             data-testid="button-accept-call"
           >

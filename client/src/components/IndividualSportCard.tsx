@@ -36,10 +36,10 @@ export function IndividualSportCard({ update }: IndividualSportCardProps) {
   };
 
   const getPositionStyle = (position: number) => {
-    if (position === 1) return 'bg-amber-500 text-white';
-    if (position === 2) return 'bg-gray-400 text-white';
+    if (position === 1) return 'bg-amber-400 text-black';
+    if (position === 2) return 'bg-gray-300 text-gray-900';
     if (position === 3) return 'bg-amber-700 text-white';
-    return 'bg-gray-200 text-gray-600';
+    return 'bg-gray-200 text-gray-800';
   };
 
   return (
@@ -58,9 +58,9 @@ export function IndividualSportCard({ update }: IndividualSportCardProps) {
         
         <div className={cn(
           "px-2 py-0.5 rounded-full text-xs font-medium",
-          isLive && "bg-red-500 text-white animate-pulse",
-          isFinal && "bg-gray-500 text-white",
-          !isLive && !isFinal && "bg-blue-500 text-white"
+          isLive && "bg-red-600 text-white animate-pulse",
+          isFinal && "bg-gray-600 text-white",
+          !isLive && !isFinal && "bg-blue-600 text-white"
         )}>
           {update.statusDetail || (isLive ? uiText('Live') : isFinal ? uiText('Final') : uiText('Upcoming'))}
         </div>
@@ -117,7 +117,7 @@ export function IndividualSportCard({ update }: IndividualSportCardProps) {
       )}
       
       {update.topFive.length === 0 && (
-        <div className="text-xs text-gray-400 italic">
+        <div className="text-xs text-gray-600 italic">
           {uiText("Leaderboard not yet available")}
         </div>
       )}

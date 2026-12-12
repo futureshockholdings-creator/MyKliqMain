@@ -202,7 +202,7 @@ const platformInfo = {
   reddit: {
     name: "Reddit",
     icon: SiReddit,
-    color: "bg-orange-600",
+    color: "bg-orange-700",
     description: "Communities and discussions",
     requiresBusiness: false
   },
@@ -216,7 +216,7 @@ const platformInfo = {
   bluesky: {
     name: "Bluesky",
     icon: SiBluesky,
-    color: "bg-sky-500",
+    color: "bg-sky-700",
     description: "Decentralized social network",
     requiresBusiness: false
   },

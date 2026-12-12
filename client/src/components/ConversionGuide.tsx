@@ -201,7 +201,7 @@ export function ConversionGuide({ fileName, fileFormat, onClose }: ConversionGui
                   <CardContent className="space-y-3">
                     {method.steps.map((step, index) => (
                       <div key={index} className="flex items-start gap-3">
-                        <div className="w-6 h-6 rounded-full bg-pink-500 text-white text-sm flex items-center justify-center flex-shrink-0">
+                        <div className="w-6 h-6 rounded-full bg-pink-600 text-white text-sm flex items-center justify-center flex-shrink-0">
                           {index + 1}
                         </div>
                         <div className="text-gray-300">{step}</div>

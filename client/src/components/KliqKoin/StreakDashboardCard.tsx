@@ -99,7 +99,7 @@ export function StreakDashboardCard({ streakData, isLoading, onRestoreStreak, is
                 size="sm"
                 onClick={onRestoreStreak}
                 disabled={isRestoring}
-                className="bg-orange-600 hover:bg-orange-700 text-white"
+                className="bg-orange-700 hover:bg-orange-800 text-white"
                 data-testid="button-restore-streak"
               >
                 {isRestoring ? uiText("Restoring...") : uiText("Restore (10 Koins)")}

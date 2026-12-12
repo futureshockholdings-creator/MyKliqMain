@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import type { UserTheme } from "@shared/schema";
-import { getAccessibleForeground } from "@/lib/colorUtils";
+import { ensureContrast, getAccessibleForeground, getContrastRatio } from "@/lib/colorUtils";
 import { resolveAssetUrl } from "@/lib/apiConfig";
 import { getGlitterBackground } from "@/lib/glitterBackground";
 import { useAuth } from "./useAuth";
@@ -188,46 +188,53 @@ const applyTheme = (theme: Partial<UserTheme>) => {
     root.style.setProperty('--font-sans', fontMap[theme.fontFamily as keyof typeof fontMap] || fontMap.comic);
   }
 
-  // Dynamic card/sidebar background based on font color for visibility
-  // When font is dark/black, background should be white/light
-  // When font is white/light, background should stay dark (current default)
+  // Dynamic card/sidebar background based on font color with WCAG AA >= 4.5:1 guarantee
   // Use fallback to #111111 (near-black) if fontColor is missing - matches the white default background
-  const effectiveFontColor = theme.fontColor || '#111111';
+  const effectiveFontColor =
+    theme.fontColor && /^#[0-9A-Fa-f]{6}$/.test(theme.fontColor)
+      ? theme.fontColor
+      : '#111111';
   {
-    const fontIsLight = isLightColor(effectiveFontColor);
-    
-    // Set card background to contrast with font color
-    // Light font (white) -> dark card background (gray)
-    // Dark font (black) -> light card background (white)
-    const cardBgColor = fontIsLight ? '#1f2937' : '#ffffff'; // dark gray vs white
+    const darkCardBg = '#1f2937';
+    const lightCardBg = '#ffffff';
+    const useDarkCard =
+      getContrastRatio(effectiveFontColor, darkCardBg) >=
+      getContrastRatio(effectiveFontColor, lightCardBg);
+
+    const cardBgColor = useDarkCard ? darkCardBg : lightCardBg;
+    const accessibleCardFg = ensureContrast(effectiveFontColor, cardBgColor, 4.5);
+
     const cardBgHsl = safeHexToHsl(cardBgColor, 'cardBgColor');
+    const cardFgHsl = safeHexToHsl(accessibleCardFg, 'accessibleCardFg');
+
+    const hasCustomNavBg = Boolean(theme.navBgColor && /^#[0-9A-Fa-f]{6}$/.test(theme.navBgColor));
+
     if (cardBgHsl) {
-      // CSS variables expect full hsl() format
       root.style.setProperty('--card', `hsl(${cardBgHsl})`);
-      // Also update sidebar to match card for consistent navigation appearance
-      root.style.setProperty('--sidebar', `hsl(${cardBgHsl})`);
-      root.style.setProperty('--sidebar-accent', `hsl(${cardBgHsl})`);
+      if (!hasCustomNavBg) {
+        root.style.setProperty('--sidebar', `hsl(${cardBgHsl})`);
+        root.style.setProperty('--sidebar-accent', `hsl(${cardBgHsl})`);
+      }
     }
-    
-    // Also set the card foreground to match the font color for consistency
-    const fontColorHsl = safeHexToHsl(effectiveFontColor, 'fontColor');
-    if (fontColorHsl) {
-      root.style.setProperty('--card-foreground', `hsl(${fontColorHsl})`);
-      root.style.setProperty('--foreground', `hsl(${fontColorHsl})`);
-      // Update sidebar foreground to match
-      root.style.setProperty('--sidebar-foreground', `hsl(${fontColorHsl})`);
-      root.style.setProperty('--sidebar-accent-foreground', `hsl(${fontColorHsl})`);
+
+    if (cardFgHsl) {
+      root.style.setProperty('--card-foreground', `hsl(${cardFgHsl})`);
+      root.style.setProperty('--foreground', `hsl(${cardFgHsl})`);
+      if (!hasCustomNavBg) {
+        root.style.setProperty('--sidebar-foreground', `hsl(${cardFgHsl})`);
+        root.style.setProperty('--sidebar-accent-foreground', `hsl(${cardFgHsl})`);
+      }
     }
-    
-    // Set muted background to also contrast with font color
-    const mutedBgColor = fontIsLight ? '#374151' : '#f3f4f6'; // darker gray vs light gray
+
+    // Set muted background and ensure >= 4.5:1 contrast for muted-foreground
+    const mutedBgColor = useDarkCard ? '#374151' : '#f3f4f6';
     const mutedBgHsl = safeHexToHsl(mutedBgColor, 'mutedBgColor');
     if (mutedBgHsl) {
       root.style.setProperty('--muted', `hsl(${mutedBgHsl})`);
     }
-    
-    // Muted foreground should also be based on font color
-    const mutedFgHsl = safeHexToHsl(effectiveFontColor, 'mutedFontColor');
+
+    const accessibleMutedFg = ensureContrast(effectiveFontColor, mutedBgColor, 4.5);
+    const mutedFgHsl = safeHexToHsl(accessibleMutedFg, 'mutedFontColor');
     if (mutedFgHsl) {
       root.style.setProperty('--muted-foreground', `hsl(${mutedFgHsl})`);
     }

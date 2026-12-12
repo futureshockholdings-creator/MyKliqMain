@@ -81,11 +81,11 @@ export function EventCard({ event, currentUserId }: EventCardProps) {
   const getStatusColor = (status: string) => {
     switch (status) {
       case 'going':
-        return 'bg-green-500 hover:bg-green-600 text-white border-green-500';
+        return 'bg-green-700 hover:bg-green-800 text-white border-green-700';
       case 'maybe':
-        return 'bg-yellow-500 hover:bg-yellow-600 text-white border-yellow-500';
+        return 'bg-amber-700 hover:bg-amber-800 text-white border-amber-700';
       case 'not_going':
-        return 'bg-red-500 hover:bg-red-600 text-white border-red-500';
+        return 'bg-red-600 hover:bg-red-700 text-white border-red-600';
       default:
         return 'bg-secondary hover:bg-secondary/90 text-secondary-foreground border-secondary';
     }
@@ -212,7 +212,7 @@ export function EventCard({ event, currentUserId }: EventCardProps) {
                 onClick={() => handleAttendanceClick('going')}
                 disabled={isUpdating}
                 className={cn(
-                  "flex-1 bg-green-500 hover:bg-green-600 text-white",
+                  "flex-1 bg-green-700 hover:bg-green-800 text-white",
                   displayStatus === 'going' && "ring-2 ring-green-300"
                 )}
                 data-testid={`button-going-${event.id}`}
@@ -224,8 +224,8 @@ export function EventCard({ event, currentUserId }: EventCardProps) {
                 onClick={() => handleAttendanceClick('maybe')}
                 disabled={isUpdating}
                 className={cn(
-                  "flex-1 bg-yellow-500 hover:bg-yellow-600 text-white",
-                  displayStatus === 'maybe' && "ring-2 ring-yellow-300"
+                  "flex-1 bg-amber-700 hover:bg-amber-800 text-white",
+                  displayStatus === 'maybe' && "ring-2 ring-amber-300"
                 )}
                 data-testid={`button-maybe-${event.id}`}
               >
@@ -236,7 +236,7 @@ export function EventCard({ event, currentUserId }: EventCardProps) {
                 onClick={() => handleAttendanceClick('not_going')}
                 disabled={isUpdating}
                 className={cn(
-                  "flex-1 bg-red-500 hover:bg-red-600 text-white",
+                  "flex-1 bg-red-600 hover:bg-red-700 text-white",
                   displayStatus === 'not_going' && "ring-2 ring-red-300"
                 )}
                 data-testid={`button-not-going-${event.id}`}

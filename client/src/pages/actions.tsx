@@ -966,7 +966,7 @@ export default function Actions() {
                   value={newAction.title}
                   onChange={(e) => setNewAction(prev => ({ ...prev, title: e.target.value }))}
                   placeholder={uiText("What's your action about?")}
-                  className="bg-white border-gray-300 text-black placeholder:text-gray-400"
+                  className="bg-white border-gray-300 text-black placeholder:text-gray-500"
                   data-testid="input-action-title"
                 />
               </div>
@@ -977,7 +977,7 @@ export default function Actions() {
                   value={newAction.description}
                   onChange={(e) => setNewAction(prev => ({ ...prev, description: e.target.value }))}
                   placeholder={uiText("Tell your kliq what to expect")}
-                  className="bg-white border-gray-300 text-black placeholder:text-gray-400 resize-none"
+                  className="bg-white border-gray-300 text-black placeholder:text-gray-500 resize-none"
                   rows={3}
                   data-testid="input-action-description"
                 />

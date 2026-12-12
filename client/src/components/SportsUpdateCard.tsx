@@ -48,10 +48,10 @@ interface SportsUpdateCardProps {
 }
 
 function getPositionStyle(position: number) {
-  if (position === 1) return 'bg-amber-500 text-white';
-  if (position === 2) return 'bg-gray-400 text-white';
+  if (position === 1) return 'bg-amber-400 text-black';
+  if (position === 2) return 'bg-gray-300 text-gray-900';
   if (position === 3) return 'bg-amber-700 text-white';
-  return 'bg-gray-200 text-gray-600';
+  return 'bg-gray-200 text-gray-800';
 }
 
 export function SportsUpdateCard({ update }: SportsUpdateCardProps) {
@@ -73,7 +73,7 @@ function IndividualSportCardContent({ update }: { update: IndividualSportsUpdate
         <div className="flex items-center justify-between mb-2 sm:mb-3">
           <div className="flex items-center gap-1.5 sm:gap-2">
             <span className="text-base sm:text-lg">{update.sportIcon}</span>
-            <span className="text-xs sm:text-sm font-semibold text-emerald-500 uppercase tracking-wide" data-testid="text-sport-type">
+            <span className="text-xs sm:text-sm font-semibold text-emerald-700 uppercase tracking-wide" data-testid="text-sport-type">
               {update.sportName}
             </span>
           </div>
@@ -139,7 +139,7 @@ function IndividualSportCardContent({ update }: { update: IndividualSportsUpdate
           )}
 
           {update.topFive.length === 0 && (
-            <div className="text-xs text-gray-400 italic">
+            <div className="text-xs text-gray-600 italic">
               {uiText("Leaderboard not yet available")}
             </div>
           )}
@@ -173,7 +173,7 @@ function TeamSportCardContent({ update }: { update: TeamSportsUpdate }) {
         <div className="flex items-center justify-between mb-2 sm:mb-3">
           <div className="flex items-center gap-1.5 sm:gap-2">
             <Zap className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-emerald-500" />
-            <span className="text-xs sm:text-sm font-semibold text-emerald-500 uppercase tracking-wide" data-testid="text-sport-type">
+            <span className="text-xs sm:text-sm font-semibold text-emerald-700 uppercase tracking-wide" data-testid="text-sport-type">
               {update.sport}
             </span>
           </div>

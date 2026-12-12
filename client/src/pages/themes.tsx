@@ -7,6 +7,7 @@ import { enterpriseFetch } from "@/lib/enterprise/enterpriseFetch";
 import { PageWrapper } from "@/components/PageWrapper";
 import { useUiLanguage } from "@/i18n/interfaceText";
 import { applySavedTheme } from "@/hooks/useTheme";
+import { getAccessibleForeground } from "@/lib/colorUtils";
 
 export default function Themes() {
   useUiLanguage();
@@ -82,23 +83,14 @@ export default function Themes() {
     saveThemeMutation.mutate(defaultTheme);
   };
 
-  // Helper function to determine if a color is light or dark
-  const isLightColor = (hex: string) => {
-    const r = parseInt(hex.slice(1, 3), 16);
-    const g = parseInt(hex.slice(3, 5), 16);
-    const b = parseInt(hex.slice(5, 7), 16);
-    const brightness = (r * 299 + g * 587 + b * 114) / 1000;
-    return brightness > 128;
-  };
-
   // Generate random hex color
   const getRandomColor = () => {
     return "#" + Math.floor(Math.random() * 16777215).toString(16).padStart(6, '0');
   };
 
-  // Generate contrasting text color for readability
+  // Generate WCAG AA (>= 4.5:1) contrasting text color for readability
   const getContrastingTextColor = (backgroundColor: string) => {
-    return isLightColor(backgroundColor) ? "#000000" : "#FFFFFF";
+    return getAccessibleForeground(backgroundColor);
   };
 
   const handleSurpriseMe = () => {

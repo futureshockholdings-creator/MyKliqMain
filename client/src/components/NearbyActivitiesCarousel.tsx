@@ -204,13 +204,13 @@ export function NearbyActivitiesCarousel() {
 
       <div className="flex gap-2">
         <div className="relative flex-1 max-w-xs">
-          <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+          <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-600" />
           <Input
             placeholder={uiText("Postal / Zip Code")}
             value={postalInput}
             onChange={(e) => setPostalInput(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && handleSearch()}
-            className="pl-9 bg-white border-gray-300 text-gray-900 placeholder:text-gray-400"
+            className="pl-9 bg-white border-gray-300 text-gray-900 placeholder:text-gray-500"
           />
         </div>
         <Button onClick={handleSearch} disabled={!postalInput.trim() || isLoading} size="sm">
@@ -285,7 +285,7 @@ export function NearbyActivitiesCarousel() {
             <div className="flex-shrink-0 w-40 snap-start flex items-center justify-center">
               <button
                 onClick={handleShowMore}
-                className="flex flex-col items-center gap-2 p-4 rounded-xl border-2 border-dashed border-gray-200 text-gray-400 hover:border-primary/40 hover:text-primary transition-colors w-full h-full min-h-[200px]"
+                className="flex flex-col items-center gap-2 p-4 rounded-xl border-2 border-dashed border-gray-300 text-gray-600 hover:border-primary/40 hover:text-primary transition-colors w-full h-full min-h-[200px]"
               >
                 <Plus className="h-6 w-6" />
                 <span className="text-xs font-medium text-center">{uiText("Show More")}</span>

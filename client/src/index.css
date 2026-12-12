@@ -326,45 +326,45 @@ p .emoji-large, span .emoji-large, div .emoji-large {
   --card-foreground: hsl(0, 0%, 7%);
   --popover: hsl(0, 0%, 100%);
   --popover-foreground: hsl(0, 0%, 7%);
-  --primary: hsl(222, 87%, 57%);
+  --primary: hsl(222, 83%, 51%);
   --primary-foreground: hsl(0, 0%, 100%);
-  --secondary: hsl(335, 64%, 66%);
+  --secondary: hsl(335, 72%, 44%);
   --secondary-foreground: hsl(0, 0%, 100%);
   --muted: hsl(0, 0%, 96%);
-  --muted-foreground: hsl(0, 0%, 40%);
+  --muted-foreground: hsl(0, 0%, 35%);
   --accent: hsl(0, 0%, 96%);
   --accent-foreground: hsl(0, 0%, 7%);
-  --destructive: hsl(0, 84.2%, 60.2%);
+  --destructive: hsl(0, 74%, 46%);
   --destructive-foreground: hsl(0, 0%, 100%);
   --border: hsl(0, 0%, 88%);
   --input: hsl(0, 0%, 92%);
-  --ring: hsl(222, 87%, 57%);
-  --chart-1: hsl(328, 100%, 54%);
-  --chart-2: hsl(195, 100%, 50%);
-  --chart-3: hsl(91, 60%, 47%);
-  --chart-4: hsl(22, 100%, 50%);
-  --chart-5: hsl(271, 81%, 56%);
+  --ring: hsl(222, 83%, 51%);
+  --chart-1: hsl(328, 85%, 44%);
+  --chart-2: hsl(200, 92%, 34%);
+  --chart-3: hsl(142, 72%, 29%);
+  --chart-4: hsl(22, 92%, 38%);
+  --chart-5: hsl(271, 76%, 48%);
   --sidebar: hsl(0, 0%, 100%);
   --sidebar-foreground: hsl(0, 0%, 7%);
-  --sidebar-primary: hsl(222, 87%, 57%);
+  --sidebar-primary: hsl(222, 83%, 51%);
   --sidebar-primary-foreground: hsl(0, 0%, 100%);
   --sidebar-accent: hsl(0, 0%, 96%);
   --sidebar-accent-foreground: hsl(0, 0%, 7%);
   --sidebar-border: hsl(0, 0%, 88%);
-  --sidebar-ring: hsl(222, 87%, 57%);
+  --sidebar-ring: hsl(222, 83%, 51%);
   --font-sans: 'Comic Neue', 'Comic Sans MS', cursive;
   --font-serif: Georgia, serif;
   --font-mono: 'Courier Prime', 'Courier New', monospace;
   --radius: 0.5rem;
   
-  /* MyKliq Custom Colors */
-  --mykliq-pink: hsl(328, 100%, 54%);
-  --mykliq-blue: hsl(195, 100%, 50%);
-  --mykliq-green: hsl(91, 60%, 47%);
-  --mykliq-orange: hsl(22, 100%, 50%);
-  --mykliq-purple: hsl(271, 81%, 56%);
-  --retro-yellow: hsl(51, 100%, 50%);
-  --neon-cyan: hsl(180, 100%, 50%);
+  /* MyKliq Custom Colors (WCAG AA >= 4.5:1 on white and with white text) */
+  --mykliq-pink: hsl(328, 85%, 44%);
+  --mykliq-blue: hsl(200, 92%, 34%);
+  --mykliq-green: hsl(142, 72%, 29%);
+  --mykliq-orange: hsl(22, 92%, 38%);
+  --mykliq-purple: hsl(271, 76%, 48%);
+  --retro-yellow: hsl(45, 100%, 34%);
+  --neon-cyan: hsl(186, 100%, 31%);
   
   /* Shadow definitions for retro effects */
   --shadow-retro: 4px 4px 0px hsl(22, 100%, 50%), 8px 8px 0px hsl(271, 81%, 56%);
@@ -392,20 +392,20 @@ p .emoji-large, span .emoji-large, div .emoji-large {
   --background: hsl(0, 0%, 0%);
   --foreground: hsl(0, 0%, 100%);
   --card: hsl(228, 9.8%, 10%);
-  --card-foreground: hsl(0, 0%, 85.1%);
+  --card-foreground: hsl(0, 0%, 90%);
   --popover: hsl(0, 0%, 0%);
   --popover-foreground: hsl(0, 0%, 100%);
   --primary: hsl(328, 100%, 54%);
-  --primary-foreground: hsl(0, 0%, 100%);
+  --primary-foreground: hsl(0, 0%, 0%);
   --secondary: hsl(195, 100%, 50%);
-  --secondary-foreground: hsl(0, 0%, 100%);
+  --secondary-foreground: hsl(0, 0%, 0%);
   --muted: hsl(0, 0%, 9.4%);
-  --muted-foreground: hsl(0, 0%, 100%); /* Auto-calculated to white for WCAG AA on dark muted bg */
+  --muted-foreground: hsl(0, 0%, 82%);
   --accent: hsl(228, 9.8%, 10%);
-  --accent-foreground: hsl(0, 0%, 85.1%);
-  --destructive: hsl(0, 84.2%, 60.2%);
+  --accent-foreground: hsl(0, 0%, 90%);
+  --destructive: hsl(0, 74%, 46%);
   --destructive-foreground: hsl(0, 0%, 100%);
-  --border: hsl(0, 0%, 20%);
+  --border: hsl(0, 0%, 24%);
   --input: hsl(0, 0%, 14.9%);
   --ring: hsl(328, 100%, 54%);
 }

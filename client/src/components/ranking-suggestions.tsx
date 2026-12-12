@@ -263,7 +263,7 @@ export function RankingSuggestions({ onRankingChange }: RankingSuggestionsProps)
           onClick={handleGenerate}
           disabled={isGenerating}
           data-testid="button-generate-suggestions"
-          className="bg-green-600 text-white hover:bg-green-700 disabled:bg-green-600/50 disabled:text-white/70"
+          className="bg-green-700 text-white hover:bg-green-800 disabled:bg-green-700/50 disabled:text-white/70"
         >
           {isGenerating ? uiText("Analyzing...") : uiText("Analyze Interactions")}
         </Button>

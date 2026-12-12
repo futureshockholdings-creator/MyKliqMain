@@ -818,7 +818,7 @@ export function MediaUpload({ open, onOpenChange, onSuccess, type, userId }: Med
                     <Button
                       onClick={uploadCapturedMedia}
                       disabled={isUploading}
-                      className="flex-1 bg-green-600 hover:bg-green-700 text-white"
+                      className="flex-1 bg-green-700 hover:bg-green-800 text-white"
                       data-testid="button-upload-captured"
                     >
                       <Upload className="w-4 h-4 mr-2" />

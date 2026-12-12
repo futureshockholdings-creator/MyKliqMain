@@ -11,6 +11,7 @@ import { resolveAssetUrl } from "@/lib/apiConfig";
 import { apiRequest } from "@/lib/queryClient";
 import { uiText, useUiLanguage } from "@/i18n/interfaceText";
 import { getGlitterBackground } from "@/lib/glitterBackground";
+import { ensureContrast } from "@/lib/colorUtils";
 
 interface ThemeEditorProps {
   theme?: UserTheme | null;
@@ -92,7 +93,7 @@ export function ThemeEditor({ theme, onSave, onReset, onSurpriseMe, isSaving = f
         </CardHeader>
         <CardContent className="space-y-4">
           <div>
-            <Label className="text-gray-400">{uiText("Primary Color")}</Label>
+            <Label className="text-muted-foreground">{uiText("Primary Color")}</Label>
             <div className="flex gap-2 mt-1">
               <input
                 type="color"
@@ -109,7 +110,7 @@ export function ThemeEditor({ theme, onSave, onReset, onSurpriseMe, isSaving = f
           </div>
           
           <div>
-            <Label className="text-gray-400">{uiText("Secondary Color")}</Label>
+            <Label className="text-muted-foreground">{uiText("Secondary Color")}</Label>
             <div className="flex gap-2 mt-1">
               <input
                 type="color"
@@ -137,7 +138,7 @@ export function ThemeEditor({ theme, onSave, onReset, onSurpriseMe, isSaving = f
         </CardHeader>
         <CardContent className="space-y-4">
           <div>
-            <Label className="text-gray-400">{uiText("Background Type")}</Label>
+            <Label className="text-muted-foreground">{uiText("Background Type")}</Label>
             <Select 
               value={currentTheme.backgroundType || "solid"} 
               onValueChange={(value) => updateTheme('backgroundType', value)}
@@ -157,7 +158,7 @@ export function ThemeEditor({ theme, onSave, onReset, onSurpriseMe, isSaving = f
 
           {(currentTheme.backgroundType === 'solid' || currentTheme.backgroundType === 'glitter') && (
             <div>
-              <Label className="text-gray-400">{uiText("Background Color")}</Label>
+              <Label className="text-muted-foreground">{uiText("Background Color")}</Label>
               <div className="flex gap-2 mt-1">
                 <input
                   type="color"
@@ -186,7 +187,7 @@ export function ThemeEditor({ theme, onSave, onReset, onSurpriseMe, isSaving = f
           {currentTheme.backgroundType === 'gradient' && (
             <>
               <div>
-                <Label className="text-gray-400">{uiText("Gradient Start")}</Label>
+                <Label className="text-muted-foreground">{uiText("Gradient Start")}</Label>
                 <div className="flex gap-2 mt-1">
                   <input
                     type="color"
@@ -202,7 +203,7 @@ export function ThemeEditor({ theme, onSave, onReset, onSurpriseMe, isSaving = f
                 </div>
               </div>
               <div>
-                <Label className="text-gray-400">{uiText("Gradient End")}</Label>
+                <Label className="text-muted-foreground">{uiText("Gradient End")}</Label>
                 <div className="flex gap-2 mt-1">
                   <input
                     type="color"
@@ -222,7 +223,7 @@ export function ThemeEditor({ theme, onSave, onReset, onSurpriseMe, isSaving = f
 
           {currentTheme.backgroundType === 'pattern' && (
             <div>
-              <Label className="text-gray-400">{uiText("Pattern Style")}</Label>
+              <Label className="text-muted-foreground">{uiText("Pattern Style")}</Label>
               <Select 
                 value={currentTheme.backgroundPattern || "dots"} 
                 onValueChange={(value) => updateTheme('backgroundPattern', value)}
@@ -243,7 +244,7 @@ export function ThemeEditor({ theme, onSave, onReset, onSurpriseMe, isSaving = f
           {currentTheme.backgroundType === 'image' && (
             <div className="space-y-4">
               <div>
-                <Label className="text-gray-400">{uiText("Background Image")}</Label>
+                <Label className="text-muted-foreground">{uiText("Background Image")}</Label>
                 {(currentTheme as any).backgroundImageUrl ? (
                   <div className="mt-2 space-y-2">
                     <div className="relative w-full h-28 rounded-lg overflow-hidden border border-gray-600">
@@ -307,7 +308,7 @@ export function ThemeEditor({ theme, onSave, onReset, onSurpriseMe, isSaving = f
               </div>
 
               <div>
-                <Label className="text-gray-400">{uiText("Image Fit")}</Label>
+                <Label className="text-muted-foreground">{uiText("Image Fit")}</Label>
                 <Select
                   value={(currentTheme as any).backgroundImageFit || "cover"}
                   onValueChange={(value) => updateTheme('backgroundImageFit', value)}
@@ -337,7 +338,7 @@ export function ThemeEditor({ theme, onSave, onReset, onSurpriseMe, isSaving = f
         </CardHeader>
         <CardContent className="space-y-4">
           <div>
-            <Label className="text-gray-400">{uiText("Font Family")}</Label>
+            <Label className="text-muted-foreground">{uiText("Font Family")}</Label>
             <Select value={currentTheme.fontFamily || "comic"} onValueChange={(value) => updateTheme('fontFamily', value)}>
               <SelectTrigger className="bg-gray-700 border-gray-600 text-white">
                 <SelectValue />
@@ -354,7 +355,7 @@ export function ThemeEditor({ theme, onSave, onReset, onSurpriseMe, isSaving = f
           </div>
           
           <div>
-            <Label className="text-gray-400">{uiText("Font Color")}</Label>
+            <Label className="text-muted-foreground">{uiText("Font Color")}</Label>
             <div className="flex gap-2 mt-1">
               <input
                 type="color"
@@ -382,7 +383,7 @@ export function ThemeEditor({ theme, onSave, onReset, onSurpriseMe, isSaving = f
         </CardHeader>
         <CardContent className="space-y-4">
           <div>
-            <Label className="text-gray-400">{uiText("Background Color")}</Label>
+            <Label className="text-gray-200">{uiText("Background Color")}</Label>
             <div className="flex gap-2 mt-1">
               <input
                 type="color"
@@ -399,7 +400,7 @@ export function ThemeEditor({ theme, onSave, onReset, onSurpriseMe, isSaving = f
           </div>
           
           <div>
-            <Label className="text-gray-400">{uiText("Active Tab Color")}</Label>
+            <Label className="text-gray-200">{uiText("Active Tab Color")}</Label>
             <div className="flex gap-2 mt-1">
               <input
                 type="color"
@@ -429,7 +430,13 @@ export function ThemeEditor({ theme, onSave, onReset, onSurpriseMe, isSaving = f
               ...(currentTheme.backgroundType === "glitter"
                 ? getGlitterBackground(currentTheme.backgroundColor)
                 : { background: `linear-gradient(45deg, ${currentTheme.primaryColor || "#FF1493"}, ${currentTheme.secondaryColor || "#00BFFF"})` }),
-              color: currentTheme.fontColor || "#FFFFFF",
+              color: ensureContrast(
+                currentTheme.fontColor || "#FFFFFF",
+                currentTheme.backgroundType === "glitter"
+                  ? (currentTheme.backgroundColor || "#000000")
+                  : (currentTheme.primaryColor || "#FF1493"),
+                4.5
+              ),
               fontFamily: (currentTheme.fontFamily || "comic") === "comic" ? "Comic Sans MS, cursive" :
                           currentTheme.fontFamily === "helvetica" ? "Helvetica, sans-serif" :
                           currentTheme.fontFamily === "arial" ? "Arial, Helvetica, sans-serif" :
@@ -439,7 +446,7 @@ export function ThemeEditor({ theme, onSave, onReset, onSurpriseMe, isSaving = f
             }}
           >
             <p className="font-bold mb-2">{uiText("Your theme preview")}</p>
-            <p className="text-sm opacity-80">{uiText("This is how your posts will look")}</p>
+            <p className="text-sm opacity-90">{uiText("This is how your posts will look")}</p>
           </div>
         </CardContent>
       </Card>
@@ -449,7 +456,7 @@ export function ThemeEditor({ theme, onSave, onReset, onSurpriseMe, isSaving = f
         <Button
           onClick={handleSave}
           disabled={isSaving}
-          className="flex-1 bg-green-600 hover:bg-green-700 text-white font-bold disabled:opacity-50 disabled:cursor-not-allowed"
+          className="flex-1 bg-green-700 hover:bg-green-800 text-white font-bold disabled:opacity-50 disabled:cursor-not-allowed"
           data-testid="button-save-theme"
         >
           {isSaving ? uiText("Saving...") : uiText("💾 Save Theme")}

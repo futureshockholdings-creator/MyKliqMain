@@ -480,7 +480,7 @@ export default function AdsManager() {
                             </div>
                           )}
 
-                          <div className="text-xs text-gray-400">
+                          <div className="text-xs text-muted-foreground">
                             {uiText("Submitted: {{date}}", { date: formatNativeDate(app.submittedAt || 0) })}
                           </div>
                         </div>

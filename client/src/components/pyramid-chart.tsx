@@ -286,7 +286,7 @@ export const PyramidChart = forwardRef<HTMLDivElement, PyramidChartProps>(functi
                 e.stopPropagation();
                 onVideoCall([friend.id]);
               }}
-              className={cn(rowStyle.actionBtn, "p-0 bg-red-500 hover:bg-red-600 text-white rounded-full shadow-lg")}
+              className={cn(rowStyle.actionBtn, "p-0 bg-red-600 hover:bg-red-700 text-white rounded-full shadow-lg")}
               data-testid={`button-video-call-${friend.id}`}
             >
               <Phone className={rowStyle.actionIcon} />
@@ -394,7 +394,7 @@ export const PyramidChart = forwardRef<HTMLDivElement, PyramidChartProps>(functi
               variant="outline" 
               size="sm"
               onClick={onJoinKliq}
-              className="border-blue-500 text-blue-500 hover:bg-blue-500 hover:text-white"
+              className="border-blue-600 text-blue-600 hover:bg-blue-600 hover:text-white"
               data-testid="button-join-kliq"
             >
               <Users className="w-4 h-4 mr-2" />
@@ -410,8 +410,8 @@ export const PyramidChart = forwardRef<HTMLDivElement, PyramidChartProps>(functi
               onClick={onCloseKliq}
               disabled={isClosingKliq}
               className={kliqClosed 
-                ? "bg-green-600 hover:bg-green-700 text-white" 
-                : "border-orange-500 text-orange-500 hover:bg-orange-500 hover:text-white"
+                ? "bg-green-700 hover:bg-green-800 text-white" 
+                : "border-orange-700 text-orange-700 hover:bg-orange-700 hover:text-white"
               }
               data-testid="button-open-close-kliq"
             >
