@@ -873,21 +873,11 @@ export function MediaUpload({ open, onOpenChange, onSuccess, type, userId }: Med
                 onGetUploadParameters={handleGetUploadParameters}
                 onComplete={handleUploadComplete}
                 completionMessage={videoPreparationMessage}
-                buttonClassName="bg-white text-black border-2 border-black hover:bg-gray-50 w-full sm:w-auto"
+                buttonClassName="bg-white text-black border-2 border-black hover:bg-gray-50 w-full"
               >
                 <Upload className="w-4 h-4 mr-2" />
                 {uiText("📸 Add Photos & Videos")}
               </ObjectUploader>
-              
-              <Button
-                onClick={startCamera}
-                disabled={isMediaBusy || isUploading || cameraMode !== "off" || !!capturedMedia || !!uploadedMedia}
-                className="bg-blue-600 hover:bg-blue-700 text-white border-2 border-blue-700 w-full sm:w-auto"
-                data-testid="button-access-camera"
-              >
-                <Camera className="w-4 h-4 mr-2" />
-                {uiText("Access Camera")}
-              </Button>
             </div>
 
             {/* Action Buttons */}
