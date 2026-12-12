@@ -217,26 +217,26 @@ function Navigation({ currentPath }: { currentPath: string }) {
         ref={mobileNavigationRef}
         className="mobile-navigation-bar flex md:hidden fixed left-1/2 -translate-x-1/2 w-[calc(100%-1rem)] max-w-[540px] bg-card border-2 border-primary rounded-[2rem] shadow-xl z-50 px-2"
       >
-        <div className="mobile-navigation-scroll flex items-center gap-0.5 w-full overflow-x-auto py-1">
+        <div className="mobile-navigation-scroll flex items-center gap-0.5 w-full overflow-x-auto py-2">
           <div className="flex items-center gap-0.5 mx-auto">
             {/* Notification Bell */}
             <button
               onClick={toggleNotificationPanel}
               className={cn(
-                "mobile-navigation-item flex flex-col items-center px-2 py-1.5 transition-colors rounded-xl min-h-11 relative flex-shrink-0",
+                "mobile-navigation-item flex flex-col items-center px-2 py-2 transition-colors rounded-xl min-h-12 relative flex-shrink-0",
                 "text-muted-foreground hover:text-foreground hover:bg-muted/50"
               )}
               data-testid="notification-bell"
             >
               {getTotalUnreadCount() > 0 && (
-                <div className="absolute top-0 right-0.5 h-4 min-w-4 px-1 bg-destructive rounded-full flex items-center justify-center">
+                <div className="absolute top-0.5 right-0.5 h-4 min-w-4 px-1 bg-destructive rounded-full flex items-center justify-center">
                   <span className="text-[9px] text-destructive-foreground font-bold leading-none">
                     {getTotalUnreadCount() > 99 ? `${formatDisplayNumber(99)}+` : formatDisplayNumber(getTotalUnreadCount())}
                   </span>
                 </div>
               )}
-              <Bell className="h-5 w-5" />
-              <span className="main-navigation-caption text-[10px] mt-0.5">{t('navigation.alerts')}</span>
+              <Bell className="h-6 w-6" />
+              <span className="main-navigation-caption text-[11px] mt-1">{t('navigation.alerts')}</span>
             </button>
 
             {navItems.map((item) => {
@@ -246,18 +246,18 @@ function Navigation({ currentPath }: { currentPath: string }) {
                   key={item.path}
                   onClick={() => handleNavigation(item.path, item.path === "/settings")}
                   className={cn(
-                    "mobile-navigation-item flex flex-col items-center px-2 py-1.5 transition-colors rounded-xl min-h-11 relative flex-shrink-0",
+                    "mobile-navigation-item flex flex-col items-center px-2 py-2 transition-colors rounded-xl min-h-12 relative flex-shrink-0",
                     isActive ? "text-primary bg-primary/10" : "text-muted-foreground hover:text-foreground hover:bg-muted/50"
                   )}
                   data-testid={`nav-${item.tab}`}
                 >
                   {item.badgeType && (
-                    <div className="absolute top-0 right-0.5">
+                    <div className="absolute top-0.5 right-0.5">
                       <NotificationBadge type={item.badgeType} showIcon={false} showCount={true} className={cn("h-4 w-4 text-[9px]", item.badgeType === "messages" && "-right-0.5")} />
                     </div>
                   )}
-                  <item.icon className="h-5 w-5" />
-                  <span className="main-navigation-caption text-[10px] mt-0.5 text-center">{item.label}</span>
+                  <item.icon className="h-6 w-6" />
+                  <span className="main-navigation-caption text-[11px] mt-1 text-center">{item.label}</span>
                 </button>
               );
             })}

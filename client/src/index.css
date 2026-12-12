@@ -43,7 +43,7 @@ html, body {
 .mobile-navigation-bar {
   bottom: calc(0.75rem + env(safe-area-inset-bottom));
   height: auto;
-  min-height: 3.75rem;
+  min-height: 4.5rem;
 }
 
 .mobile-navigation-scroll {
