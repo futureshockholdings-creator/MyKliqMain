@@ -426,7 +426,10 @@ export function LiveStreamCard({ action, currentUserId }: LiveStreamCardProps) {
     setChatMessage("");
   };
 
+  const isOwnAction = Boolean(userData?.id && (action.userId ?? action.author?.id) === userData.id);
+
   const handleLike = () => {
+    if (!userData?.id || isOwnAction || likeActionMutation.isPending) return;
     likeActionMutation.mutate(action.id);
   };
 
@@ -661,6 +664,7 @@ export function LiveStreamCard({ action, currentUserId }: LiveStreamCardProps) {
                 size="sm"
                 variant="ghost"
                 onClick={handleLike}
+                disabled={!userData?.id || isOwnAction || likeActionMutation.isPending}
                 className={cn(
                   "p-0 h-auto transition-colors",
                   isLiked

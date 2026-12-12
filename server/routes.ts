@@ -9196,39 +9196,39 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const userId = req.user.claims.sub;
       const { actionId } = req.params;
+      const action = await storage.getActionById(actionId);
+      if (!action) {
+        return res.status(404).json({ message: 'Video not found' });
+      }
+      if (action.userId === userId) {
+        return res.status(403).json({ message: 'You cannot like your own video' });
+      }
       
       const result = await storage.toggleActionLike(actionId, userId);
       
       // Create notification for the action author if it's a new like
       console.log(`[Action Like Notification] actionId=${actionId}, likerId=${userId}, liked=${result?.liked}`);
-      if (result?.liked) {
-        const action = await storage.getActionById(actionId);
-        console.log(`[Action Like Notification] actionFound=${!!action}, actionOwnerId=${action?.userId}, isSelfLike=${action?.userId === userId}`);
-        if (action) {
-          const liker = await storage.getUser(userId);
-          const likerName = liker?.firstName && liker?.lastName 
-            ? `${liker.firstName} ${liker.lastName}` 
-            : liker?.username || 'Someone';
-          try {
-            const notification = await notificationService.createLikeNotification({
-              userId: action.userId,
-              type: 'post_like',
-              title: 'Video liked',
-              message: `${likerName} liked your video "${action.title}"`,
-              relatedId: actionId,
-              relatedType: 'action',
-              isRead: false
-            }, userId);
-            console.log(`[Action Like Notification] Created notification:`, notification?.id);
-            if (notification && (app as any).broadcastNotification) {
-              (app as any).broadcastNotification(action.userId);
-            }
-          } catch (notifErr) {
-            console.error(`[Action Like Notification] Failed to create notification:`, notifErr);
+      if (result?.liked && action.userId !== userId) {
+        const liker = await storage.getUser(userId);
+        const likerName = liker?.firstName && liker?.lastName 
+          ? `${liker.firstName} ${liker.lastName}` 
+          : liker?.username || 'Someone';
+        try {
+          const notification = await notificationService.createLikeNotification({
+            userId: action.userId,
+            type: 'post_like',
+            title: 'Video liked',
+            message: `${likerName} liked your video "${action.title}"`,
+            relatedId: actionId,
+            relatedType: 'action',
+            isRead: false
+          }, userId);
+          console.log(`[Action Like Notification] Created notification:`, notification?.id);
+          if (notification && (app as any).broadcastNotification) {
+            (app as any).broadcastNotification(action.userId);
           }
-
-        } else {
-          console.log(`[Action Like Notification] Skipped: action not found or self-like`);
+        } catch (notifErr) {
+          console.error(`[Action Like Notification] Failed to create notification:`, notifErr);
         }
       }
       
