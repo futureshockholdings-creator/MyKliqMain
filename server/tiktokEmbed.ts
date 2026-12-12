@@ -23,13 +23,25 @@ async function resolveVideoUrl(input: string): Promise<string | null> {
         method: 'GET',
         redirect: 'manual',
         signal: controller.signal,
-        headers: { Accept: 'text/html' },
+        headers: {
+          'User-Agent':
+            'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1',
+          Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+          'Accept-Language': 'en-US,en;q=0.9',
+        },
       });
       const location = response.headers.get('location');
       await response.body?.cancel();
-      if (![301, 302, 303, 307, 308].includes(response.status) || !location) return null;
-      const next = parseTikTokUrl(new URL(location, current).href);
-      if (!next) return null;
+      if (![301, 302, 303, 307, 308].includes(response.status) || !location) {
+        console.warn(`[TikTokResolve] Non-redirect hop ${redirects}: status=${response.status} host=${current.hostname} path=${current.pathname}`);
+        return null;
+      }
+      const resolvedNext = new URL(location, current);
+      const next = parseTikTokUrl(resolvedNext.href);
+      if (!next) {
+        console.warn(`[TikTokResolve] Rejected redirect host=${resolvedNext.hostname} path=${resolvedNext.pathname}`);
+        return null;
+      }
       current = next;
     }
     if (!tikTokVideoId(current.href) && !isTikTokPhotoUrl(current.href)) return null;
@@ -76,11 +88,14 @@ export const resolveTikTokEmbed: RequestHandler = async (req, res) => {
     if (videoId) {
       res.json({ videoId, contentType: 'video' });
     } else if (url && isTikTokPhotoUrl(url)) {
+      console.log(`[TikTokResolve] Resolved photo post: ${url}`);
       res.json({ videoId: null, contentType: 'photo', canonicalUrl: url });
     } else {
+      console.warn(`[TikTokResolve] Resolved unknown (canonical=${url || 'null'})`);
       res.json({ videoId: null, contentType: 'unknown' });
     }
-  } catch {
+  } catch (err) {
+    console.warn(`[TikTokResolve] Error:`, err instanceof Error ? err.message : err);
     res.status(502).json({ message: 'TikTok could not be reached.' });
   }
 };

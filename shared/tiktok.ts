@@ -14,12 +14,21 @@ export function parseTikTokUrl(value: string): URL | null {
 
 export function tikTokVideoId(value: string): string | null {
   const url = parseTikTokUrl(value);
-  return url?.pathname.match(/^\/@[\w.-]+\/video\/(\d{10,25})\/?$/)?.[1] ?? null;
+  if (!url) return null;
+  return (
+    url.pathname.match(/^\/@[\w.-]+\/video\/(\d{10,25})\/?$/)?.[1] ??
+    url.pathname.match(/^\/(?:video|v)\/(\d{10,25})(?:\.html)?\/?$/)?.[1] ??
+    null
+  );
 }
 
 export function isTikTokPhotoUrl(value: string): boolean {
   const url = parseTikTokUrl(value);
-  return Boolean(url?.pathname.match(/^\/@[\w.-]+\/photo\/(\d{10,25})\/?$/));
+  if (!url) return false;
+  return (
+    /^\/@[\w.-]+\/photo\/(\d{10,25})\/?$/.test(url.pathname) ||
+    /^\/photo\/(\d{10,25})\/?$/.test(url.pathname)
+  );
 }
 
 export function isTikTokShortLink(value: string): boolean {
