@@ -7,7 +7,7 @@ interface PageWrapperProps {
   showFooter?: boolean;
 }
 
-export function PageWrapper({ children, className, showFooter = true }: PageWrapperProps) {
+export function PageWrapper({ children, className, showFooter = false }: PageWrapperProps) {
   return (
     <div className={cn("min-h-screen flex flex-col", className)}>
       <main className="flex-1">

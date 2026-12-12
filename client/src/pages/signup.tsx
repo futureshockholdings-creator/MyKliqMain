@@ -12,6 +12,7 @@ import { useSignupSteps } from "@/hooks/useSignupSteps";
 import { useInstallBannerInset } from "@/hooks/useInstallBannerInset";
 import { ArrowLeft, User, Calendar, Phone, Mail } from "lucide-react";
 import { uiText, useUiLanguage } from "@/i18n/interfaceText";
+import Footer from "@/components/Footer";
 
 export default function Signup() {
   useUiLanguage();
@@ -508,6 +509,7 @@ export default function Signup() {
             </div>
           </CardContent>
         </Card>
+        <Footer />
       </div>
     </div>
   );

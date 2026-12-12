@@ -164,7 +164,7 @@ export default function Profile() {
   console.log('[Profile Render] backgroundImageUrl:', typedUser.backgroundImageUrl, '-> resolved:', resolvedBackgroundUrl);
 
   return (
-    <PageWrapper>
+    <PageWrapper showFooter={true}>
       {/* Onboarding invite modal — full-screen takeover shown once after signup */}
       {hasInviteInfo && showOnboardingModal && (
         <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-background/95 backdrop-blur-sm p-6">
