@@ -254,6 +254,57 @@ function drawBrushHighlight(
   ctx.restore();
 }
 
+function wrapCanvasText(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  maxWidth: number
+): string[] {
+  const paragraphs = text.split("\n");
+  const result: string[] = [];
+
+  for (const paragraph of paragraphs) {
+    const words = paragraph.trim().split(/\s+/).filter(Boolean);
+    if (words.length === 0) continue;
+
+    let currentLine = "";
+    for (const word of words) {
+      const candidate = currentLine ? `${currentLine} ${word}` : word;
+      if (ctx.measureText(candidate).width <= maxWidth) {
+        currentLine = candidate;
+        continue;
+      }
+
+      if (currentLine) {
+        result.push(currentLine);
+        currentLine = "";
+      }
+
+      // If a single word is wider than maxWidth, break it across lines so it never overflows
+      if (ctx.measureText(word).width > maxWidth) {
+        let chunk = "";
+        for (const char of Array.from(word)) {
+          const nextChunk = chunk + char;
+          if (chunk && ctx.measureText(nextChunk).width > maxWidth) {
+            result.push(chunk);
+            chunk = char;
+          } else {
+            chunk = nextChunk;
+          }
+        }
+        currentLine = chunk;
+      } else {
+        currentLine = word;
+      }
+    }
+
+    if (currentLine) {
+      result.push(currentLine);
+    }
+  }
+
+  return result;
+}
+
 function renderSceneToCanvas(
   canvas: HTMLCanvasElement,
   img: HTMLImageElement,
@@ -300,13 +351,15 @@ function renderSceneToCanvas(
     } else {
       const fontMeta = FONT_FAMILIES[layer.fontKey] || FONT_FAMILIES.impact;
       const displayText = layer.fontKey === "impact" ? layer.text.toUpperCase() : layer.text;
-      const lines = displayText.split("\n").filter((l) => l.length > 0);
+
+      ctx.font = `${fontMeta.weight} ${fontSize}px ${fontMeta.css}`;
+      const maxTextWidth = Math.max(fontSize * 2, w * 0.86 - fontSize * 0.6);
+      const lines = wrapCanvasText(ctx, displayText, maxTextWidth);
       if (lines.length === 0) {
         ctx.restore();
         continue;
       }
 
-      ctx.font = `${fontMeta.weight} ${fontSize}px ${fontMeta.css}`;
       const lineHeight = fontSize * 1.16;
       const widths = lines.map((l) => ctx.measureText(l).width);
       const maxLineW = Math.max(...widths, fontSize);
@@ -599,8 +652,8 @@ export function PhotoEditorModal({
     // Hit-test topmost layer first
     for (let i = layers.length - 1; i >= 0; i--) {
       const layer = layers[i];
-      const hitRadiusX = layer.kind === "text" ? 0.32 : 0.14;
-      const hitRadiusY = layer.kind === "text" ? 0.12 : 0.14;
+      const hitRadiusX = layer.kind === "text" ? 0.4 : 0.14;
+      const hitRadiusY = layer.kind === "text" ? 0.18 : 0.14;
       if (
         Math.abs(nx - layer.x) <= hitRadiusX &&
         Math.abs(ny - layer.y) <= hitRadiusY
