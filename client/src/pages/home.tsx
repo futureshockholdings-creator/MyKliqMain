@@ -3958,7 +3958,11 @@ export default function Home() {
                                 <Button
                                   size="sm"
                                   variant="ghost"
-                                  onClick={() => handleLikeComment(comment)}
+                                  onClick={(event) => {
+                                    event.preventDefault();
+                                    event.stopPropagation();
+                                    handleLikeComment(comment);
+                                  }}
                                   disabled={likeCommentMutation.isPending || !userData?.id || (comment.userId ?? comment.author?.id) === userData.id}
                                   className={cn("hover:text-red-500 p-0 h-auto text-xs", comment.user_liked ? "text-red-500" : "text-muted-foreground")}
                                   aria-pressed={!!comment.user_liked}

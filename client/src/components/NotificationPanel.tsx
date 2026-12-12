@@ -36,6 +36,7 @@ const typeIcons = {
   friend_request: Users,
   event_invite: Calendar,
   post_like: Heart,
+  comment_like: Heart,
   comment: MessageSquare,
   story_view: MessageCircle,
   live_stream: Radio,
