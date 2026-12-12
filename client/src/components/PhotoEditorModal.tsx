@@ -464,6 +464,48 @@ export function PhotoEditorModal({
   const [draftStyle, setDraftStyle] = useState<TextStyleMode>("brush-outline");
   const [draftFont, setDraftFont] = useState<TextFontKey>("impact");
 
+  // Track mobile virtual keyboard via visualViewport so the live photo stays visible while typing
+  const [keyboardViewport, setKeyboardViewport] = useState<{
+    height: number;
+    offsetTop: number;
+  } | null>(null);
+  const [isInputFocused, setIsInputFocused] = useState(false);
+
+  useEffect(() => {
+    if (!open) {
+      setKeyboardViewport(null);
+      setIsInputFocused(false);
+      return;
+    }
+    const vv = window.visualViewport;
+    if (!vv) return;
+
+    const updateViewport = () => {
+      const keyboardLikelyOpen = vv.height < window.innerHeight * 0.8;
+      if (keyboardLikelyOpen) {
+        setKeyboardViewport({
+          height: Math.round(vv.height),
+          offsetTop: Math.round(vv.offsetTop),
+        });
+      } else {
+        setKeyboardViewport(null);
+      }
+    };
+
+    updateViewport();
+    vv.addEventListener("resize", updateViewport);
+    vv.addEventListener("scroll", updateViewport);
+    return () => {
+      vv.removeEventListener("resize", updateViewport);
+      vv.removeEventListener("scroll", updateViewport);
+    };
+  }, [open]);
+
+  const isCompactKeyboard = Boolean(keyboardViewport) || isInputFocused;
+  const compactCanvasMaxHeight = keyboardViewport
+    ? Math.max(120, Math.min(220, Math.round(keyboardViewport.height * 0.4)))
+    : 185;
+
   // Load image whenever modal opens with a new imageUrl
   useEffect(() => {
     if (!open || !imageUrl) return;
@@ -732,12 +774,22 @@ export function PhotoEditorModal({
   return (
     <Dialog open={open}>
       <DialogContent
-        className="sm:max-w-2xl bg-card text-card-foreground border-border p-4 sm:p-5 max-h-[92dvh] overflow-y-auto"
+        className="sm:max-w-2xl bg-card text-card-foreground border-border p-3 sm:p-5 max-h-[92dvh] flex flex-col gap-2.5 sm:gap-3 overflow-hidden"
+        style={
+          keyboardViewport
+            ? {
+                top: `${keyboardViewport.offsetTop + 8}px`,
+                transform: "translateX(-50%)",
+                height: `${Math.max(280, keyboardViewport.height - 16)}px`,
+                maxHeight: `${Math.max(280, keyboardViewport.height - 16)}px`,
+              }
+            : undefined
+        }
         onPointerDownOutside={(e) => e.preventDefault()}
         onInteractOutside={(e) => e.preventDefault()}
         onEscapeKeyDown={(e) => e.preventDefault()}
       >
-        <DialogHeader className="pb-1">
+        <DialogHeader className="shrink-0 pb-0.5">
           <div className="flex items-center justify-between gap-2">
             <DialogTitle className="text-foreground text-base sm:text-lg font-bold">
               {uiText("Edit Photo")}
@@ -777,8 +829,13 @@ export function PhotoEditorModal({
           </div>
         </DialogHeader>
 
-        {/* Live Canvas Stage */}
-        <div className="relative w-full rounded-xl bg-black/95 overflow-hidden flex items-center justify-center min-h-[240px] max-h-[42dvh]">
+        {/* Pinned Live Canvas Stage — always stays visible above the mobile keyboard */}
+        <div
+          className={`relative shrink-0 w-full rounded-xl bg-black/95 overflow-hidden flex items-center justify-center ${
+            isCompactKeyboard ? "min-h-[110px]" : "min-h-[220px] max-h-[40dvh]"
+          }`}
+          style={isCompactKeyboard ? { maxHeight: `${compactCanvasMaxHeight}px` } : undefined}
+        >
           {loadError ? (
             <p className="text-sm text-white px-4 py-10 text-center">
               {uiText("Could not load this photo for editing.")}
@@ -795,78 +852,53 @@ export function PhotoEditorModal({
               onPointerMove={handlePointerMove}
               onPointerUp={handlePointerUp}
               onPointerCancel={handlePointerUp}
-              className="max-w-full max-h-[42dvh] w-auto h-auto object-contain touch-none cursor-grab active:cursor-grabbing"
+              className={`max-w-full w-auto h-auto object-contain touch-none cursor-grab active:cursor-grabbing ${
+                isCompactKeyboard ? "" : "max-h-[40dvh]"
+              }`}
+              style={isCompactKeyboard ? { maxHeight: `${compactCanvasMaxHeight}px` } : undefined}
               data-testid="photo-editor-canvas"
             />
           )}
         </div>
 
-        {layers.length > 0 && (
-          <p className="text-xs text-muted-foreground text-center -mt-1">
-            {uiText("Drag any text or emoji on the photo to move it. Tap to resize or delete.")}
-          </p>
+        {/* Pinned Live Caption Input right below the photo when on the Text tab */}
+        {activeTab === "text" && (
+          <div className="flex gap-2 shrink-0">
+            <Input
+              value={selectedLayer?.kind === "text" ? selectedLayer.text : draftText}
+              onChange={(e) => handleLiveTextChange(e.target.value)}
+              onFocus={() => setIsInputFocused(true)}
+              onBlur={() => setIsInputFocused(false)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  handleStartNewTextLayer();
+                }
+              }}
+              placeholder={uiText("Type caption — appears live on photo...")}
+              className="flex-1 bg-white text-black border-gray-300 placeholder:text-gray-500 h-9 sm:h-10"
+              data-testid="input-photo-text"
+            />
+            <Button
+              type="button"
+              variant="outline"
+              onClick={handleStartNewTextLayer}
+              disabled={selectedLayer?.kind !== "text"}
+              className="shrink-0 h-9 sm:h-10"
+              data-testid="button-add-photo-text"
+            >
+              <Plus className="w-4 h-4 mr-1" />
+              {uiText("New")}
+            </Button>
+          </div>
         )}
 
-        {/* Selected Layer Quick Controls */}
-        {selectedLayer && (
-          <div className="rounded-lg border border-border bg-muted/70 p-3 space-y-2.5">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-semibold text-foreground">
-                {selectedLayer.kind === "text"
-                  ? uiText("Selected Text")
-                  : uiText("Selected Emoji")}
-              </span>
-              <Button
-                type="button"
-                size="sm"
-                variant="destructive"
-                onClick={deleteSelectedLayer}
-                className="h-7 px-2.5 text-xs"
-                data-testid="button-delete-layer"
-              >
-                <Trash2 className="w-3.5 h-3.5 mr-1" />
-                {uiText("Remove")}
-              </Button>
-            </div>
-
-            {selectedLayer.kind === "text" && (
-              <Input
-                value={selectedLayer.text}
-                onChange={(e) => updateSelectedLayer({ text: e.target.value })}
-                className="bg-white text-black border-gray-300 text-sm h-9"
-                placeholder={uiText("Edit text...")}
-              />
-            )}
-
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1">
-                <div className="flex justify-between text-xs text-muted-foreground">
-                  <span>{uiText("Size")}</span>
-                  <span>{selectedLayer.size}%</span>
-                </div>
-                <Slider
-                  value={[selectedLayer.size]}
-                  min={5}
-                  max={26}
-                  step={1}
-                  onValueChange={([v]) => updateSelectedLayer({ size: v })}
-                />
-              </div>
-              <div className="space-y-1">
-                <div className="flex justify-between text-xs text-muted-foreground">
-                  <span>{uiText("Tilt")}</span>
-                  <span>{selectedLayer.rotation}°</span>
-                </div>
-                <Slider
-                  value={[selectedLayer.rotation]}
-                  min={-45}
-                  max={45}
-                  step={1}
-                  onValueChange={([v]) => updateSelectedLayer({ rotation: v })}
-                />
-              </div>
-            </div>
-          </div>
+        {/* Scrollable Controls Area — scrolls independently without hiding the photo */}
+        <div className="flex-1 min-h-0 overflow-y-auto space-y-2.5 sm:space-y-3 pr-0.5">
+        {layers.length > 0 && !isCompactKeyboard && (
+          <p className="text-xs text-muted-foreground text-center">
+            {uiText("Drag any text or emoji on the photo to move it. Tap to resize or delete.")}
+          </p>
         )}
 
         {/* Tool Tabs */}
@@ -911,6 +943,70 @@ export function PhotoEditorModal({
             {uiText("Emojis")}
           </button>
         </div>
+
+        {/* Selected Layer Quick Controls */}
+        {selectedLayer && (
+          <div className="rounded-lg border border-border bg-muted/70 p-2.5 sm:p-3 space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-semibold text-foreground">
+                {selectedLayer.kind === "text"
+                  ? uiText("Selected Text")
+                  : uiText("Selected Emoji")}
+              </span>
+              <Button
+                type="button"
+                size="sm"
+                variant="destructive"
+                onClick={deleteSelectedLayer}
+                className="h-7 px-2.5 text-xs"
+                data-testid="button-delete-layer"
+              >
+                <Trash2 className="w-3.5 h-3.5 mr-1" />
+                {uiText("Remove")}
+              </Button>
+            </div>
+
+            {selectedLayer.kind === "text" && activeTab !== "text" && (
+              <Input
+                value={selectedLayer.text}
+                onChange={(e) => updateSelectedLayer({ text: e.target.value })}
+                onFocus={() => setIsInputFocused(true)}
+                onBlur={() => setIsInputFocused(false)}
+                className="bg-white text-black border-gray-300 text-sm h-9"
+                placeholder={uiText("Edit text...")}
+              />
+            )}
+
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1">
+                <div className="flex justify-between text-xs text-muted-foreground">
+                  <span>{uiText("Size")}</span>
+                  <span>{selectedLayer.size}%</span>
+                </div>
+                <Slider
+                  value={[selectedLayer.size]}
+                  min={5}
+                  max={26}
+                  step={1}
+                  onValueChange={([v]) => updateSelectedLayer({ size: v })}
+                />
+              </div>
+              <div className="space-y-1">
+                <div className="flex justify-between text-xs text-muted-foreground">
+                  <span>{uiText("Tilt")}</span>
+                  <span>{selectedLayer.rotation}°</span>
+                </div>
+                <Slider
+                  value={[selectedLayer.rotation]}
+                  min={-45}
+                  max={45}
+                  step={1}
+                  onValueChange={([v]) => updateSelectedLayer({ rotation: v })}
+                />
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* Tab 1: Filters */}
         {activeTab === "filters" && (
@@ -967,36 +1063,9 @@ export function PhotoEditorModal({
           </div>
         )}
 
-        {/* Tab 2: Stylized Text */}
+        {/* Tab 2: Stylized Text (live input is pinned directly below the photo above) */}
         {activeTab === "text" && (
           <div className="space-y-3">
-            <div className="flex gap-2">
-              <Input
-                value={selectedLayer?.kind === "text" ? selectedLayer.text : draftText}
-                onChange={(e) => handleLiveTextChange(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") {
-                    e.preventDefault();
-                    handleStartNewTextLayer();
-                  }
-                }}
-                placeholder={uiText("Type caption — appears live on photo...")}
-                className="flex-1 bg-white text-black border-gray-300 placeholder:text-gray-500"
-                data-testid="input-photo-text"
-              />
-              <Button
-                type="button"
-                variant="outline"
-                onClick={handleStartNewTextLayer}
-                disabled={selectedLayer?.kind !== "text"}
-                className="shrink-0"
-                data-testid="button-add-photo-text"
-              >
-                <Plus className="w-4 h-4 mr-1" />
-                {uiText("New")}
-              </Button>
-            </div>
-
             {/* Text Style Presets */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
               {(
@@ -1094,9 +1163,14 @@ export function PhotoEditorModal({
             />
           </div>
         )}
+        </div>
 
         {/* Footer Actions */}
-        <div className="flex flex-col-reverse sm:flex-row gap-2 sm:justify-end pt-2 border-t border-border">
+        <div
+          className={`shrink-0 flex gap-2 sm:justify-end pt-2 border-t border-border ${
+            isCompactKeyboard ? "flex-row" : "flex-col-reverse sm:flex-row"
+          }`}
+        >
           <Button
             type="button"
             variant="outline"
@@ -1105,7 +1179,7 @@ export function PhotoEditorModal({
               onClose();
             }}
             disabled={isSaving}
-            className="w-full sm:w-auto"
+            className={isCompactKeyboard ? "flex-1 sm:flex-none h-9" : "w-full sm:w-auto"}
             data-testid="button-editor-cancel"
           >
             {uiText("Cancel")}
@@ -1114,7 +1188,9 @@ export function PhotoEditorModal({
             type="button"
             onClick={handleApplyAndSave}
             disabled={!imageReady || isSaving}
-            className="w-full sm:w-auto bg-green-700 hover:bg-green-800 text-white font-bold"
+            className={`bg-green-700 hover:bg-green-800 text-white font-bold ${
+              isCompactKeyboard ? "flex-1 sm:flex-none h-9" : "w-full sm:w-auto"
+            }`}
             data-testid="button-editor-apply"
           >
             {isSaving ? (
