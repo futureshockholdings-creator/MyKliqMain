@@ -21,12 +21,24 @@ import {
   Loader2,
 } from "lucide-react";
 
+export interface PhotoEditorState {
+  filterId: string;
+  brightness: number;
+  contrast: number;
+  layers: OverlayLayer[];
+}
+
 export interface PhotoEditorModalProps {
   open: boolean;
   imageUrl: string;
   fileName?: string;
+  initialState?: PhotoEditorState;
   onClose: () => void;
-  onSave: (editedBlob: Blob, fileName: string) => Promise<void> | void;
+  onSave: (
+    editedBlob: Blob,
+    fileName: string,
+    editorState: PhotoEditorState
+  ) => Promise<void> | void;
 }
 
 type EditorTab = "filters" | "text" | "emojis";
@@ -433,6 +445,7 @@ export function PhotoEditorModal({
   open,
   imageUrl,
   fileName = "edited-photo.jpg",
+  initialState,
   onClose,
   onSave,
 }: PhotoEditorModalProps) {
@@ -506,15 +519,15 @@ export function PhotoEditorModal({
     ? Math.max(120, Math.min(220, Math.round(keyboardViewport.height * 0.4)))
     : 185;
 
-  // Load image whenever modal opens with a new imageUrl
+  // Load image whenever modal opens with a new imageUrl (preserving prior edits if re-opening)
   useEffect(() => {
     if (!open || !imageUrl) return;
     setImageReady(false);
     setLoadError(false);
-    setFilterId("original");
-    setBrightness(100);
-    setContrast(100);
-    setLayers([]);
+    setFilterId(initialState?.filterId ?? "original");
+    setBrightness(initialState?.brightness ?? 100);
+    setContrast(initialState?.contrast ?? 100);
+    setLayers(initialState?.layers ? initialState.layers.map((l) => ({ ...l })) : []);
     setSelectedLayerId(null);
     setHistory([]);
     setDraftText("");
@@ -762,7 +775,13 @@ export function PhotoEditorModal({
       }
 
       const baseName = fileName.replace(/\.[^/.]+$/, "") || "photo";
-      await onSave(blob, `${baseName}-edited.jpg`);
+      const savedState: PhotoEditorState = {
+        filterId,
+        brightness,
+        contrast,
+        layers: layers.map((l) => ({ ...l })),
+      };
+      await onSave(blob, `${baseName}-edited.jpg`, savedState);
       onClose();
     } catch (error) {
       console.error("[PhotoEditor] Failed to export photo:", error);

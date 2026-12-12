@@ -11,7 +11,7 @@ import { prepareVideoForPlayback } from "@/lib/prepareUploadedVideo";
 import { useToast } from "@/hooks/use-toast";
 import { uiText, useUiLanguage } from "@/i18n/interfaceText";
 import { formatDisplayNumber } from "@/i18n/formatting";
-import { PhotoEditorModal } from "./PhotoEditorModal";
+import { PhotoEditorModal, type PhotoEditorState } from "./PhotoEditorModal";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type UploadResult = any;
@@ -39,7 +39,16 @@ export function MediaUpload({ open, onOpenChange, onSuccess, type, userId }: Med
   useUiLanguage();
   const [content, setContent] = useState("");
   // Support multiple media items for posts
-  const [uploadedMediaItems, setUploadedMediaItems] = useState<{ url: string; previewUrl?: string; type: "image" | "video"; fileName?: string; fileSize?: number }[]>([]);
+  const [uploadedMediaItems, setUploadedMediaItems] = useState<{
+    url: string;
+    previewUrl?: string;
+    originalUrl?: string;
+    originalPreviewUrl?: string;
+    editorState?: PhotoEditorState;
+    type: "image" | "video";
+    fileName?: string;
+    fileSize?: number;
+  }[]>([]);
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
   const photoEditorClosingRef = useRef(false);
   const photoEditorCloseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -591,7 +600,11 @@ export function MediaUpload({ open, onOpenChange, onSuccess, type, userId }: Med
     }
   };
 
-  const handleSaveEditedPhoto = async (editedBlob: Blob, editedFileName: string) => {
+  const handleSaveEditedPhoto = async (
+    editedBlob: Blob,
+    editedFileName: string,
+    editorState: PhotoEditorState
+  ) => {
     if (editingIndex === null) return;
     const targetIndex = editingIndex;
     setIsUploading(true);
@@ -630,13 +643,22 @@ export function MediaUpload({ open, onOpenChange, onSuccess, type, userId }: Med
       setUploadedMediaItems((prev) =>
         prev.map((item, idx) => {
           if (idx !== targetIndex) return item;
-          if (item.previewUrl?.startsWith("blob:")) {
+          const preservedOriginalUrl = item.originalUrl || item.url;
+          const preservedOriginalPreviewUrl = item.originalPreviewUrl || item.previewUrl;
+          // Only revoke a prior edited previewUrl; keep originalPreviewUrl alive for future re-edits.
+          if (
+            item.previewUrl?.startsWith("blob:") &&
+            item.previewUrl !== preservedOriginalPreviewUrl
+          ) {
             URL.revokeObjectURL(item.previewUrl);
           }
           return {
             ...item,
             url: result.mediaUrl,
             previewUrl: nextPreviewUrl,
+            originalUrl: preservedOriginalUrl,
+            originalPreviewUrl: preservedOriginalPreviewUrl,
+            editorState,
             fileName: editedFileName,
             fileSize: editedBlob.size,
           };
@@ -661,23 +683,29 @@ export function MediaUpload({ open, onOpenChange, onSuccess, type, userId }: Med
   };
 
   const removeMedia = (index?: number) => {
+    const revokeItemUrls = (item?: { previewUrl?: string; originalPreviewUrl?: string }) => {
+      if (!item) return;
+      if (item.previewUrl?.startsWith("blob:")) {
+        URL.revokeObjectURL(item.previewUrl);
+      }
+      if (
+        item.originalPreviewUrl?.startsWith("blob:") &&
+        item.originalPreviewUrl !== item.previewUrl
+      ) {
+        URL.revokeObjectURL(item.originalPreviewUrl);
+      }
+    };
+
     if (index !== undefined) {
       // Remove specific item by index
       setUploadedMediaItems(prev => {
-        const target = prev[index];
-        if (target?.previewUrl?.startsWith("blob:")) {
-          URL.revokeObjectURL(target.previewUrl);
-        }
+        revokeItemUrls(prev[index]);
         return prev.filter((_, i) => i !== index);
       });
     } else {
       // Remove all items (for backward compatibility)
       setUploadedMediaItems(prev => {
-        prev.forEach(item => {
-          if (item.previewUrl?.startsWith("blob:")) {
-            URL.revokeObjectURL(item.previewUrl);
-          }
-        });
+        prev.forEach(revokeItemUrls);
         return [];
       });
     }
@@ -1087,11 +1115,16 @@ export function MediaUpload({ open, onOpenChange, onSuccess, type, userId }: Med
       <PhotoEditorModal
         open={editingIndex !== null}
         imageUrl={
-          uploadedMediaItems[editingIndex].previewUrl ||
-          resolveAssetUrl(uploadedMediaItems[editingIndex].url) ||
+          uploadedMediaItems[editingIndex].originalPreviewUrl ||
+          resolveAssetUrl(
+            uploadedMediaItems[editingIndex].originalUrl ||
+              uploadedMediaItems[editingIndex].url
+          ) ||
+          uploadedMediaItems[editingIndex].originalUrl ||
           uploadedMediaItems[editingIndex].url
         }
         fileName={uploadedMediaItems[editingIndex].fileName}
+        initialState={uploadedMediaItems[editingIndex].editorState}
         onClose={closePhotoEditor}
         onSave={handleSaveEditedPhoto}
       />
