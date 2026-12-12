@@ -211,6 +211,7 @@ const applyTheme = (theme: Partial<UserTheme>) => {
 
     if (cardBgHsl) {
       root.style.setProperty('--card', `hsl(${cardBgHsl})`);
+      root.style.setProperty('--popover', `hsl(${cardBgHsl})`);
       if (!hasCustomNavBg) {
         root.style.setProperty('--sidebar', `hsl(${cardBgHsl})`);
         root.style.setProperty('--sidebar-accent', `hsl(${cardBgHsl})`);
@@ -219,6 +220,7 @@ const applyTheme = (theme: Partial<UserTheme>) => {
 
     if (cardFgHsl) {
       root.style.setProperty('--card-foreground', `hsl(${cardFgHsl})`);
+      root.style.setProperty('--popover-foreground', `hsl(${cardFgHsl})`);
       root.style.setProperty('--foreground', `hsl(${cardFgHsl})`);
       if (!hasCustomNavBg) {
         root.style.setProperty('--sidebar-foreground', `hsl(${cardFgHsl})`);
@@ -226,17 +228,26 @@ const applyTheme = (theme: Partial<UserTheme>) => {
       }
     }
 
-    // Set muted background and ensure >= 4.5:1 contrast for muted-foreground
+    // Set muted/accent backgrounds and crisp borders with >= 4.5:1 foreground contrast
     const mutedBgColor = useDarkCard ? '#374151' : '#f3f4f6';
     const mutedBgHsl = safeHexToHsl(mutedBgColor, 'mutedBgColor');
     if (mutedBgHsl) {
       root.style.setProperty('--muted', `hsl(${mutedBgHsl})`);
+      root.style.setProperty('--accent', `hsl(${mutedBgHsl})`);
     }
 
     const accessibleMutedFg = ensureContrast(effectiveFontColor, mutedBgColor, 4.5);
     const mutedFgHsl = safeHexToHsl(accessibleMutedFg, 'mutedFontColor');
     if (mutedFgHsl) {
       root.style.setProperty('--muted-foreground', `hsl(${mutedFgHsl})`);
+      root.style.setProperty('--accent-foreground', `hsl(${mutedFgHsl})`);
+    }
+
+    const borderColor = useDarkCard ? '#4b5563' : '#d1d5db';
+    const borderHsl = safeHexToHsl(borderColor, 'borderColor');
+    if (borderHsl) {
+      root.style.setProperty('--border', `hsl(${borderHsl})`);
+      root.style.setProperty('--input', `hsl(${borderHsl})`);
     }
   }
 

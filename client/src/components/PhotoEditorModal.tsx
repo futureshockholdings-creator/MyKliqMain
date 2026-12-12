@@ -671,7 +671,7 @@ export function PhotoEditorModal({
 
   return (
     <Dialog open={open} onOpenChange={(next) => { if (!next && !isSaving) onClose(); }}>
-      <DialogContent className="sm:max-w-2xl bg-card border-border p-4 sm:p-5 max-h-[92dvh] overflow-y-auto">
+      <DialogContent className="sm:max-w-2xl bg-card text-card-foreground border-border p-4 sm:p-5 max-h-[92dvh] overflow-y-auto">
         <DialogHeader className="pb-1">
           <div className="flex items-center justify-between gap-2">
             <DialogTitle className="text-foreground text-base sm:text-lg font-bold">
@@ -812,7 +812,7 @@ export function PhotoEditorModal({
             className={`flex items-center justify-center gap-1.5 rounded-md py-2 text-xs font-bold transition-colors ${
               activeTab === "filters"
                 ? "bg-primary text-primary-foreground shadow-sm"
-                : "text-foreground hover:bg-background/60"
+                : "text-foreground hover:bg-card/60"
             }`}
             data-testid="tab-editor-filters"
           >
@@ -825,7 +825,7 @@ export function PhotoEditorModal({
             className={`flex items-center justify-center gap-1.5 rounded-md py-2 text-xs font-bold transition-colors ${
               activeTab === "text"
                 ? "bg-primary text-primary-foreground shadow-sm"
-                : "text-foreground hover:bg-background/60"
+                : "text-foreground hover:bg-card/60"
             }`}
             data-testid="tab-editor-text"
           >
@@ -838,7 +838,7 @@ export function PhotoEditorModal({
             className={`flex items-center justify-center gap-1.5 rounded-md py-2 text-xs font-bold transition-colors ${
               activeTab === "emojis"
                 ? "bg-primary text-primary-foreground shadow-sm"
-                : "text-foreground hover:bg-background/60"
+                : "text-foreground hover:bg-card/60"
             }`}
             data-testid="tab-editor-emojis"
           >
@@ -862,7 +862,7 @@ export function PhotoEditorModal({
                   className={`rounded-lg border px-2 py-2 text-xs font-semibold transition-colors ${
                     filterId === preset.id
                       ? "border-primary bg-primary text-primary-foreground"
-                      : "border-border bg-background text-foreground hover:bg-muted"
+                      : "border-border bg-card text-card-foreground hover:bg-muted"
                   }`}
                   data-testid={`filter-${preset.id}`}
                 >
@@ -957,7 +957,7 @@ export function PhotoEditorModal({
                     className={`rounded-md border px-2 py-1.5 text-xs font-semibold transition-colors ${
                       isActive
                         ? "border-primary bg-primary text-primary-foreground"
-                        : "border-border bg-background text-foreground hover:bg-muted"
+                        : "border-border bg-card text-card-foreground hover:bg-muted"
                     }`}
                   >
                     {uiText(s.label)}
@@ -984,7 +984,7 @@ export function PhotoEditorModal({
                     className={`rounded-md border px-2 py-1.5 text-xs font-semibold transition-colors ${
                       isActive
                         ? "border-primary bg-primary text-primary-foreground"
-                        : "border-border bg-background text-foreground hover:bg-muted"
+                        : "border-border bg-card text-card-foreground hover:bg-muted"
                     }`}
                   >
                     {uiText(FONT_FAMILIES[key].label)}
@@ -1022,7 +1022,7 @@ export function PhotoEditorModal({
 
         {/* Tab 3: Emojis (reuses MyKliq's organized emoji grid) */}
         {activeTab === "emojis" && (
-          <div className="rounded-lg border border-border bg-background">
+          <div className="rounded-lg border border-border bg-card text-card-foreground">
             <EmojiPickerContent
               onSelect={handleAddEmoji}
               testIdPrefix="photo-editor-emoji"
