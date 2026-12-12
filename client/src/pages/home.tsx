@@ -4232,11 +4232,11 @@ export default function Home() {
                       <TwitchEmbed twitchUrl={detectTwitchUrl(item.postUrl)!} />
                     </div>
                   ) : item.mediaUrl ? (
-                    <div className="mb-3 rounded-lg overflow-hidden">
+                    <div className="mb-3 rounded-lg overflow-hidden bg-black/90 flex items-center justify-center">
                       <img 
                         src={item.mediaUrl} 
                         alt={uiText("{{platform}} post", { platform: item.platform })}
-                        className="w-full object-cover max-h-96"
+                        className="w-full h-auto object-contain max-h-96"
                       />
                     </div>
                   ) : null}

@@ -89,12 +89,12 @@ export function ImageGallery({
   };
 
   const currentMedia = allMedia[currentIndex];
-  const showEntireImage = preserveImageAspectRatio && currentMedia.mediaType === "image";
+  const isImage = currentMedia.mediaType === "image";
 
   return (
     <div 
       ref={containerRef}
-      className={`relative ${showEntireImage ? "" : "aspect-video"} bg-muted rounded-lg overflow-hidden ${className}`}
+      className={`relative ${isImage ? "flex items-center justify-center bg-black/90" : "aspect-video bg-muted"} rounded-lg overflow-hidden ${className}`}
       onTouchStart={onTouchStart}
       onTouchMove={onTouchMove}
       onTouchEnd={onTouchEnd}
@@ -112,7 +112,7 @@ export function ImageGallery({
             current: formatDisplayNumber(currentIndex + 1),
             total: formatDisplayNumber(totalItems),
           })}
-          className={`w-full ${showEntireImage ? "h-auto object-contain" : "h-full object-cover"} ${onImageClick ? 'cursor-pointer' : ''}`}
+          className={`w-full h-auto ${preserveImageAspectRatio ? "" : "max-h-96"} object-contain ${onImageClick ? 'cursor-pointer' : ''}`}
           loading="lazy"
           onClick={() => onImageClick?.(currentIndex, allMedia)}
         />
