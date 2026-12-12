@@ -484,6 +484,7 @@ export function PhotoEditorModal({
       setContrast(last.contrast);
       setLayers(last.layers);
       setSelectedLayerId(null);
+      setDraftText("");
       return prev.slice(0, -1);
     });
   };
@@ -495,15 +496,15 @@ export function PhotoEditorModal({
     setContrast(100);
     setLayers([]);
     setSelectedLayerId(null);
+    setDraftText("");
   };
 
   const selectedLayer = layers.find((l) => l.id === selectedLayerId) || null;
 
   // Live-update text directly on the photo as the user types
   const handleLiveTextChange = (nextValue: string) => {
-    setDraftText(nextValue);
-
     if (selectedLayer?.kind === "text") {
+      setDraftText("");
       if (nextValue.length === 0) {
         setLayers((prev) => prev.filter((l) => l.id !== selectedLayer.id));
         setSelectedLayerId(null);
@@ -532,7 +533,11 @@ export function PhotoEditorModal({
       };
       setLayers((prev) => [...prev, newLayer]);
       setSelectedLayerId(newLayer.id);
+      setDraftText("");
+      return;
     }
+
+    setDraftText(nextValue);
   };
 
   // Start a brand-new text caption layer
@@ -571,6 +576,7 @@ export function PhotoEditorModal({
     pushHistory();
     setLayers((prev) => prev.filter((l) => l.id !== selectedLayerId));
     setSelectedLayerId(null);
+    setDraftText("");
   };
 
   // Pointer drag handling for moving text/emoji layers smoothly on mobile & desktop
@@ -611,6 +617,7 @@ export function PhotoEditorModal({
       }
     }
     setSelectedLayerId(null);
+    setDraftText("");
   };
 
   const handlePointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
