@@ -136,8 +136,8 @@ export function VideoCallScreen() {
       {error && (
         <div className="absolute top-4 left-1/2 -translate-x-1/2 z-50 bg-destructive text-destructive-foreground px-4 py-2 rounded-lg flex items-center gap-2">
           <span>{error}</span>
-          <Button size="icon" variant="ghost" onClick={clearError} className="w-6 h-6">
-            <X className="w-4 h-4" />
+          <Button size="sm" variant="ghost" onClick={clearError} className="h-6 px-2 text-xs text-destructive-foreground hover:bg-black/20">
+            {uiText("Cancel")}
           </Button>
         </div>
       )}

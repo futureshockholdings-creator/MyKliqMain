@@ -468,12 +468,13 @@ export function Chatbot() {
                 {uiText("MyKliq Support")}
               </CardTitle>
               <Button
-                variant="ghost"
+                variant="outline"
                 size="sm"
                 onClick={toggleChatbot}
+                className="h-7 px-2.5 text-xs"
                 data-testid="button-chatbot-close"
               >
-                <X className="h-4 w-4" />
+                {uiText("Cancel")}
               </Button>
             </div>
           </CardHeader>

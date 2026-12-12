@@ -410,10 +410,10 @@ function FeedInviteCard({
           </div>
           <button
             onClick={onDismiss}
-            className="text-muted-foreground hover:text-foreground shrink-0 mt-0.5"
+            className="text-xs font-medium px-2 py-0.5 rounded border border-border bg-muted/80 text-foreground hover:bg-muted shrink-0"
             aria-label={uiText("Dismiss invite card")}
           >
-            <X className="w-4 h-4" />
+            {uiText("Cancel")}
           </button>
         </div>
 
@@ -2439,7 +2439,7 @@ export default function Home() {
                   <Smile className="h-6 w-6" />
                 </Button>
               </DialogTrigger>
-              <DialogContent className="max-w-md max-h-[80dvh]">
+              <DialogContent showCancelButton className="max-w-md max-h-[80dvh]">
                 <DialogHeader>
                   <DialogTitle>{uiText("Choose emoji")}</DialogTitle>
                   <DialogDescription>{uiText("Select an emoji to add to your post.")}</DialogDescription>
@@ -4127,7 +4127,7 @@ export default function Home() {
                                 <Smile className="w-4 h-4" />
                               </Button>
                             </DialogTrigger>
-                            <DialogContent className="max-w-md max-h-[80dvh]">
+                            <DialogContent showCancelButton className="max-w-md max-h-[80dvh]">
                               <DialogHeader>
                                 <DialogTitle>{uiText("Choose emoji")}</DialogTitle>
                                 <DialogDescription>{uiText("Select an emoji to add to your comment.")}</DialogDescription>

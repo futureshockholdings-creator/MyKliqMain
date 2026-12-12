@@ -79,12 +79,12 @@ export function PushNotificationSetup({ onDismiss, compact = false }: PushNotifi
             />
             {onDismiss && !isEnabled && (
               <Button
-                variant="ghost"
+                variant="outline"
                 size="sm"
                 onClick={onDismiss}
-                className="h-8 w-8 p-0 ml-1"
+                className="h-7 px-2 text-xs ml-1"
               >
-                <X className="w-3 h-3" />
+                {uiText("Cancel")}
               </Button>
             )}
           </div>

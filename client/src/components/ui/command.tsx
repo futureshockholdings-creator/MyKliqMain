@@ -28,7 +28,7 @@ interface CommandDialogProps extends DialogProps {
 const CommandDialog = ({ children, description, ...props }: CommandDialogProps) => {
   return (
     <Dialog {...props}>
-      <DialogContent className="overflow-hidden p-0 shadow-lg">
+      <DialogContent showCancelButton className="overflow-hidden p-0 shadow-lg">
         {description && (
           <DialogDescription className="sr-only">
             {description}

@@ -104,7 +104,7 @@ export function MessageMediaPicker({ onSelectMeme, onSelectMoviecon, onSelectMed
       </Button>
 
       <Dialog open={showPicker} onOpenChange={setShowPicker}>
-        <DialogContent className="max-w-4xl max-h-[80vh] overflow-hidden">
+        <DialogContent showCancelButton className="max-w-4xl max-h-[80vh] overflow-hidden">
           <DialogHeader>
             <DialogTitle>{uiText("Add Media to Message")}</DialogTitle>
             <DialogDescription className="text-muted-foreground">

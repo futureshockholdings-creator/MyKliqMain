@@ -143,16 +143,16 @@ export function ImageViewer({
       {/* Close button - top center */}
       <Button
         ref={closeButtonRef}
-        size="icon"
+        size="sm"
         variant="ghost"
         onClick={(e) => {
           e.stopPropagation();
           onClose();
         }}
         aria-label={uiText("Close image viewer")}
-        className="absolute top-4 left-1/2 -translate-x-1/2 z-10 w-10 h-10 rounded-full bg-white/20 hover:bg-white/30 text-white"
+        className="absolute top-4 left-1/2 -translate-x-1/2 z-10 h-8 px-3 rounded-full bg-white/20 hover:bg-white/30 text-white text-xs font-medium"
       >
-        <X className="w-6 h-6" />
+        {uiText("Cancel")}
       </Button>
 
       {/* Image counter - top right */}

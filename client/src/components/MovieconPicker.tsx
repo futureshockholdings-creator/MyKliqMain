@@ -154,6 +154,7 @@ export function MovieconPicker({
         {trigger || defaultTrigger}
       </DialogTrigger>
       <DialogContent
+        showCancelButton
         className="max-w-2xl max-h-[80vh]"
         onOpenAutoFocus={event => {
           event.preventDefault();

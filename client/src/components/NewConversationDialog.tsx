@@ -61,7 +61,7 @@ export function NewConversationDialog() {
           {uiText("New Conversation")}
         </Button>
       </DialogTrigger>
-      <DialogContent className="flex max-h-[80dvh] flex-col overflow-hidden">
+      <DialogContent showCancelButton className="flex max-h-[80dvh] flex-col overflow-hidden">
         <DialogHeader className="shrink-0">
           <DialogTitle>{uiText("New Conversation")}</DialogTitle>
           <DialogDescription>

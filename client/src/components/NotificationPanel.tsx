@@ -278,12 +278,13 @@ export function NotificationPanel({ isOpen, onClose }: NotificationPanelProps) {
                 </Button>
               )}
               <Button
-                variant="ghost"
+                variant="outline"
                 size="sm"
                 onClick={onClose}
+                className="h-7 px-2.5 text-xs"
                 data-testid="close-notification-panel"
               >
-                <X className="h-4 w-4" />
+                {uiText("Cancel")}
               </Button>
             </div>
           </CardHeader>

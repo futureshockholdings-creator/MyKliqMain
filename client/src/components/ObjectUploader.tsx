@@ -341,7 +341,7 @@ export function ObjectUploader({
         </>
       ) : (
       <Dialog open={showModal} onOpenChange={setShowModal}>
-        <DialogContent className="max-w-3xl gap-0 overflow-hidden p-0" aria-describedby={undefined}>
+        <DialogContent showCancelButton className="max-w-3xl gap-0 overflow-hidden p-0" aria-describedby={undefined}>
           <DialogHeader className="px-4 pt-4 pb-2 pr-12 text-left">
             <DialogTitle>{uploadTitle}</DialogTitle>
           </DialogHeader>

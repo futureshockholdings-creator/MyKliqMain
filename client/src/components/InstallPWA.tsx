@@ -18,8 +18,8 @@ function IOSBanner({ onInstall, onDismiss, showSteps }: { onInstall: () => void;
         <div className="px-4 py-4">
           <div className="flex items-center justify-between mb-4">
             <span className="text-lg font-bold text-gray-900">{uiText("Install MyKliq")}</span>
-            <button onClick={onDismiss} className="text-gray-500 hover:text-gray-700 p-1">
-              <X className="w-6 h-6" />
+            <button onClick={onDismiss} className="text-xs font-medium px-2.5 py-1 rounded-md border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
+              {uiText("Cancel")}
             </button>
           </div>
           <div className="space-y-4">
@@ -54,8 +54,8 @@ function IOSBanner({ onInstall, onDismiss, showSteps }: { onInstall: () => void;
   return (
     <div data-pwa-install-banner className="fixed top-0 left-0 right-0 z-[9999] bg-gray-100 border-b border-gray-300 shadow-md">
       <div className="flex items-center px-4 py-3 gap-3">
-        <button onClick={onDismiss} className="flex-shrink-0 text-gray-400 hover:text-gray-600">
-          <X className="w-6 h-6" />
+        <button onClick={onDismiss} className="flex-shrink-0 text-xs font-medium px-2 py-1 rounded-md border border-gray-300 bg-white text-gray-600 hover:bg-gray-50">
+          {uiText("Cancel")}
         </button>
 
         <div className="flex-shrink-0 w-14 h-14 rounded-xl overflow-hidden shadow-sm">

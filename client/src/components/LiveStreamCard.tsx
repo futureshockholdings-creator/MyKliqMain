@@ -426,7 +426,7 @@ export function LiveStreamCard({ action, currentUserId }: LiveStreamCardProps) {
     setChatMessage("");
   };
 
-  const isOwnAction = Boolean(userData?.id && (action.userId ?? action.author?.id) === userData.id);
+  const isOwnAction = Boolean(userData?.id && ((action as any).userId ?? action.author?.id) === userData.id);
 
   const handleLike = () => {
     if (!userData?.id || isOwnAction || likeActionMutation.isPending) return;
@@ -831,9 +831,9 @@ export function LiveStreamCard({ action, currentUserId }: LiveStreamCardProps) {
                 variant="ghost"
                 size="sm"
                 onClick={handleStopWatching}
-                className="absolute top-2 right-2 text-white hover:bg-red-600/50"
+                className="absolute top-2 right-2 h-7 px-2.5 text-xs bg-black/50 text-white hover:bg-red-600/80"
               >
-                <X className="w-4 h-4" />
+                {uiText("Cancel")}
               </Button>
               
               <div className="absolute bottom-2 left-2 flex items-center gap-2">

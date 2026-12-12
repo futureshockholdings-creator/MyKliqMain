@@ -787,7 +787,7 @@ export default function AdminPage() {
                                 {uiText("View Details")}
                               </Button>
                             </DialogTrigger>
-                          <DialogContent className="max-w-2xl bg-card border-border max-h-[80vh] overflow-y-auto">
+                          <DialogContent showCancelButton className="max-w-2xl bg-card border-border max-h-[80vh] overflow-y-auto">
                             <DialogHeader>
                               <DialogTitle className="text-foreground">{uiText("User Details")}</DialogTitle>
                               <DialogDescription>
@@ -961,7 +961,7 @@ export default function AdminPage() {
                                 <Ban className="h-4 w-4" />
                               </Button>
                             </DialogTrigger>
-                            <DialogContent className="bg-card border-border">
+                            <DialogContent showCancelButton className="bg-card border-border">
                               <DialogHeader>
                                 <DialogTitle className="text-foreground">{uiText("Suspend User Account")}</DialogTitle>
                                 <DialogDescription>
@@ -1393,7 +1393,7 @@ export default function AdminPage() {
                                   {uiText("Review")}
                                 </Button>
                               </DialogTrigger>
-                              <DialogContent className="max-w-2xl">
+                              <DialogContent showCancelButton className="max-w-2xl">
                                 <DialogHeader>
                                   <DialogTitle>{uiText("Review Report")}</DialogTitle>
                                   <DialogDescription>
@@ -1827,7 +1827,7 @@ export default function AdminPage() {
 
       {/* Full Post View Dialog */}
       <Dialog open={!!viewingPostId} onOpenChange={(open) => !open && setViewingPostId(null)}>
-        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+        <DialogContent showCancelButton className="max-w-2xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>{uiText("Post Review")}</DialogTitle>
             <DialogDescription>{uiText("Post ID: {{viewingPostId}}", { "viewingPostId": viewingPostId })}</DialogDescription>

@@ -1300,7 +1300,7 @@ export default function Kliq() {
                   <MessagesSquare className="!w-8 !h-8" strokeWidth={1.5} />
                 </Button>
               </DialogTrigger>
-              <DialogContent className="bg-card border-border text-foreground max-w-md mx-auto max-h-[80vh] overflow-y-auto">
+              <DialogContent showCancelButton className="bg-card border-border text-foreground max-w-md mx-auto max-h-[80vh] overflow-y-auto">
                 <DialogHeader>
                   <DialogTitle className="text-mykliq-green">{uiText("Create Group Chat")}</DialogTitle>
                 </DialogHeader>
@@ -1410,7 +1410,7 @@ export default function Kliq() {
                   </div>
                 </Button>
               </DialogTrigger>
-              <DialogContent className="bg-card border-border text-foreground max-w-md mx-auto max-h-[80vh] overflow-y-auto">
+              <DialogContent showCancelButton className="bg-card border-border text-foreground max-w-md mx-auto max-h-[80vh] overflow-y-auto">
                 <DialogHeader>
                   <DialogTitle className="text-mykliq-green">{uiText("Group Video Call")}</DialogTitle>
                 </DialogHeader>

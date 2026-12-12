@@ -779,10 +779,11 @@ export function MediaUpload({ open, onOpenChange, onSuccess, type, userId }: Med
                     <Button
                       onClick={() => stopCamera()}
                       variant="outline"
-                      className="bg-white/10 text-white border-white/20 hover:bg-white/20"
+                      size="sm"
+                      className="bg-white/10 text-white border-white/20 hover:bg-white/20 h-8 px-3 text-xs"
                       data-testid="button-close-camera"
                     >
-                      <X className="w-5 h-5" />
+                      {uiText("Cancel")}
                     </Button>
                   </div>
                 </div>

@@ -118,7 +118,7 @@ export function GifPicker({
           </Button>
         )}
       </DialogTrigger>
-      <DialogContent className="max-w-3xl h-[650px] bg-card text-foreground overflow-hidden" aria-describedby="gif-picker-description">
+      <DialogContent showCancelButton className="max-w-3xl h-[650px] bg-card text-foreground overflow-hidden" aria-describedby="gif-picker-description">
         <DialogHeader>
           <DialogTitle>{uiText("Choose a GIF")}</DialogTitle>
           <div id="gif-picker-description" className="sr-only">

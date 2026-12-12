@@ -247,7 +247,7 @@ export default function Landing() {
                   {uiText("Join with Invite Code")}
                 </Button>
               </DialogTrigger>
-              <DialogContent className="bg-card border-border text-card-foreground max-w-sm mx-auto">
+              <DialogContent showCancelButton className="bg-card border-border text-card-foreground max-w-sm mx-auto">
                 <DialogHeader>
                   <DialogTitle className="text-primary">{uiText("Join a Kliq!")}</DialogTitle>
                 </DialogHeader>

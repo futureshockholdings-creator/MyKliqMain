@@ -181,7 +181,7 @@ export function SmartVideoUploader({
           resetState();
         }
       }}>
-        <DialogContent className="max-w-md">
+        <DialogContent showCancelButton className="max-w-md">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <FileVideo className="w-5 h-5" />
