@@ -376,8 +376,15 @@ export function MediaUpload({ open, onOpenChange, onSuccess, type, userId }: Med
         mediaUrl = await prepareVideoForPlayback(result.videoUploadTicket, setVideoPreparationMessage);
       }
       // Add camera capture to media items array
+      const localPreviewUrl =
+        capturedMedia.type === "image"
+          ? URL.createObjectURL(capturedMedia.blob)
+          : undefined;
       const newMediaItem = {
         url: mediaUrl,
+        previewUrl: localPreviewUrl,
+        originalUrl: mediaUrl,
+        originalPreviewUrl: localPreviewUrl,
         type: capturedMedia.type,
         fileName: result.fileName || 'camera-capture',
         fileSize: capturedMedia.blob.size
@@ -444,7 +451,15 @@ export function MediaUpload({ open, onOpenChange, onSuccess, type, userId }: Med
   const handleUploadComplete = async (result: UploadResult) => {
     if (result.successful && result.successful.length > 0) {
       // Handle multiple files
-      const newMediaItems: { url: string; previewUrl?: string; type: "image" | "video"; fileName: string; fileSize: number }[] = [];
+      const newMediaItems: {
+        url: string;
+        previewUrl?: string;
+        originalUrl?: string;
+        originalPreviewUrl?: string;
+        type: "image" | "video";
+        fileName: string;
+        fileSize: number;
+      }[] = [];
       try {
       for (const uploadedFile of result.successful) {
         const fileType = uploadedFile.type || '';
@@ -474,6 +489,8 @@ export function MediaUpload({ open, onOpenChange, onSuccess, type, userId }: Med
         newMediaItems.push({
           url: mediaUrl,
           previewUrl: localPreviewUrl,
+          originalUrl: mediaUrl,
+          originalPreviewUrl: localPreviewUrl,
           type: mediaType as "image" | "video",
           fileName: uploadedFile.name || 'uploaded-file',
           fileSize: uploadedFile.size || 0
@@ -1116,6 +1133,7 @@ export function MediaUpload({ open, onOpenChange, onSuccess, type, userId }: Med
         open={editingIndex !== null}
         imageUrl={
           uploadedMediaItems[editingIndex].originalPreviewUrl ||
+          uploadedMediaItems[editingIndex].previewUrl ||
           resolveAssetUrl(
             uploadedMediaItems[editingIndex].originalUrl ||
               uploadedMediaItems[editingIndex].url
