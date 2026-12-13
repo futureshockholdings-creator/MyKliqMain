@@ -470,8 +470,8 @@ export class WebPushNotificationService {
 
       console.log('[WebPush] Waiting for service worker to be ready...');
       
-      if (registration.active) {
-        console.log('[WebPush] Service worker already active');
+      if (registration.active?.scriptURL.includes('firebase-messaging-sw.js')) {
+        console.log('[WebPush] Firebase service worker already active');
         return registration;
       }
       

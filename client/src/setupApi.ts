@@ -13,18 +13,47 @@ const API_BASE = getApiBaseUrl();
 
 const originalFetch = window.fetch;
 
-window.fetch = async (input: RequestInfo | URL, init: RequestInit = {}) => {
-  let url = typeof input === "string" ? input : input.toString();
+function isMyKliqUrl(url: string): boolean {
+  if (url.startsWith("/")) return true;
+  try {
+    const targetOrigin = new URL(url).origin;
+    if (targetOrigin === window.location.origin) return true;
+    if (API_BASE) {
+      const apiOrigin = new URL(API_BASE).origin;
+      if (targetOrigin === apiOrigin) return true;
+    }
+  } catch {
+    return false;
+  }
+  return false;
+}
+
+window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
+  // Pass Request objects for third-party origins straight through untouched
+  if (input instanceof Request) {
+    if (!isMyKliqUrl(input.url)) {
+      return originalFetch(input, init);
+    }
+    const nextInit: RequestInit = { ...init, credentials: "include" };
+    return originalFetch(input, nextInit);
+  }
+
+  let url = typeof input === "string" ? input : input.href;
 
   if (url.startsWith("/api/")) {
     url = `${API_BASE}${url}`;
   }
 
-  // Ensure cookies + credentials are sent on every request
-  init.credentials = "include";
+  // Only attach cookies/credentials to MyKliq's own origins.
+  // Third-party APIs (like Google Firebase FCM/Installations) reject
+  // credentialed CORS requests with TypeError: Failed to fetch.
+  if (!isMyKliqUrl(url)) {
+    return originalFetch(input, init);
+  }
 
+  const nextInit: RequestInit = { ...init, credentials: "include" };
   console.log("📡 Fetching:", url);
-  return originalFetch(url, init);
+  return originalFetch(url, nextInit);
 };
 
 console.log("✅ Global API base set to:", API_BASE || "(same origin)");

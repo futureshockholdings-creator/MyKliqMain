@@ -36,3 +36,4 @@
 - [Event announcement times](event-announcement-time.md) — format linked event times locally like the Events page, not from server-generated New York clock text.
 - [Scrapbook album selection](scrapbook-album-selection.md) — new albums appear immediately; list only real albums, with no selection meaning the overall scrapbook.
 - [Incognito recipient access](incognito-recipient-access.md) — non-member direct message URLs return to the inbox before conversation or media controls appear.
+- [Global fetch credentials scope](fetch-wrapper-cors.md) — restrict setupApi.ts credentials: "include" to MyKliq origins only; forcing it on third-party URLs breaks Android Firebase FCM.
