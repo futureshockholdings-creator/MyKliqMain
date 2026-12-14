@@ -10,6 +10,7 @@ export function FacebookEmbed({ url, className = '' }: { url: string; className?
   const container = useRef<HTMLDivElement>(null);
   const [nearby, setNearby] = useState(false);
   const [width, setWidth] = useState(350);
+  const [lockedWidth, setLockedWidth] = useState<number | null>(null);
   const [target, setTarget] = useState<FacebookEmbedTarget | null>(null);
   const resolvedTargetRef = useRef<FacebookEmbedTarget | null>(null);
   const [phase, setPhase] = useState<'idle' | 'resolving' | 'loading' | 'loaded' | 'error'>('idle');
@@ -24,7 +25,11 @@ export function FacebookEmbed({ url, className = '' }: { url: string; className?
     mounted.current = true;
     const element = container.current;
     if (!element) return;
-    const measure = () => setWidth(Math.max(220, Math.min(750, Math.round(element.clientWidth))));
+    const measure = () => {
+      if (element.clientWidth <= 0) return;
+      const measured = Math.max(220, Math.min(750, Math.round(element.clientWidth)));
+      setWidth(measured);
+    };
     measure();
     const size = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null;
     size?.observe(element);
@@ -55,13 +60,26 @@ export function FacebookEmbed({ url, className = '' }: { url: string; className?
       let resolved = resolvedTargetRef.current ?? facebookEmbedTarget(url);
       if (!resolved) {
         const result = await apiRequest('POST', '/api/facebook/resolve', { url });
-        // Revalidate server results before placing a URL in the official plugin.
-        resolved = typeof result?.target?.url === 'string'
+        // Revalidate server URL against the strict Facebook allowlist, while
+        // preserving server-determined video/portrait flags.
+        const validated = typeof result?.target?.url === 'string'
           ? facebookEmbedTarget(result.target.url) : null;
+        if (validated) {
+          resolved = {
+            url: validated.url,
+            kind: result?.target?.kind === 'video' ? 'video' : validated.kind,
+            portrait: Boolean(result?.target?.portrait) || validated.portrait,
+          };
+        }
       }
       if (!resolved) throw new Error('Embed unavailable');
       resolvedTargetRef.current = resolved;
       if (mounted.current && request === generation.current) {
+        const currentWidth = container.current?.clientWidth || 0;
+        const measured = currentWidth > 0
+          ? Math.max(220, Math.min(750, Math.round(currentWidth)))
+          : width;
+        setLockedWidth(prev => prev ?? measured);
         setTarget(resolved);
         setPhase('loading');
       }
@@ -73,7 +91,7 @@ export function FacebookEmbed({ url, className = '' }: { url: string; className?
     } finally {
       if (request === generation.current) busy.current = false;
     }
-  }, [url]);
+  }, [url, width]);
 
   useEffect(() => {
     if (nearby && !started.current && !dismissed.current) void load();
@@ -91,19 +109,25 @@ export function FacebookEmbed({ url, className = '' }: { url: string; className?
   const isShareVideo = /\/share\/v\//i.test(url) || /(?:^|\/\/)(?:www\.)?fb\.watch\//i.test(url);
   const portrait = target?.portrait || isShareReel || /\/reels?\//i.test(url);
   const video = target?.kind === 'video' || isShareReel || isShareVideo;
+  // Freeze iframe dimensions once the player mounts so ResizeObserver shifts
+  // (scrollbars, mobile browser chrome) never mutate iframe.src and abort playback.
+  const baseWidth = lockedWidth ?? width;
+  const embedWidth = portrait ? Math.min(baseWidth, 380) : baseWidth;
   const height = !video ? 680 :
-    Math.round(portrait ? width * 16 / 9 : width * 9 / 16);
+    Math.round(portrait ? embedWidth * 16 / 9 : embedWidth * 9 / 16);
   const plugin = new URL(`https://www.facebook.com/plugins/${video ? 'video' : 'post'}.php`);
   if (target) {
     let embedHref = target.url;
-    // Facebook redirects /share/r/ links to story.php?story_fbid=<id>, which
-    // plugins/post.php rejects with 400. Normalize numeric Reel IDs to /reel/<id>/.
-    if (isShareReel) {
+    // Facebook redirects /share/r/ and /share/v/ links to story.php?story_fbid=<id>,
+    // which plugins/post.php rejects with 400. Normalize numeric IDs to canonical video URLs.
+    if (isShareReel || isShareVideo) {
       try {
         const parsed = new URL(target.url);
         const storyId = parsed.searchParams.get('story_fbid');
         if (/^\/(?:story|permalink)\.php$/i.test(parsed.pathname) && storyId && /^\d+$/.test(storyId)) {
-          embedHref = `https://www.facebook.com/reel/${storyId}/`;
+          embedHref = isShareReel
+            ? `https://www.facebook.com/reel/${storyId}/`
+            : `https://www.facebook.com/watch/?v=${storyId}`;
         }
       } catch {
         // Keep target.url
@@ -111,7 +135,7 @@ export function FacebookEmbed({ url, className = '' }: { url: string; className?
     }
     plugin.searchParams.set('href', embedHref);
   }
-  plugin.searchParams.set('width', String(width));
+  plugin.searchParams.set('width', String(embedWidth));
   plugin.searchParams.set('height', String(height));
   plugin.searchParams.set('show_text', video ? 'false' : 'true');
   plugin.searchParams.set('autoplay', 'false');
@@ -137,9 +161,9 @@ export function FacebookEmbed({ url, className = '' }: { url: string; className?
             {slow ? uiText('Facebook is taking longer to load. You can use View on Facebook instead.') : uiText('Loading...')}
           </p>}
           <iframe key={target.url} title={uiText('Facebook post')}
-            src={plugin.href} width={width} height={height}
-            className="block w-full border-0" style={{ height }}
-            loading="lazy" referrerPolicy="strict-origin-when-cross-origin"
+            src={plugin.href} width={embedWidth} height={height}
+            className="mx-auto block max-w-full border-0" style={{ width: embedWidth, height }}
+            referrerPolicy="strict-origin-when-cross-origin"
             allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share; fullscreen"
             allowFullScreen
             onLoad={() => { setPhase('loaded'); setSlow(false); }} />

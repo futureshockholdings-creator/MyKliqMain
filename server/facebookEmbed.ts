@@ -32,8 +32,10 @@ function preserveShareVideoKind(input: string, target: FacebookEmbedTarget | nul
     try {
       const parsed = new URL(target.url);
       const storyId = parsed.searchParams.get('story_fbid');
-      if (isShareReel && /^\/(?:story|permalink)\.php$/i.test(parsed.pathname) && storyId && /^\d+$/.test(storyId)) {
-        return { url: `https://www.facebook.com/reel/${storyId}/`, kind: 'video', portrait: true };
+      if (/^\/(?:story|permalink)\.php$/i.test(parsed.pathname) && storyId && /^\d+$/.test(storyId)) {
+        return isShareReel
+          ? { url: `https://www.facebook.com/reel/${storyId}/`, kind: 'video', portrait: true }
+          : { url: `https://www.facebook.com/watch/?v=${storyId}`, kind: 'video', portrait: false };
       }
     } catch {
       // Fall through with original URL
