@@ -22,6 +22,27 @@ function canonicalFromHtml(html: string): FacebookEmbedTarget | null {
   return null;
 }
 
+function preserveShareVideoKind(input: string, target: FacebookEmbedTarget | null): FacebookEmbedTarget | null {
+  if (!target) return null;
+  const isShareReel = /\/share\/r\//i.test(input);
+  const isShareVideo = /\/share\/v\//i.test(input) || /(?:^|\/\/)(?:www\.)?fb\.watch\//i.test(input);
+  if (!isShareReel && !isShareVideo) return target;
+
+  if (target.kind === 'post') {
+    try {
+      const parsed = new URL(target.url);
+      const storyId = parsed.searchParams.get('story_fbid');
+      if (isShareReel && /^\/(?:story|permalink)\.php$/i.test(parsed.pathname) && storyId && /^\d+$/.test(storyId)) {
+        return { url: `https://www.facebook.com/reel/${storyId}/`, kind: 'video', portrait: true };
+      }
+    } catch {
+      // Fall through with original URL
+    }
+    return { url: target.url, kind: 'video', portrait: isShareReel || target.portrait };
+  }
+  return isShareReel ? { ...target, portrait: true } : target;
+}
+
 async function resolveShare(input: string): Promise<FacebookEmbedTarget | null> {
   let current = parseFacebookUrl(input)!;
   const controller = new AbortController();
@@ -29,11 +50,11 @@ async function resolveShare(input: string): Promise<FacebookEmbedTarget | null> 
   try {
     for (let hop = 0; hop < 5; hop++) {
       const direct = facebookEmbedTarget(current.href);
-      if (direct) return direct;
+      if (direct) return preserveShareVideoKind(input, direct);
       // Login redirects sometimes contain the public permalink. Extract it
       // without logging in; the official plugin still enforces visibility.
       if (current.pathname.startsWith('/login')) {
-        return facebookEmbedTarget(current.searchParams.get('next') || '');
+        return preserveShareVideoKind(input, facebookEmbedTarget(current.searchParams.get('next') || ''));
       }
       const response = await fetch(current.href, {
         redirect: 'manual', signal: controller.signal, headers: { Accept: 'text/html' },
@@ -61,13 +82,13 @@ async function resolveShare(input: string): Promise<FacebookEmbedTarget | null> 
         bytes += value.byteLength;
         if (bytes > 131072) {
           await reader.cancel();
-          return canonicalFromHtml(html);
+          return preserveShareVideoKind(input, canonicalFromHtml(html));
         }
         html += decoder.decode(value, { stream: true });
       }
-      return canonicalFromHtml(html + decoder.decode());
+      return preserveShareVideoKind(input, canonicalFromHtml(html + decoder.decode()));
     }
-    return facebookEmbedTarget(current.href);
+    return preserveShareVideoKind(input, facebookEmbedTarget(current.href));
   } finally {
     clearTimeout(timer);
   }

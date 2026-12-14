@@ -87,12 +87,30 @@ export function FacebookEmbed({ url, className = '' }: { url: string; className?
     return () => clearTimeout(timer);
   }, [phase, target]);
 
-  const portrait = target?.portrait || /\/(?:reels?|share\/r)\//.test(url);
-  const video = target?.kind === 'video';
-  const height = target?.kind === 'post' ? 680 :
+  const isShareReel = /\/share\/r\//i.test(url);
+  const isShareVideo = /\/share\/v\//i.test(url) || /(?:^|\/\/)(?:www\.)?fb\.watch\//i.test(url);
+  const portrait = target?.portrait || isShareReel || /\/reels?\//i.test(url);
+  const video = target?.kind === 'video' || isShareReel || isShareVideo;
+  const height = !video ? 680 :
     Math.round(portrait ? width * 16 / 9 : width * 9 / 16);
   const plugin = new URL(`https://www.facebook.com/plugins/${video ? 'video' : 'post'}.php`);
-  if (target) plugin.searchParams.set('href', target.url);
+  if (target) {
+    let embedHref = target.url;
+    // Facebook redirects /share/r/ links to story.php?story_fbid=<id>, which
+    // plugins/post.php rejects with 400. Normalize numeric Reel IDs to /reel/<id>/.
+    if (isShareReel) {
+      try {
+        const parsed = new URL(target.url);
+        const storyId = parsed.searchParams.get('story_fbid');
+        if (/^\/(?:story|permalink)\.php$/i.test(parsed.pathname) && storyId && /^\d+$/.test(storyId)) {
+          embedHref = `https://www.facebook.com/reel/${storyId}/`;
+        }
+      } catch {
+        // Keep target.url
+      }
+    }
+    plugin.searchParams.set('href', embedHref);
+  }
   plugin.searchParams.set('width', String(width));
   plugin.searchParams.set('height', String(height));
   plugin.searchParams.set('show_text', video ? 'false' : 'true');
