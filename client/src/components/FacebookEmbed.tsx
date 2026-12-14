@@ -136,7 +136,9 @@ export function FacebookEmbed({ url, className = '' }: { url: string; className?
     plugin.searchParams.set('href', embedHref);
   }
   plugin.searchParams.set('width', String(embedWidth));
-  plugin.searchParams.set('height', String(height));
+  if (!video) {
+    plugin.searchParams.set('height', String(height));
+  }
   plugin.searchParams.set('show_text', video ? 'false' : 'true');
   plugin.searchParams.set('autoplay', 'false');
   plugin.searchParams.set('allowfullscreen', 'true');
@@ -160,17 +162,28 @@ export function FacebookEmbed({ url, className = '' }: { url: string; className?
           {phase === 'loading' && <p role="status" className="p-2 text-center text-sm">
             {slow ? uiText('Facebook is taking longer to load. You can use View on Facebook instead.') : uiText('Loading...')}
           </p>}
-          <iframe key={target.url} title={uiText('Facebook post')}
-            src={plugin.href} width={embedWidth} height={height}
-            className="mx-auto block max-w-full border-0" style={{ width: embedWidth, height }}
-            referrerPolicy="strict-origin-when-cross-origin"
-            allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share; fullscreen"
-            allowFullScreen
-            onLoad={() => { setPhase('loaded'); setSlow(false); }} />
-          <p className="px-3 pt-2 text-center text-xs text-gray-600">
-            {uiText('If this content is unavailable here, use View on Facebook.')}
-          </p>
-          <button type="button" className="mx-auto block px-4 py-3 text-sm underline"
+          <div className={video ? 'bg-neutral-950' : 'bg-white'}>
+            <iframe key={target.url} title={uiText('Facebook post')}
+              src={plugin.href} width={embedWidth} height={height}
+              className="mx-auto block max-w-full border-0" style={{ width: embedWidth, height }}
+              referrerPolicy="strict-origin-when-cross-origin"
+              allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share; fullscreen"
+              allowFullScreen
+              onLoad={() => { setPhase('loaded'); setSlow(false); }} />
+          </div>
+          <div className="flex flex-wrap items-center justify-center gap-3 px-3 py-2 text-xs text-gray-600">
+            <span>{uiText('If this content is unavailable here, use View on Facebook.')}</span>
+            <a
+              href={url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 rounded-md bg-[#1877F2] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#166FE5]"
+            >
+              <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              {uiText('View on {{name}}', { name: 'Facebook' })}
+            </a>
+          </div>
+          <button type="button" className="mx-auto block px-4 py-2 text-sm underline"
             onClick={() => {
               dismissed.current = true;
               generation.current++;
