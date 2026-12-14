@@ -225,6 +225,25 @@ function Navigation({ currentPath }: { currentPath: string }) {
     setPendingSettingsNavigation(false);
   };
 
+  // Allow the desktop Headlines quick-navigation box to open Alerts and PIN-protected Settings
+  useEffect(() => {
+    const openNotifications = () => toggleNotificationPanel();
+    const openSettings = () => {
+      if (currentPath === "/settings") {
+        scrollToPageTop();
+        return;
+      }
+      setPendingSettingsNavigation(true);
+      setShowPinModal(true);
+    };
+    window.addEventListener("mykliq:open-notifications", openNotifications);
+    window.addEventListener("mykliq:open-settings", openSettings);
+    return () => {
+      window.removeEventListener("mykliq:open-notifications", openNotifications);
+      window.removeEventListener("mykliq:open-settings", openSettings);
+    };
+  }, [toggleNotificationPanel, currentPath]);
+
   return (
     <>
       {/* ── Rounded Floating Bottom Navigation Bar (mobile only, hidden on desktop) ── */}
@@ -291,11 +310,11 @@ function Navigation({ currentPath }: { currentPath: string }) {
         className="desktop-navigation-rail hidden md:block fixed left-0 top-0 bottom-0 bg-card border-r-2 border-primary z-50"
       >
         <div className="flex flex-col items-center py-4 min-h-full h-max">
-          {/* Notification Bell */}
+          {/* Notification Bell — hidden on desktop web (lg+) since Alerts lives in the Headlines right box */}
           <button
             onClick={toggleNotificationPanel}
             className={cn(
-              "desktop-navigation-item flex flex-col items-center px-2 py-2 mb-4 transition-colors rounded-lg min-h-11 relative flex-shrink-0",
+              "desktop-navigation-item flex lg:hidden flex-col items-center px-2 py-2 mb-4 transition-colors rounded-lg min-h-11 relative flex-shrink-0",
               "text-muted-foreground hover:text-foreground hover:bg-muted/50"
             )}
             data-testid="notification-bell-desktop"
@@ -314,12 +333,15 @@ function Navigation({ currentPath }: { currentPath: string }) {
           <div className="flex flex-col items-center gap-2.5 w-full">
             {navItems.map((item) => {
               const isActive = currentPath === item.path;
+              const movedToDesktopHeadlinesBox =
+                item.tab === "messages" || item.tab === "themes" || item.tab === "settings";
               return (
                 <button
                   key={item.path}
                   onClick={() => handleNavigation(item.path, item.path === "/settings")}
                   className={cn(
                     "desktop-navigation-item flex flex-col items-center px-2 py-2 transition-colors rounded-lg min-h-11 relative flex-shrink-0",
+                    movedToDesktopHeadlinesBox && "lg:hidden",
                     isActive ? "text-primary bg-primary/10" : "text-muted-foreground hover:text-foreground hover:bg-muted/50"
                   )}
                   data-testid={`nav-${item.tab}-desktop`}

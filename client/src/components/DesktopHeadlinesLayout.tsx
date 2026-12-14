@@ -8,12 +8,14 @@ import { FilterManager } from "@/components/filter-manager";
 import { SportsCarousel } from "@/components/SportsCarousel";
 import { InviteCard } from "@/components/InviteCard";
 import { resolveProfileImageUrl } from "@/lib/apiConfig";
+import { useNotifications } from "@/hooks/useNotifications";
 import { uiText, useUiLanguage } from "@/i18n/interfaceText";
+import { formatDisplayNumber } from "@/i18n/formatting";
 import {
-  Calendar,
+  Bell,
   MessageCircle,
-  User,
-  Users,
+  Palette,
+  Settings,
   X,
 } from "lucide-react";
 
@@ -105,6 +107,9 @@ export function DesktopHeadlinesSidebar({
   onRemoveFilter,
 }: DesktopHeadlinesSidebarProps) {
   useUiLanguage();
+  const { getTotalUnreadCount, getMessageCount } = useNotifications();
+  const unreadAlerts = getTotalUnreadCount();
+  const unreadMessages = getMessageCount();
 
   const displayName =
     [userData?.firstName, userData?.lastName].filter(Boolean).join(" ") ||
@@ -137,34 +142,50 @@ export function DesktopHeadlinesSidebar({
           </div>
 
           <div className="grid grid-cols-2 gap-2">
-            <Link
-              href="/kliq"
-              className="flex items-center gap-2 rounded-lg border border-border bg-muted/40 hover:bg-muted px-3 py-2 text-xs font-semibold text-foreground transition-colors"
+            <button
+              type="button"
+              onClick={() => window.dispatchEvent(new Event("mykliq:open-notifications"))}
+              className="relative flex items-center gap-2 rounded-lg border border-border bg-muted/40 hover:bg-muted px-3 py-2 text-xs font-semibold text-foreground transition-colors text-left"
+              data-testid="desktop-box-alerts"
             >
-              <Users className="w-3.5 h-3.5 text-primary shrink-0" />
-              <span className="truncate">{uiText("My Kliq")}</span>
-            </Link>
+              <Bell className="w-3.5 h-3.5 text-primary shrink-0" />
+              <span className="truncate">{uiText("Alerts")}</span>
+              {unreadAlerts > 0 && (
+                <span className="ml-auto inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-destructive px-1 text-[10px] font-bold text-destructive-foreground">
+                  {unreadAlerts > 99 ? `${formatDisplayNumber(99)}+` : formatDisplayNumber(unreadAlerts)}
+                </span>
+              )}
+            </button>
             <Link
               href="/messages"
-              className="flex items-center gap-2 rounded-lg border border-border bg-muted/40 hover:bg-muted px-3 py-2 text-xs font-semibold text-foreground transition-colors"
+              className="relative flex items-center gap-2 rounded-lg border border-border bg-muted/40 hover:bg-muted px-3 py-2 text-xs font-semibold text-foreground transition-colors"
+              data-testid="desktop-box-messages"
             >
               <MessageCircle className="w-3.5 h-3.5 text-primary shrink-0" />
               <span className="truncate">{uiText("Messages")}</span>
+              {unreadMessages > 0 && (
+                <span className="ml-auto inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-destructive px-1 text-[10px] font-bold text-destructive-foreground">
+                  {unreadMessages > 99 ? `${formatDisplayNumber(99)}+` : formatDisplayNumber(unreadMessages)}
+                </span>
+              )}
             </Link>
             <Link
-              href="/events"
+              href="/themes"
               className="flex items-center gap-2 rounded-lg border border-border bg-muted/40 hover:bg-muted px-3 py-2 text-xs font-semibold text-foreground transition-colors"
+              data-testid="desktop-box-themes"
             >
-              <Calendar className="w-3.5 h-3.5 text-primary shrink-0" />
-              <span className="truncate">{uiText("Events")}</span>
+              <Palette className="w-3.5 h-3.5 text-primary shrink-0" />
+              <span className="truncate">{uiText("Themes")}</span>
             </Link>
-            <Link
-              href="/profile"
-              className="flex items-center gap-2 rounded-lg border border-border bg-muted/40 hover:bg-muted px-3 py-2 text-xs font-semibold text-foreground transition-colors"
+            <button
+              type="button"
+              onClick={() => window.dispatchEvent(new Event("mykliq:open-settings"))}
+              className="flex items-center gap-2 rounded-lg border border-border bg-muted/40 hover:bg-muted px-3 py-2 text-xs font-semibold text-foreground transition-colors text-left"
+              data-testid="desktop-box-settings"
             >
-              <User className="w-3.5 h-3.5 text-primary shrink-0" />
-              <span className="truncate">{uiText("Profile")}</span>
-            </Link>
+              <Settings className="w-3.5 h-3.5 text-primary shrink-0" />
+              <span className="truncate">{uiText("Settings")}</span>
+            </button>
           </div>
         </CardContent>
       </Card>
