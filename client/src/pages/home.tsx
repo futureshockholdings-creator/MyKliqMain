@@ -60,6 +60,11 @@ import { ImageGallery } from "@/components/ImageGallery";
 import { ImageViewer } from "@/components/ImageViewer";
 import { VideoThumbnail } from "@/components/VideoThumbnail";
 import { InviteCard } from "@/components/InviteCard";
+import {
+  DesktopHeadlinesMasthead,
+  DesktopHeadlinesSidebar,
+  useIsDesktopWeb,
+} from "@/components/DesktopHeadlinesLayout";
 
 import type { Meme, Moviecon } from "@shared/schema";
 import { uiText, useUiLanguage } from "@/i18n/interfaceText";
@@ -463,6 +468,7 @@ export default function Home() {
   const [editingPostId, setEditingPostId] = useState<string | null>(null);
   const [editingComment, setEditingComment] = useState<any | null>(null);
   const [showFilters, setShowFilters] = useState(false);
+  const isDesktopWeb = useIsDesktopWeb();
   const [showMediaUpload, setShowMediaUpload] = useState(false);
   const [showStoryUpload, setShowStoryUpload] = useState(false);
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
@@ -2361,7 +2367,30 @@ export default function Home() {
   return (
     <PageWrapper>
       <PullToRefresh onRefresh={handlePullToRefresh}>
-      <div className="w-full min-w-0 max-w-6xl mx-auto p-4 md:p-6 space-y-4 md:space-y-6">
+      <div
+        className={cn(
+          "w-full min-w-0 mx-auto p-4 md:p-6 space-y-4 md:space-y-6",
+          isDesktopWeb ? "max-w-7xl" : "max-w-6xl"
+        )}
+      >
+        {isDesktopWeb && (
+          <DesktopHeadlinesMasthead
+            firstName={userData?.firstName}
+            kliqMemberCount={kliqMemberCount}
+            onOpenMediaUpload={() => setShowMediaUpload(true)}
+            onOpenStoryUpload={() => setShowStoryUpload(true)}
+            onRefresh={handlePullToRefresh}
+          />
+        )}
+
+        <div
+          className={
+            isDesktopWeb
+              ? "grid grid-cols-[minmax(0,1fr)_350px] xl:grid-cols-[minmax(0,1fr)_380px] gap-6 items-start"
+              : "space-y-4 md:space-y-6"
+          }
+        >
+        <div className="min-w-0 space-y-4 md:space-y-6">
         {/* Post Creation */}
         <Card className="min-w-0 max-w-full bg-gradient-to-r from-mykliq-purple/20 to-secondary/20 border-mykliq-purple/30">
         <CardContent className="min-w-0 p-4">
@@ -3327,7 +3356,8 @@ export default function Home() {
         </Card>
       )}
 
-      {/* Filter Toggle */}
+      {/* Filter Toggle (inline on mobile; lives in sticky right rail on desktop web) */}
+      {!isDesktopWeb && (
       <Card className="bg-card border-border">
         <CardContent className="p-4">
           <div className="flex items-center justify-between">
@@ -3357,6 +3387,7 @@ export default function Home() {
           )}
         </CardContent>
       </Card>
+      )}
 
 
       {/* Feed */}
@@ -3398,7 +3429,7 @@ export default function Home() {
             </Card>
           ) : (
           <>
-          {showFeedInviteCard && userData?.inviteCode && userData?.firstName && (
+          {!isDesktopWeb && showFeedInviteCard && userData?.inviteCode && userData?.firstName && (
             <FeedInviteCard
               kliqMemberCount={kliqMemberCount}
               firstName={userData.firstName}
@@ -3427,8 +3458,8 @@ export default function Home() {
         </>
       ) : (
         <>
-          {/* Unified Sports Carousel - team games and individual sports together */}
-          {allSportsUpdates.length > 0 && (
+          {/* Unified Sports Carousel - inline on mobile; pinned in sticky right rail on desktop web */}
+          {!isDesktopWeb && allSportsUpdates.length > 0 && (
             <SportsCarousel updates={allSportsUpdates} />
           )}
 
@@ -3449,7 +3480,7 @@ export default function Home() {
               )}
             </div>
           )}
-          {!isNotificationPost && combinedFeed.length < 2 && showFeedInviteCard && userData?.inviteCode && userData?.firstName && (
+          {!isDesktopWeb && !isNotificationPost && combinedFeed.length < 2 && showFeedInviteCard && userData?.inviteCode && userData?.firstName && (
             <FeedInviteCard
               kliqMemberCount={kliqMemberCount}
               firstName={userData.firstName}
@@ -3467,8 +3498,8 @@ export default function Home() {
 
           return (
             <div key={`feed-wrapper-${item.type}-${item.id}`}>
-              {/* Feed invite card — injected before the second feed item for users with 2+ items */}
-              {index === 1 && combinedFeed.length >= 2 && showFeedInviteCard && userData?.inviteCode && userData?.firstName && (
+              {/* Feed invite card — injected before the second feed item for mobile users with 2+ items */}
+              {!isDesktopWeb && index === 1 && combinedFeed.length >= 2 && showFeedInviteCard && userData?.inviteCode && userData?.firstName && (
                 <FeedInviteCard
                   kliqMemberCount={kliqMemberCount}
                   firstName={userData.firstName}
@@ -4291,6 +4322,24 @@ export default function Home() {
           )}
         </>
       )}
+        </div>
+
+        {/* Sticky Right Rail — desktop web browsers only */}
+        {isDesktopWeb && (
+          <DesktopHeadlinesSidebar
+            userData={userData}
+            kliqMemberCount={kliqMemberCount}
+            allSportsUpdates={allSportsUpdates}
+            showFeedInviteCard={showFeedInviteCard}
+            onDismissInviteCard={handleDismissInviteCard}
+            filters={(filters as any[]) || []}
+            showFilters={showFilters}
+            onToggleFilters={() => setShowFilters(!showFilters)}
+            onAddFilter={(keyword) => addFilterMutation.mutate(keyword)}
+            onRemoveFilter={(filterId) => removeFilterMutation.mutate(filterId)}
+          />
+        )}
+        </div>
 
       {/* Media Upload Modals */}
       <MediaUpload
