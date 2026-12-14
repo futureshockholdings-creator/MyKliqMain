@@ -211,13 +211,13 @@ export function CreatePollDialog({ trigger }: CreatePollDialogProps) {
               <SelectTrigger className="!bg-white !text-black border-gray-300" data-testid="select-poll-duration">
                 <SelectValue />
               </SelectTrigger>
-              <SelectContent className="!bg-white border-gray-300">
-                <SelectItem value="1" className="!text-black">{uiText("1 hour")}</SelectItem>
-                <SelectItem value="6" className="!text-black">{uiText("6 hours")}</SelectItem>
-                <SelectItem value="12" className="!text-black">{uiText("12 hours")}</SelectItem>
-                <SelectItem value="24" className="!text-black">{uiText("24 hours")}</SelectItem>
-                <SelectItem value="48" className="!text-black">{uiText("2 days")}</SelectItem>
-                <SelectItem value="168" className="!text-black">{uiText("1 week")}</SelectItem>
+              <SelectContent className="!bg-white !text-black border-gray-300">
+                <SelectItem value="1" className="!text-black focus:!bg-gray-100 focus:!text-black">{uiText("1 hour")}</SelectItem>
+                <SelectItem value="6" className="!text-black focus:!bg-gray-100 focus:!text-black">{uiText("6 hours")}</SelectItem>
+                <SelectItem value="12" className="!text-black focus:!bg-gray-100 focus:!text-black">{uiText("12 hours")}</SelectItem>
+                <SelectItem value="24" className="!text-black focus:!bg-gray-100 focus:!text-black">{uiText("24 hours")}</SelectItem>
+                <SelectItem value="48" className="!text-black focus:!bg-gray-100 focus:!text-black">{uiText("2 days")}</SelectItem>
+                <SelectItem value="168" className="!text-black focus:!bg-gray-100 focus:!text-black">{uiText("1 week")}</SelectItem>
               </SelectContent>
             </Select>
           </div>

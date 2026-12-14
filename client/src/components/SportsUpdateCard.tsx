@@ -87,13 +87,13 @@ function IndividualSportCardContent({ update }: { update: IndividualSportsUpdate
   const isFinal = update.status === 'final';
 
   return (
-    <Card className="bg-gradient-to-r from-emerald-500/10 via-blue-500/10 to-purple-500/10 border-emerald-500/30 overflow-hidden h-full" data-testid={`card-sports-update-${update.id}`}>
+    <Card className="bg-card text-card-foreground border-border overflow-hidden h-full" data-testid={`card-sports-update-${update.id}`}>
       <CardContent className="p-3 sm:p-4">
         {/* Header with sport type and status */}
         <div className="flex items-center justify-between mb-2 sm:mb-3">
           <div className="flex items-center gap-1.5 sm:gap-2">
             <span className="text-base sm:text-lg">{update.sportIcon}</span>
-            <span className="text-xs sm:text-sm font-semibold text-emerald-700 uppercase tracking-wide" data-testid="text-sport-type">
+            <span className="text-xs sm:text-sm font-semibold text-card-foreground uppercase tracking-wide" data-testid="text-sport-type">
               {update.sportName}
             </span>
           </div>
@@ -109,7 +109,7 @@ function IndividualSportCardContent({ update }: { update: IndividualSportsUpdate
               </Badge>
             )}
             {!isLive && !isFinal && update.statusDetail && (
-              <span className="text-xs text-gray-500">{update.statusDetail}</span>
+              <span className="text-xs text-muted-foreground font-medium">{update.statusDetail}</span>
             )}
           </div>
         </div>
@@ -167,7 +167,7 @@ function IndividualSportCardContent({ update }: { update: IndividualSportsUpdate
 
         {/* Event date for final events */}
         {isFinal && update.eventDate && (
-          <div className="mt-2 text-center text-xs text-gray-500 dark:text-gray-400">
+          <div className="mt-2 text-center text-xs text-muted-foreground font-medium">
             {formatNativeDate(update.eventDate, { weekday: "short", month: "short", day: "numeric" })}
           </div>
         )}
@@ -221,13 +221,13 @@ function TeamSportCardContent({ update }: { update: TeamSportsUpdate }) {
   const homeShort = update.homeTeamAbbr || update.homeTeamName.split(' ').pop() || 'HME';
   
   return (
-    <Card className="bg-gradient-to-r from-emerald-500/10 via-blue-500/10 to-purple-500/10 border-emerald-500/30 overflow-hidden h-full" data-testid={`card-sports-update-${update.id}`}>
+    <Card className="bg-card text-card-foreground border-border overflow-hidden h-full" data-testid={`card-sports-update-${update.id}`}>
       <CardContent className="p-3 sm:p-4 flex flex-col h-full">
         {/* Header with sport type and status */}
         <div className="flex items-center justify-between mb-2 sm:mb-3">
           <div className="flex items-center gap-1.5 sm:gap-2">
-            <Zap className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-emerald-500" />
-            <span className="text-xs sm:text-sm font-semibold text-emerald-700 uppercase tracking-wide" data-testid="text-sport-type">
+            <Zap className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-primary" />
+            <span className="text-xs sm:text-sm font-semibold text-card-foreground uppercase tracking-wide" data-testid="text-sport-type">
               {update.sport}
             </span>
           </div>
@@ -243,7 +243,7 @@ function TeamSportCardContent({ update }: { update: TeamSportsUpdate }) {
               </Badge>
             )}
             {isScheduled && update.statusDetail && (
-              <span className="text-xs text-gray-600 font-medium">{update.statusDetail}</span>
+              <span className="text-xs text-muted-foreground font-medium">{update.statusDetail}</span>
             )}
           </div>
         </div>
@@ -428,12 +428,12 @@ function TeamSportCardContent({ update }: { update: TeamSportsUpdate }) {
 
         {/* Status Detail for live games, date for final games */}
         {isLive && update.statusDetail && (
-          <div className="mt-2 text-center text-xs text-gray-600 font-medium" data-testid="text-status-detail">
+          <div className="mt-2 text-center text-xs text-muted-foreground font-medium" data-testid="text-status-detail">
             {update.statusDetail}
           </div>
         )}
         {isFinal && update.eventDate && (
-          <div className="mt-2 text-center text-xs text-gray-600" data-testid="text-game-date">
+          <div className="mt-2 text-center text-xs text-muted-foreground font-medium" data-testid="text-game-date">
             {formatNativeDate(update.eventDate, { weekday: "short", month: "short", day: "numeric" })}
           </div>
         )}

@@ -1301,14 +1301,14 @@ export default function Kliq() {
                   <MessagesSquare className="!w-8 !h-8" strokeWidth={1.5} />
                 </Button>
               </DialogTrigger>
-              <DialogContent showCancelButton className="bg-card border-border text-foreground max-w-md mx-auto max-h-[80vh] overflow-y-auto">
+              <DialogContent showCancelButton className="bg-card border-border text-card-foreground max-w-md mx-auto max-h-[80vh] overflow-y-auto">
                 <DialogHeader>
-                  <DialogTitle className="text-mykliq-green">{uiText("Create Group Chat")}</DialogTitle>
+                  <DialogTitle className="text-card-foreground">{uiText("Create Group Chat")}</DialogTitle>
                 </DialogHeader>
                 <div className="space-y-4">
                   {/* Optional Group Name */}
                   <div className="space-y-2">
-                    <label className="text-sm font-medium">{uiText("Group Name (Optional)")}</label>
+                    <label className="text-sm font-medium text-card-foreground">{uiText("Group Name (Optional)")}</label>
                     <Input
                       placeholder={uiText("e.g., Weekend Squad")}
                       value={groupChatName}
@@ -1320,7 +1320,7 @@ export default function Kliq() {
 
                   {/* Member Selection */}
                   <div className="space-y-2">
-                    <label className="text-sm font-medium">
+                    <label className="text-sm font-medium text-card-foreground">
                       {uiText("Select Members (min 2)")}
                       <span className="ml-2 text-muted-foreground">
                         {uiText("{{count}} selected", { count: formatDisplayNumber(selectedParticipants.length) })}
@@ -1349,7 +1349,7 @@ export default function Kliq() {
                         {friends.map((f) => (
                           <div
                             key={f.friend.id}
-                            className="flex items-center space-x-3 p-3 rounded-lg bg-muted hover:bg-muted/80 cursor-pointer"
+                            className="flex items-center space-x-3 p-3 rounded-lg bg-muted text-muted-foreground border border-border hover:bg-accent hover:text-accent-foreground cursor-pointer"
                             onClick={() => toggleParticipant(f.friend.id)}
                             data-testid={`friend-${f.friend.id}`}
                           >
@@ -1366,11 +1366,11 @@ export default function Kliq() {
                                   className="w-10 h-10 rounded-full object-cover"
                                 />
                               ) : (
-                                <div className="w-10 h-10 rounded-full bg-primary/20 flex items-center justify-center text-sm font-semibold">
+                                <div className="w-10 h-10 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-sm font-semibold">
                                   {f.friend.firstName?.[0]}{f.friend.lastName?.[0]}
                                 </div>
                               )}
-                              <span className="font-medium">
+                              <span className="font-medium text-foreground">
                                 {f.friend.firstName} {f.friend.lastName}
                               </span>
                             </div>
@@ -1384,7 +1384,7 @@ export default function Kliq() {
                   <Button
                     onClick={handleCreateGroupChat}
                     disabled={selectedParticipants.length < 2 || createGroupChatMutation.isPending || friends.length < 2}
-                    className="w-full bg-mykliq-green hover:bg-mykliq-green/90 text-white"
+                    className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-semibold"
                     data-testid="button-create-group"
                   >
                     {createGroupChatMutation.isPending ? uiText("Creating...") : uiText("Create Group Chat")}
@@ -1411,13 +1411,13 @@ export default function Kliq() {
                   </div>
                 </Button>
               </DialogTrigger>
-              <DialogContent showCancelButton className="bg-card border-border text-foreground max-w-md mx-auto max-h-[80vh] overflow-y-auto">
+              <DialogContent showCancelButton className="bg-card border-border text-card-foreground max-w-md mx-auto max-h-[80vh] overflow-y-auto">
                 <DialogHeader>
-                  <DialogTitle className="text-mykliq-green">{uiText("Group Video Call")}</DialogTitle>
+                  <DialogTitle className="text-card-foreground">{uiText("Group Video Call")}</DialogTitle>
                 </DialogHeader>
                 <div className="space-y-4">
                   <div className="space-y-2">
-                    <label className="text-sm font-medium">
+                    <label className="text-sm font-medium text-card-foreground">
                       {uiText("Select Friends to Call (max 7)")}
                       <span className="ml-2 text-muted-foreground">
                         {uiText("{{count}}/7 selected", { count: formatDisplayNumber(selectedVideoCallParticipants.length) })}
@@ -1437,7 +1437,7 @@ export default function Kliq() {
                         {friends.map((f) => (
                           <div
                             key={f.friend.id}
-                            className={`flex items-center space-x-3 p-3 rounded-lg bg-muted hover:bg-muted/80 cursor-pointer ${
+                            className={`flex items-center space-x-3 p-3 rounded-lg bg-muted text-muted-foreground border border-border hover:bg-accent hover:text-accent-foreground cursor-pointer ${
                               selectedVideoCallParticipants.length >= 7 && !selectedVideoCallParticipants.includes(f.friend.id)
                                 ? 'opacity-50'
                                 : ''
@@ -1457,11 +1457,11 @@ export default function Kliq() {
                                   className="w-10 h-10 rounded-full object-cover"
                                 />
                               ) : (
-                                <div className="w-10 h-10 rounded-full bg-primary/20 flex items-center justify-center text-sm font-semibold">
+                                <div className="w-10 h-10 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-sm font-semibold">
                                   {f.friend.firstName?.[0]}{f.friend.lastName?.[0]}
                                 </div>
                               )}
-                              <span className="font-medium">
+                              <span className="font-medium text-foreground">
                                 {f.friend.firstName} {f.friend.lastName}
                               </span>
                             </div>
@@ -1478,7 +1478,7 @@ export default function Kliq() {
                   <Button
                     onClick={handleStartGroupVideoCall}
                     disabled={selectedVideoCallParticipants.length < 1 || groupCallState !== 'idle'}
-                    className="w-full bg-mykliq-green hover:bg-mykliq-green/90 text-white"
+                    className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-semibold"
                     data-testid="button-start-group-call"
                   >
                     {groupCallState !== 'idle' ? uiText("In Call...") : uiText("Start Video Call ({{count}} participants)", { count: formatDisplayNumber(selectedVideoCallParticipants.length + 1) })}

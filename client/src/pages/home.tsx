@@ -4591,9 +4591,9 @@ export default function Home() {
                 <SelectTrigger id="album-select" data-testid="select-album" className="min-w-0 flex-1 bg-white dark:bg-white text-black dark:text-black border-gray-300">
                   <SelectValue placeholder={uiText("Album (optional)")} />
                 </SelectTrigger>
-                <SelectContent className="bg-white dark:bg-white border-gray-300">
+                <SelectContent className="bg-white dark:bg-white text-black dark:text-black border-gray-300">
                   {(scrapbookAlbums as any[]).map((album: any) => (
-                    <SelectItem key={album.id} value={album.id} className="text-black dark:text-black">
+                    <SelectItem key={album.id} value={album.id} className="text-black dark:text-black focus:bg-gray-100 focus:text-black">
                       <div className="flex items-center gap-2">
                         <div 
                           className="w-3 h-3 rounded-full" 
@@ -4719,9 +4719,9 @@ export default function Home() {
                 <SelectTrigger id="comment-album-select" data-testid="select-comment-album" className="min-w-0 flex-1 bg-white dark:bg-white text-black dark:text-black border-gray-300">
                   <SelectValue placeholder={uiText("Album (optional)")} />
                 </SelectTrigger>
-                <SelectContent className="bg-white dark:bg-white border-gray-300">
+                <SelectContent className="bg-white dark:bg-white text-black dark:text-black border-gray-300">
                   {(scrapbookAlbums as any[]).map((album: any) => (
-                    <SelectItem key={album.id} value={album.id} className="text-black dark:text-black">
+                    <SelectItem key={album.id} value={album.id} className="text-black dark:text-black focus:bg-gray-100 focus:text-black">
                       <div className="flex items-center gap-2">
                         <div 
                           className="w-3 h-3 rounded-full" 

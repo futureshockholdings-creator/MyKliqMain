@@ -274,13 +274,13 @@ export function EditPollDialog({ poll, trigger }: EditPollDialogProps) {
                 <SelectTrigger className="!bg-white !text-black border-gray-300" data-testid="select-edit-poll-duration">
                   <SelectValue />
                 </SelectTrigger>
-                <SelectContent className="!bg-white border-gray-300">
-                  <SelectItem value="1" className="!text-black">{uiText("1 hour from now")}</SelectItem>
-                  <SelectItem value="6" className="!text-black">{uiText("6 hours from now")}</SelectItem>
-                  <SelectItem value="12" className="!text-black">{uiText("12 hours from now")}</SelectItem>
-                  <SelectItem value="24" className="!text-black">{uiText("24 hours from now")}</SelectItem>
-                  <SelectItem value="48" className="!text-black">{uiText("2 days from now")}</SelectItem>
-                  <SelectItem value="168" className="!text-black">{uiText("1 week from now")}</SelectItem>
+                <SelectContent className="!bg-white !text-black border-gray-300">
+                  <SelectItem value="1" className="!text-black focus:!bg-gray-100 focus:!text-black">{uiText("1 hour from now")}</SelectItem>
+                  <SelectItem value="6" className="!text-black focus:!bg-gray-100 focus:!text-black">{uiText("6 hours from now")}</SelectItem>
+                  <SelectItem value="12" className="!text-black focus:!bg-gray-100 focus:!text-black">{uiText("12 hours from now")}</SelectItem>
+                  <SelectItem value="24" className="!text-black focus:!bg-gray-100 focus:!text-black">{uiText("24 hours from now")}</SelectItem>
+                  <SelectItem value="48" className="!text-black focus:!bg-gray-100 focus:!text-black">{uiText("2 days from now")}</SelectItem>
+                  <SelectItem value="168" className="!text-black focus:!bg-gray-100 focus:!text-black">{uiText("1 week from now")}</SelectItem>
                 </SelectContent>
               </Select>
             )}

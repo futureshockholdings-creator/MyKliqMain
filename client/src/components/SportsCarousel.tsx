@@ -259,8 +259,8 @@ export function SportsCarousel({ updates }: SportsCarouselProps) {
       {/* Header */}
       <div className="flex items-center justify-between mb-2 px-1">
         <div className="flex items-center gap-2">
-          <Zap className="w-4 h-4 text-emerald-500" />
-          <span className="font-semibold text-sm text-gray-900 dark:text-white">
+          <Zap className="w-4 h-4 text-primary" />
+          <span className="font-semibold text-sm text-foreground">
             {uiText("Sports Updates")}
           </span>
           <div className="flex items-center gap-1.5 ml-2">
