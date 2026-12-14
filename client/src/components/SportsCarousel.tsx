@@ -1,9 +1,13 @@
-import { useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SportsUpdateCard } from "./SportsUpdateCard";
 import { cn } from "@/lib/utils";
 import { uiText, useUiLanguage } from "@/i18n/interfaceText";
+
+const MOBILE_TICKER_MAX_WIDTH = 1023;
+// Slow, comfortable reading pace in pixels per second (~12s per 280px card)
+const TICKER_SPEED_PX_PER_SEC = 24;
 
 interface LeaderboardEntry {
   position: number;
@@ -115,14 +119,131 @@ function getStatusCounts(updates: SportsUpdate[]) {
 
 export function SportsCarousel({ updates }: SportsCarouselProps) {
   useUiLanguage();
+  const containerRef = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
-  
-  if (!updates || updates.length === 0) {
+  const pausedRef = useRef(false);
+  const resumeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const positionRef = useRef(0);
+  const inViewRef = useRef(true);
+
+  const [isMobileTickerViewport, setIsMobileTickerViewport] = useState<boolean>(() => {
+    if (typeof window === "undefined") return false;
+    return window.innerWidth <= MOBILE_TICKER_MAX_WIDTH;
+  });
+  const [prefersReducedMotion, setPrefersReducedMotion] = useState<boolean>(() => {
+    if (typeof window === "undefined") return false;
+    return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  });
+
+  useEffect(() => {
+    const mobileMql = window.matchMedia(`(max-width: ${MOBILE_TICKER_MAX_WIDTH}px)`);
+    const motionMql = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const update = () => {
+      setIsMobileTickerViewport(mobileMql.matches);
+      setPrefersReducedMotion(motionMql.matches);
+    };
+    update();
+    mobileMql.addEventListener("change", update);
+    motionMql.addEventListener("change", update);
+    return () => {
+      mobileMql.removeEventListener("change", update);
+      motionMql.removeEventListener("change", update);
+    };
+  }, []);
+
+  const hasUpdates = Boolean(updates && updates.length > 0);
+  const sortedUpdates = hasUpdates ? sortSportsUpdates(updates) : [];
+  const isTickerActive =
+    hasUpdates &&
+    isMobileTickerViewport &&
+    !prefersReducedMotion &&
+    sortedUpdates.length > 1;
+
+  // Pause ticker automatically when scrolled off-screen to save mobile battery
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!isTickerActive || !el || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        if (entry) inViewRef.current = entry.isIntersecting;
+      },
+      { threshold: 0.05 }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [isTickerActive]);
+
+  // Smooth, sub-pixel continuous right-to-left ticker loop on mobile
+  useEffect(() => {
+    if (!isTickerActive) return;
+    const el = scrollRef.current;
+    if (!el) return;
+
+    positionRef.current = el.scrollLeft;
+    let frameId = 0;
+    let lastTime = performance.now();
+
+    const step = (now: number) => {
+      const dt = Math.min(now - lastTime, 100);
+      lastTime = now;
+
+      if (!pausedRef.current && inViewRef.current && !document.hidden) {
+        const halfWidth = el.scrollWidth / 2;
+        if (halfWidth > 0) {
+          positionRef.current += (TICKER_SPEED_PX_PER_SEC * dt) / 1000;
+          if (positionRef.current >= halfWidth) {
+            positionRef.current -= halfWidth;
+          }
+          el.scrollLeft = positionRef.current;
+        }
+      }
+      frameId = requestAnimationFrame(step);
+    };
+
+    frameId = requestAnimationFrame(step);
+    return () => {
+      cancelAnimationFrame(frameId);
+      if (resumeTimerRef.current) {
+        clearTimeout(resumeTimerRef.current);
+        resumeTimerRef.current = null;
+      }
+    };
+  }, [isTickerActive, sortedUpdates.length]);
+
+  const handleInteractionStart = () => {
+    if (!isTickerActive) return;
+    pausedRef.current = true;
+    if (resumeTimerRef.current) {
+      clearTimeout(resumeTimerRef.current);
+      resumeTimerRef.current = null;
+    }
+  };
+
+  const handleInteractionEnd = () => {
+    if (!isTickerActive) return;
+    if (resumeTimerRef.current) {
+      clearTimeout(resumeTimerRef.current);
+    }
+    resumeTimerRef.current = setTimeout(() => {
+      const el = scrollRef.current;
+      if (el) {
+        const halfWidth = el.scrollWidth / 2;
+        positionRef.current = halfWidth > 0 ? el.scrollLeft % halfWidth : el.scrollLeft;
+      }
+      pausedRef.current = false;
+      resumeTimerRef.current = null;
+    }, 2500);
+  };
+
+  if (!hasUpdates) {
     return null;
   }
-  
-  const sortedUpdates = sortSportsUpdates(updates);
+
   const { live, scheduled, final } = getStatusCounts(updates);
+  const renderedUpdates = isTickerActive
+    ? [...sortedUpdates, ...sortedUpdates]
+    : sortedUpdates;
   
   const scroll = (direction: 'left' | 'right') => {
     if (!scrollRef.current) return;
@@ -134,7 +255,7 @@ export function SportsCarousel({ updates }: SportsCarouselProps) {
   };
   
   return (
-    <div className="mb-4">
+    <div ref={containerRef} className="mb-4">
       {/* Header */}
       <div className="flex items-center justify-between mb-2 px-1">
         <div className="flex items-center gap-2">
@@ -182,9 +303,14 @@ export function SportsCarousel({ updates }: SportsCarouselProps) {
       {/* Carousel */}
       <div
         ref={scrollRef}
+        onTouchStart={handleInteractionStart}
+        onTouchEnd={handleInteractionEnd}
+        onTouchCancel={handleInteractionEnd}
+        onPointerDown={handleInteractionStart}
+        onPointerUp={handleInteractionEnd}
         className={cn(
           "flex gap-3 overflow-x-auto scrollbar-hide pb-2",
-          "snap-x snap-mandatory",
+          !isTickerActive && "snap-x snap-mandatory",
           "-mx-2 px-2"
         )}
         style={{
@@ -192,14 +318,21 @@ export function SportsCarousel({ updates }: SportsCarouselProps) {
           msOverflowStyle: 'none',
         }}
       >
-        {sortedUpdates.map((update) => (
-          <div
-            key={update.type === 'individual' ? update.eventId : (update.eventId || update.id)}
-            className="flex-shrink-0 w-[280px] sm:w-[320px] snap-start"
-          >
-            <SportsUpdateCard update={update} />
-          </div>
-        ))}
+        {renderedUpdates.map((update, idx) => {
+          const baseKey =
+            update.type === 'individual' ? update.eventId : (update.eventId || update.id);
+          return (
+            <div
+              key={isTickerActive ? `${baseKey}-${idx}` : baseKey}
+              className={cn(
+                "flex-shrink-0 w-[280px] sm:w-[320px]",
+                !isTickerActive && "snap-start"
+              )}
+            >
+              <SportsUpdateCard update={update} />
+            </div>
+          );
+        })}
       </div>
     </div>
   );
