@@ -246,10 +246,10 @@ function Navigation({ currentPath }: { currentPath: string }) {
 
   return (
     <>
-      {/* ── Rounded Floating Bottom Navigation Bar (mobile only, hidden on desktop) ── */}
+      {/* ── Rounded Floating Bottom Navigation Bar (mobile portrait + landscape, hidden on desktop) ── */}
       <div
         ref={mobileNavigationRef}
-        className="mobile-navigation-bar flex md:hidden fixed left-1/2 -translate-x-1/2 w-[calc(100%-1rem)] max-w-[540px] bg-card border-2 border-primary rounded-[2rem] shadow-xl z-50 px-2"
+        className="mobile-navigation-bar fixed left-1/2 -translate-x-1/2 w-[calc(100%-1rem)] max-w-[540px] bg-card border-2 border-primary rounded-[2rem] shadow-xl z-50 px-2"
       >
         <div className="mobile-navigation-scroll flex items-center gap-0.5 w-full overflow-x-auto py-2">
           <div className="flex items-center gap-0.5 mx-auto">
@@ -307,7 +307,7 @@ function Navigation({ currentPath }: { currentPath: string }) {
       {/* ── Traditional Left Side Navigation Bar (desktop only, hidden on mobile) ── */}
       <div
         ref={desktopNavigationRef}
-        className="desktop-navigation-rail hidden md:block fixed left-0 top-0 bottom-0 bg-card border-r-2 border-primary z-50"
+        className="desktop-navigation-rail fixed left-0 top-0 bottom-0 bg-card border-r-2 border-primary z-50"
       >
         <div className="flex flex-col items-center py-4 min-h-full h-max">
           {/* Notification Bell — hidden on desktop web (lg+) since Alerts lives in the Headlines right box */}
@@ -597,7 +597,7 @@ function AppContent() {
             type="button"
             onClick={scrollToPageTop}
             aria-label="Scroll to top"
-            className="fixed top-0 left-0 right-0 z-40 md:hidden bg-transparent border-0 p-0 m-0 focus:outline-none"
+            className="mobile-tap-top-scroll fixed top-0 left-0 right-0 z-40 bg-transparent border-0 p-0 m-0 focus:outline-none"
             style={{ height: "calc(env(safe-area-inset-top, 0px) + 28px)" }}
             data-testid="button-tap-top-scroll"
           />
