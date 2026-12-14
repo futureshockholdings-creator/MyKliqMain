@@ -2377,9 +2377,6 @@ export default function Home() {
           <DesktopHeadlinesMasthead
             firstName={userData?.firstName}
             kliqMemberCount={kliqMemberCount}
-            onOpenMediaUpload={() => setShowMediaUpload(true)}
-            onOpenStoryUpload={() => setShowStoryUpload(true)}
-            onRefresh={handlePullToRefresh}
           />
         )}
 

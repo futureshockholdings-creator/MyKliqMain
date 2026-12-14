@@ -10,11 +10,8 @@ import { InviteCard } from "@/components/InviteCard";
 import { resolveProfileImageUrl } from "@/lib/apiConfig";
 import { uiText, useUiLanguage } from "@/i18n/interfaceText";
 import {
-  Camera,
   Calendar,
   MessageCircle,
-  RefreshCw,
-  Sparkles,
   User,
   Users,
   X,
@@ -46,36 +43,19 @@ export function useIsDesktopWeb(): boolean {
 interface DesktopHeadlinesMastheadProps {
   firstName?: string | null;
   kliqMemberCount: number;
-  onOpenMediaUpload: () => void;
-  onOpenStoryUpload: () => void;
-  onRefresh: () => Promise<void> | void;
 }
 
 export function DesktopHeadlinesMasthead({
   firstName,
   kliqMemberCount,
-  onOpenMediaUpload,
-  onOpenStoryUpload,
-  onRefresh,
 }: DesktopHeadlinesMastheadProps) {
   useUiLanguage();
-  const [isRefreshing, setIsRefreshing] = useState(false);
 
   const formattedDate = new Intl.DateTimeFormat(undefined, {
     weekday: "long",
     month: "long",
     day: "numeric",
   }).format(new Date());
-
-  const handleRefresh = async () => {
-    if (isRefreshing) return;
-    setIsRefreshing(true);
-    try {
-      await onRefresh();
-    } finally {
-      setTimeout(() => setIsRefreshing(false), 400);
-    }
-  };
 
   return (
     <div
@@ -94,43 +74,6 @@ export function DesktopHeadlinesMasthead({
           </Badge>
         </div>
         <p className="text-xs text-muted-foreground mt-0.5">{formattedDate}</p>
-      </div>
-
-      <div className="flex items-center gap-2 shrink-0">
-        <Button
-          type="button"
-          size="sm"
-          variant="outline"
-          onClick={onOpenMediaUpload}
-          className="h-9 gap-1.5 text-xs font-semibold"
-          data-testid="desktop-quick-media"
-        >
-          <Camera className="w-4 h-4" />
-          {uiText("Photo / Video")}
-        </Button>
-        <Button
-          type="button"
-          size="sm"
-          variant="outline"
-          onClick={onOpenStoryUpload}
-          className="h-9 gap-1.5 text-xs font-semibold"
-          data-testid="desktop-quick-story"
-        >
-          <Sparkles className="w-4 h-4" />
-          {uiText("Add Story")}
-        </Button>
-        <Button
-          type="button"
-          size="sm"
-          variant="outline"
-          onClick={handleRefresh}
-          disabled={isRefreshing}
-          className="h-9 gap-1.5 text-xs font-semibold"
-          data-testid="desktop-quick-refresh"
-        >
-          <RefreshCw className={`w-4 h-4 ${isRefreshing ? "animate-spin" : ""}`} />
-          {uiText("Refresh")}
-        </Button>
       </div>
     </div>
   );
@@ -170,7 +113,7 @@ export function DesktopHeadlinesSidebar({
 
   return (
     <aside
-      className="sticky top-6 space-y-5 min-w-0"
+      className="space-y-5 min-w-0"
       data-testid="desktop-headlines-sidebar"
     >
       {/* Member & Quick Navigation Hub */}
