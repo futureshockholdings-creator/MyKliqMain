@@ -325,8 +325,8 @@ function SportsPreferences() {
     },
     onSuccess: async () => {
       toast({
-        title: uiText("Preferences Saved"),
-        description: uiText("Your sports preferences have been updated."),
+        title: uiText("Sports Widgets Saved"),
+        description: uiText("Your sports widgets have been updated."),
       });
       // Clear cache and refetch - no page reload needed
       await enhancedCache.removeByPattern('/api/sports/');
@@ -1784,12 +1784,12 @@ export default function Settings() {
 
             <DiscordSharingCard />
 
-            {/* Sports Preferences */}
+            {/* Sports Widgets */}
             <Card className="bg-white/10 backdrop-blur-sm border-white/20">
               <CardHeader>
                 <CardTitle className="text-white flex items-center gap-2">
                   <Trophy className="w-5 h-5" />
-                  {uiText("Sports Preferences")}
+                  {uiText("Sports Widgets")}
                 </CardTitle>
                 <CardDescription className="text-purple-200">
                   {uiText("Follow your favorite sports teams and get score updates in your Headlines feed")}

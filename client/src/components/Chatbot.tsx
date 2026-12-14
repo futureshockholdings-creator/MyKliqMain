@@ -267,17 +267,17 @@ const knowledgeBase: KnowledgeBase = {
   },
   'sports-teams': {
     keywords: ['sports', 'sports teams', 'follow teams', 'nba', 'nfl', 'mlb', 'nhl', 'ncaa', 'espn', 'sports scores', 'team following', 'sports rewards'],
-    response: "Follow your favorite sports teams to earn 100 Kliq Koins per team! Features: 1) Choose from 5 leagues: NBA, NFL, MLB, NHL, NCAA Football, 2) Earn 100 Koins for each team you follow (max 50 teams = 5,000 Koins), 3) Get real-time score updates from ESPN API, 4) View live game scores and schedules, 5) Personalized sports feed for your followed teams. Go to Settings → Sports Preferences to select teams and start earning! Perfect for sports fans who want rewards AND updates.",
+    response: "Follow your favorite sports teams to earn 100 Kliq Koins per team! Features: 1) Choose from 5 leagues: NBA, NFL, MLB, NHL, NCAA Football, 2) Earn 100 Koins for each team you follow (max 50 teams = 5,000 Koins), 3) Get real-time score updates from ESPN API, 4) View live game scores and schedules, 5) Personalized sports feed for your followed teams. Go to Settings → Sports Widgets to select teams and start earning! Perfect for sports fans who want rewards AND updates.",
     relatedTopics: ['kliq-koins', 'wallet', 'settings', 'espn', 'rewards', 'sports-updates']
   },
   'sports-updates': {
     keywords: ['sports updates', 'game scores', 'live scores', 'espn scores', 'game results', 'sports feed', 'team scores'],
-    response: "Sports Updates provide real-time scores and schedules for your followed teams via ESPN API. Features: 1) Live game scores update automatically, 2) See upcoming game schedules, 3) View recent game results, 4) Organized by league (NBA, NFL, MLB, NHL, NCAA), 5) Only see updates for teams you follow, 6) Integrated throughout MyKliq interface. Follow teams in Settings → Sports Preferences to customize your sports feed and earn Koins!",
+    response: "Sports Updates provide real-time scores and schedules for your followed teams via ESPN API. Features: 1) Live game scores update automatically, 2) See upcoming game schedules, 3) View recent game results, 4) Organized by league (NBA, NFL, MLB, NHL, NCAA), 5) Only see updates for teams you follow, 6) Integrated throughout MyKliq interface. Follow teams in Settings → Sports Widgets to customize your sports feed and earn Koins!",
     relatedTopics: ['sports-teams', 'espn', 'settings', 'real-time']
   },
   'settings': {
     keywords: ['settings', 'preferences', 'account settings', 'app settings', 'configure', 'options', 'settings page'],
-    response: "Settings is your control center for all MyKliq preferences! Key sections: 1) Social Media Integration - connect accounts for 1,000 Koins each, 2) Sports Preferences - follow teams for 100 Koins each, 3) Kliq Koin Wallet - view balance and earnings, 4) Border Shop - purchase profile borders, 5) Security settings - PIN and recovery, 6) Language preferences, 7) Account management. Access Settings through the gear icon to customize your MyKliq experience!",
+    response: "Settings is your control center for all MyKliq preferences! Key sections: 1) Social Media Integration - connect accounts for 1,000 Koins each, 2) Sports Widgets - follow teams for 100 Koins each, 3) Kliq Koin Wallet - view balance and earnings, 4) Border Shop - purchase profile borders, 5) Security settings - PIN and recovery, 6) Language preferences, 7) Account management. Access Settings through the gear icon to customize your MyKliq experience!",
     relatedTopics: ['social-connections', 'sports-teams', 'wallet', 'borders', 'security', 'language-support']
   },
   'rewards': {
@@ -287,7 +287,7 @@ const knowledgeBase: KnowledgeBase = {
   },
   'espn': {
     keywords: ['espn', 'espn api', 'sports data', 'game data', 'score data'],
-    response: "MyKliq uses ESPN API to provide accurate, real-time sports data! Features: 1) Live game scores updated automatically, 2) Team schedules and upcoming games, 3) Historical game results, 4) Coverage for NBA, NFL, MLB, NHL, NCAA Football, 5) Reliable professional sports data. The integration ensures you get official, accurate scores and updates for all your followed teams. Follow teams in Settings → Sports Preferences!",
+    response: "MyKliq uses ESPN API to provide accurate, real-time sports data! Features: 1) Live game scores updated automatically, 2) Team schedules and upcoming games, 3) Historical game results, 4) Coverage for NBA, NFL, MLB, NHL, NCAA Football, 5) Reliable professional sports data. The integration ensures you get official, accurate scores and updates for all your followed teams. Follow teams in Settings → Sports Widgets!",
     relatedTopics: ['sports-teams', 'sports-updates', 'settings']
   },
   'kliqcheck': {

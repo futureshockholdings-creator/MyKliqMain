@@ -1,4 +1,10 @@
 {
+  "1": "1",
+  "2": "2",
+  "3": "3",
+  "18": "18",
+  "35": "35",
+  "1234": "1234",
   "Glitter": "글리터",
   "User is already part of this Kliq": "이 사용자는 이미 이 Kliq의 멤버입니다",
   "Loading MyKliq…": "MyKliq 로딩 중…",
@@ -7,12 +13,6 @@
   "Are you sure you want to delete this conversation?": "이 대화를 삭제하시겠습니까?",
   "This post is no longer available.": "이 게시물은 더 이상 볼 수 없습니다.",
   "Unable to open this alert. Please try again.": "이 알림을 열 수 없습니다. 다시 시도해 주세요.",
-  "1": "1",
-  "2": "2",
-  "3": "3",
-  "18": "18",
-  "35": "35",
-  "1234": "1234",
   "LIVE": "라이브",
   "Start Streaming": "스트리밍 시작",
   "End Stream": "방송 종료",
@@ -3039,5 +3039,8 @@
   "{{count}} device_other": "기기 {{count}}대",
   "{{count}} mutual friends": "공통 친구 {{count}}명",
   "{{count}} mutual friends_other": "공통 친구 {{count}}명",
-  "KliqCheck - One Search, 5 Sources": "KliqCheck - 한 번의 검색, 5개의 출처"
+  "KliqCheck - One Search, 5 Sources": "KliqCheck - 한 번의 검색, 5개의 출처",
+  "Sports Widgets": "스포츠 위젯",
+  "Sports Widgets Saved": "스포츠 위젯 저장됨",
+  "Your sports widgets have been updated.": "스포츠 위젯이 업데이트되었습니다."
 }

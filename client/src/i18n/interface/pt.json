@@ -1,4 +1,10 @@
 {
+  "1": "1",
+  "2": "2",
+  "3": "3",
+  "18": "18",
+  "35": "35",
+  "1234": "1234",
   "Glitter": "Glitter",
   "User is already part of this Kliq": "O usuário já faz parte deste Kliq",
   "Loading MyKliq…": "Carregando MyKliq…",
@@ -7,12 +13,6 @@
   "Are you sure you want to delete this conversation?": "Tem certeza de que deseja excluir esta conversa?",
   "This post is no longer available.": "Esta publicação não está mais disponível.",
   "Unable to open this alert. Please try again.": "Não foi possível abrir este alerta. Tente novamente.",
-  "1": "1",
-  "2": "2",
-  "3": "3",
-  "18": "18",
-  "35": "35",
-  "1234": "1234",
   "LIVE": "AO VIVO",
   "Start Streaming": "Iniciar transmissão",
   "End Stream": "Encerrar transmissão",
@@ -3093,5 +3093,8 @@
   "{{count}} mutual friends_many": "{{count}} amigos em comum",
   "{{count}} mutual friends_one": "{{count}} amigo em comum",
   "{{count}} mutual friends_other": "{{count}} amigos em comum",
-  "KliqCheck - One Search, 5 Sources": "KliqCheck - Uma pesquisa, 5 fontes"
+  "KliqCheck - One Search, 5 Sources": "KliqCheck - Uma pesquisa, 5 fontes",
+  "Sports Widgets": "Widgets de esportes",
+  "Sports Widgets Saved": "Widgets de esportes salvos",
+  "Your sports widgets have been updated.": "Seus widgets de esportes foram atualizados."
 }
