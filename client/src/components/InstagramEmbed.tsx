@@ -69,10 +69,9 @@ export function InstagramEmbed({ url, className = '' }: { url: string; className
           <iframe key={`${target.url}-${attempt}`} title={uiText('Instagram post')}
             src={`${target.url}embed/`} width="100%" height={target.reel ? 780 : 700}
             className="block w-full border-0" loading="lazy" referrerPolicy="strict-origin-when-cross-origin"
-            allow="fullscreen; picture-in-picture; encrypted-media; autoplay 'none'"
+            allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share; fullscreen"
             allowFullScreen
-            onLoad={() => { setPhase('loaded'); setSlow(false); }}
-            onError={() => { setPhase('error'); setSlow(false); }} />
+            onLoad={() => { setPhase('loaded'); setSlow(false); }} />
           <p className="px-3 pt-2 text-center text-xs text-gray-600">
             {uiText('If this content is unavailable here, use View on Instagram.')}
           </p>

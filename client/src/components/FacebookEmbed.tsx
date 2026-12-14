@@ -11,6 +11,7 @@ export function FacebookEmbed({ url, className = '' }: { url: string; className?
   const [nearby, setNearby] = useState(false);
   const [width, setWidth] = useState(350);
   const [target, setTarget] = useState<FacebookEmbedTarget | null>(null);
+  const resolvedTargetRef = useRef<FacebookEmbedTarget | null>(null);
   const [phase, setPhase] = useState<'idle' | 'resolving' | 'loading' | 'loaded' | 'error'>('idle');
   const [slow, setSlow] = useState(false);
   const started = useRef(false);
@@ -51,7 +52,7 @@ export function FacebookEmbed({ url, className = '' }: { url: string; className?
     setSlow(false);
     setPhase('resolving');
     try {
-      let resolved = facebookEmbedTarget(url);
+      let resolved = resolvedTargetRef.current ?? facebookEmbedTarget(url);
       if (!resolved) {
         const result = await apiRequest('POST', '/api/facebook/resolve', { url });
         // Revalidate server results before placing a URL in the official plugin.
@@ -59,6 +60,7 @@ export function FacebookEmbed({ url, className = '' }: { url: string; className?
           ? facebookEmbedTarget(result.target.url) : null;
       }
       if (!resolved) throw new Error('Embed unavailable');
+      resolvedTargetRef.current = resolved;
       if (mounted.current && request === generation.current) {
         setTarget(resolved);
         setPhase('loading');
@@ -119,11 +121,10 @@ export function FacebookEmbed({ url, className = '' }: { url: string; className?
           <iframe key={target.url} title={uiText('Facebook post')}
             src={plugin.href} width={width} height={height}
             className="block w-full border-0" style={{ height }}
-            loading="lazy" referrerPolicy="no-referrer"
-            allow="fullscreen; picture-in-picture; encrypted-media; autoplay 'none'"
+            loading="lazy" referrerPolicy="strict-origin-when-cross-origin"
+            allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share; fullscreen"
             allowFullScreen
-            onLoad={() => { setPhase('loaded'); setSlow(false); }}
-            onError={() => { setTarget(null); setPhase('error'); }} />
+            onLoad={() => { setPhase('loaded'); setSlow(false); }} />
           <p className="px-3 pt-2 text-center text-xs text-gray-600">
             {uiText('If this content is unavailable here, use View on Facebook.')}
           </p>
