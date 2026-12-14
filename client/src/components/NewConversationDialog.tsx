@@ -110,17 +110,17 @@ export function NewConversationDialog() {
                   key={friend.id}
                   href={`/messages/${encodeURIComponent(friend.id)}`}
                   onClick={() => handleOpenChange(false)}
-                  className="flex min-h-14 items-center gap-3 rounded-md p-2 text-black hover:bg-gray-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                  className="flex min-h-14 items-center gap-3 rounded-md border border-transparent p-2 text-card-foreground hover:border-border hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                   data-testid={`link-new-conversation-${friend.id}`}
                 >
                   <Avatar className="h-10 w-10 shrink-0">
                     <AvatarImage src={resolveAssetUrl(friend.profileImageUrl)} />
-                    <AvatarFallback>
+                    <AvatarFallback className="bg-primary text-primary-foreground">
                       {[friend.firstName?.[0], friend.lastName?.[0]].filter(Boolean).join("") || "U"}
                     </AvatarFallback>
                   </Avatar>
                   <span className="min-w-0 flex-1 break-words font-medium">{getName(friend)}</span>
-                  <MessageCircle className="h-4 w-4 shrink-0 text-gray-500" aria-hidden="true" />
+                  <MessageCircle className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                 </Link>
               ))}
             </div>

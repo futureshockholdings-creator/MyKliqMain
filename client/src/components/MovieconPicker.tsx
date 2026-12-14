@@ -205,7 +205,7 @@ export function MovieconPicker({
                       moviecon={moviecon} 
                       className="rounded-lg hover:scale-105 transition-transform duration-200 shadow-sm hover:shadow-md"
                     />
-                    <div className="text-xs text-center text-black dark:text-white font-medium line-clamp-2 px-1">
+                    <div className="text-xs text-center text-card-foreground font-medium line-clamp-2 px-1">
                       {moviecon.title}
                     </div>
                     {moviecon.movieSource && (
