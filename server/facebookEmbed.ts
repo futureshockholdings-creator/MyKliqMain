@@ -111,29 +111,43 @@ async function resolveShareOnce(
 
 async function resolveShare(input: string): Promise<FacebookEmbedTarget | null> {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 8000);
-  try {
-    // Primary strategy: minimal Accept header (Facebook cleanly returns 302 for /share/r/ links).
-    const primary = await resolveShareOnce(input, { Accept: 'text/html' }, controller.signal);
-    if (primary.target) {
-      console.log(`[FacebookEmbed] resolved=true strategy=primary hops=${primary.hops} status=${primary.lastStatus} kind=${primary.target.kind} portrait=${primary.target.portrait} path=${new URL(primary.target.url).pathname}`);
-      return primary.target;
-    }
-    // Fallback strategy: standard browser User-Agent + Accept-Language in case Meta edge diverts bare fetch.
-    const fallback = await resolveShareOnce(
-      input,
-      {
+  const timer = setTimeout(() => controller.abort(), 10000);
+  const strategies: Array<{ name: string; headers: Record<string, string> }> = [
+    {
+      name: 'primary',
+      headers: { Accept: 'text/html' },
+    },
+    {
+      name: 'crawler',
+      headers: {
+        Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+        'Accept-Language': 'en-US,en;q=0.9',
+        'User-Agent': 'facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)',
+      },
+    },
+    {
+      name: 'mobile',
+      headers: {
         Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
         'Accept-Language': 'en-US,en;q=0.9',
         'User-Agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1',
       },
-      controller.signal,
-    );
-    console.log(
-      `[FacebookEmbed] resolved=${Boolean(fallback.target)} strategy=fallback primaryStatus=${primary.lastStatus} primaryPath=${primary.lastPath} fallbackStatus=${fallback.lastStatus} fallbackPath=${fallback.lastPath}` +
-      (fallback.target ? ` kind=${fallback.target.kind} portrait=${fallback.target.portrait} path=${new URL(fallback.target.url).pathname}` : ''),
-    );
-    return fallback.target;
+    },
+  ];
+  try {
+    const attempts: string[] = [];
+    for (const strategy of strategies) {
+      const result = await resolveShareOnce(input, strategy.headers, controller.signal);
+      attempts.push(`${strategy.name}:${result.lastStatus ?? 'none'}:${result.lastPath}`);
+      if (result.target) {
+        console.log(
+          `[FacebookEmbed] resolved=true strategy=${strategy.name} hops=${result.hops} kind=${result.target.kind} portrait=${result.target.portrait} path=${new URL(result.target.url).pathname}`,
+        );
+        return result.target;
+      }
+    }
+    console.warn(`[FacebookEmbed] resolved=false attempts=[${attempts.join(', ')}]`);
+    return null;
   } finally {
     clearTimeout(timer);
   }
