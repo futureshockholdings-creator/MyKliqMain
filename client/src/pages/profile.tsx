@@ -354,13 +354,16 @@ export default function Profile() {
                   return (
                     <div key={birthdayUser.id} className="flex items-center justify-between p-3 border rounded-lg">
                       <div className="flex items-center space-x-3">
-                        {birthdayUser.profileImageUrl && (
-                          <img 
-                            src={birthdayUser.profileImageUrl} 
+                        <Avatar className="w-10 h-10 shrink-0">
+                          <AvatarImage
+                            src={resolveProfileImageUrl(birthdayUser.profileImageUrl, birthdayUser.updatedAt)}
                             alt={uiText("{{name}}'s avatar", { name: birthdayUser.firstName ?? "" })}
-                            className="w-10 h-10 rounded-full object-cover"
+                            className="object-cover"
                           />
-                        )}
+                          <AvatarFallback className="bg-muted text-foreground font-semibold">
+                            {`${birthdayUser.firstName?.[0] || ""}${birthdayUser.lastName?.[0] || ""}`.toUpperCase() || "?"}
+                          </AvatarFallback>
+                        </Avatar>
                         <div>
                           <div className="font-medium">{birthdayUser.firstName} {birthdayUser.lastName}</div>
                           <div className="text-sm text-muted-foreground">{uiText("It's their birthday!")}</div>
