@@ -1,12 +1,12 @@
 /**
- * iOS Safari PWA Service Worker — v8
+ * iOS Safari PWA Service Worker — v9
  * Handles Web Push (VAPID, no Firebase) and offline caching for iOS Safari.
  */
 
 importScripts('/assets/app-badge.js');
-const CACHE_NAME = 'mykliq-ios-v8';
-const STATIC_CACHE = 'mykliq-ios-static-v8';
-const DYNAMIC_CACHE = 'mykliq-ios-dynamic-v8';
+const CACHE_NAME = 'mykliq-ios-v9';
+const STATIC_CACHE = 'mykliq-ios-static-v9';
+const DYNAMIC_CACHE = 'mykliq-ios-dynamic-v9';
 
 async function boundedFetch(request, options = {}, timeout = 6000) {
   const controller = new AbortController();
@@ -114,6 +114,11 @@ self.addEventListener('fetch', (event) => {
         );
       }
     })());
+    return;
+  }
+
+  // Never intercept favicon requests — always let the browser fetch fresh tab icons directly.
+  if (/^\/(?:favicon|icons\/favicon)/i.test(url.pathname)) {
     return;
   }
 

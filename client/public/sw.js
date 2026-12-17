@@ -1,5 +1,5 @@
 importScripts('/assets/app-badge.js');
-const CACHE_NAME = 'mykliq-v28-video-streaming';
+const CACHE_NAME = 'mykliq-v29-favicon-fix';
 const LOCALE_CACHE = 'mykliq-notification-language-v1';
 const LOCALE_KEY = '/__mykliq_notification_language__';
 
@@ -126,6 +126,11 @@ self.addEventListener('fetch', (e) => {
     url.origin !== self.location.origin
   ) {
     return; // let the browser handle it — no service worker interception
+  }
+
+  // Never intercept favicon requests — always let the browser fetch fresh tab icons directly.
+  if (/^\/(?:favicon|icons\/favicon)/i.test(url.pathname)) {
+    return;
   }
 
   // Always check the network for pages. Cache-first navigation can keep an
