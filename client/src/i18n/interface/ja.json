@@ -3042,5 +3042,8 @@
   "KliqCheck - One Search, 5 Sources": "KliqCheck - 1回の検索で5つの情報源",
   "Sports Widgets": "スポーツウィジェット",
   "Sports Widgets Saved": "スポーツウィジェットを保存しました",
-  "Your sports widgets have been updated.": "スポーツウィジェットが更新されました。"
+  "Your sports widgets have been updated.": "スポーツウィジェットが更新されました。",
+  "Birthday Wish Sent": "誕生日メッセージを送信済み",
+  "You've already sent a birthday message this year": "今年はすでに誕生日メッセージを送信しています",
+  "Failed to send birthday message": "誕生日メッセージの送信に失敗しました"
 }

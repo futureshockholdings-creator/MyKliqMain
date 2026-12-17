@@ -11127,9 +11127,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/birthdays/today", isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;
+      const currentYear = new Date().getFullYear();
       // Only show birthdays for users who are in the requesting user's kliq
       const birthdayUsers = await storage.getKliqBirthdaysToday(userId);
-      res.json(birthdayUsers);
+      const enriched = await Promise.all(
+        birthdayUsers.map(async (birthdayUser) => {
+          const sentThisYear = await storage.getBirthdayMessagesSentThisYear(birthdayUser.id, currentYear);
+          const alreadySentThisYear = sentThisYear.some((msg) => msg.senderUserId === userId);
+          return { ...birthdayUser, alreadySentThisYear };
+        })
+      );
+      res.json(enriched);
     } catch (error) {
       console.error("Error fetching birthday users:", error);
       res.status(500).json({ message: "Failed to fetch birthday users" });
