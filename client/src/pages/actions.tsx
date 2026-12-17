@@ -938,7 +938,7 @@ export default function Actions() {
 
   return (
     <PageWrapper>
-      <div className="w-full max-w-6xl mx-auto p-4 md:p-6 space-y-4 md:space-y-6">
+      <div className="w-full max-w-6xl xl:max-w-7xl 2xl:max-w-[1536px] mx-auto p-4 md:p-6 space-y-4 md:space-y-6">
         <div className="flex justify-between items-center">
           <div>
             <h1 className="text-3xl font-bold text-white mb-2">{uiText("Action")}</h1>
@@ -1016,7 +1016,7 @@ export default function Actions() {
 
       {/* Live Actions Grid */}
       {actions && Array.isArray(actions) && actions.length > 0 ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-6">
           {actions.map((action: Action) => (
             <Card
               key={action.id}
@@ -1115,7 +1115,7 @@ export default function Actions() {
             </CardContent>
           </Card>
         ) : myRecordings && myRecordings.length > 0 ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-4">
             {myRecordings.map((recording) => (
               <Card
                 key={recording.id}

@@ -375,7 +375,7 @@ export default function Calendar() {
       </AlertDialog>
       {/* Header */}
       <div className="bg-card border-b sticky top-0 z-10">
-        <div className="w-full max-w-6xl mx-auto px-4 py-4">
+        <div className="w-full max-w-6xl xl:max-w-7xl 2xl:max-w-[1536px] mx-auto px-4 py-4">
           <div className="flex flex-col gap-4">
             <div className="flex items-center justify-between">
               <h1 className="text-2xl font-bold flex items-center gap-2">
@@ -483,7 +483,7 @@ export default function Calendar() {
       </div>
 
       {/* Calendar Grid */}
-      <div className="w-full max-w-6xl mx-auto px-4 py-6">
+      <div className="w-full max-w-6xl xl:max-w-7xl 2xl:max-w-[1536px] mx-auto px-4 py-6">
         {/* Day headers */}
         <div className="grid grid-cols-7 gap-2 mb-2">
           {Array.from({ length: 7 }, (_, index) => (

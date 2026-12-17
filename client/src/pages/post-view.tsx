@@ -107,7 +107,7 @@ export default function PostView() {
 
   return (
     <ForcedLightSurface className="min-h-screen p-4">
-      <div className="max-w-2xl mx-auto">
+      <div className="max-w-2xl lg:max-w-3xl 2xl:max-w-4xl mx-auto">
         <h1 className="text-2xl font-bold mb-4">{uiText("Post Review")}</h1>
         <p className="text-sm text-gray-500 mb-6">{uiText("Post ID: {{postId}}", { "postId": postId })}</p>
 

@@ -277,7 +277,7 @@ export function GroupChat() {
   if (isLoading) {
     return (
       <PageWrapper showFooter={false} className="bg-background text-foreground p-4">
-        <div className="max-w-2xl mx-auto">
+        <div className="max-w-2xl lg:max-w-4xl 2xl:max-w-5xl mx-auto">
           <div className="flex items-center gap-4 mb-6">
             <Link to="/kliq">
               <Button variant="ghost" size="sm" data-testid="button-back">
@@ -297,7 +297,7 @@ export function GroupChat() {
   if (!groupChat) {
     return (
       <PageWrapper showFooter={false} className="bg-background text-foreground p-4">
-        <div className="max-w-2xl mx-auto">
+        <div className="max-w-2xl lg:max-w-4xl 2xl:max-w-5xl mx-auto">
           <div className="flex items-center gap-4 mb-6">
             <Link to="/kliq">
               <Button variant="ghost" size="sm" data-testid="button-back">
@@ -313,7 +313,7 @@ export function GroupChat() {
 
   return (
     <PageWrapper showFooter={false} className="bg-background text-foreground">
-      <div className="max-w-2xl mx-auto w-full flex flex-col flex-1">
+      <div className="max-w-2xl lg:max-w-4xl 2xl:max-w-5xl mx-auto w-full flex flex-col flex-1">
         {/* Header */}
         <div className="flex items-center gap-4 p-4 border-b border-border bg-card">
           <Link to="/kliq">

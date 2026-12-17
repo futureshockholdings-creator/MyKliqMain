@@ -199,7 +199,7 @@ export default function UserProfile() {
   const joinYear = profileUser.createdAt ? new Date(profileUser.createdAt).getFullYear() : null;
 
   return (
-    <div className={`w-full max-w-4xl mx-auto p-4 md:p-6 pb-24 ${fontFamilyClass}`}>
+    <div className={`w-full max-w-4xl xl:max-w-6xl 2xl:max-w-[1440px] mx-auto p-4 md:p-6 pb-24 ${fontFamilyClass}`}>
       <div className="space-y-4 md:space-y-6">
         <Link to="/kliq">
           <Button variant="ghost" size="sm" className="gap-2 mb-2">

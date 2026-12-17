@@ -249,7 +249,7 @@ export default function MeetupPage() {
   };
 
   return (
-    <div className="w-full max-w-6xl mx-auto p-4 md:p-6 space-y-4 md:space-y-6">
+    <div className="w-full max-w-6xl xl:max-w-7xl 2xl:max-w-[1536px] mx-auto p-4 md:p-6 space-y-4 md:space-y-6">
       <div className="flex flex-col items-center justify-center space-y-6">
         <div className="text-center">
           <h1 className="text-3xl font-bold mb-2">{uiText("Location Check-in")}</h1>

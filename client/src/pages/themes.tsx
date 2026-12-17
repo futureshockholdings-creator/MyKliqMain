@@ -160,7 +160,7 @@ export default function Themes() {
 
   return (
     <PageWrapper>
-      <div className="w-full max-w-6xl mx-auto p-4 md:p-6">
+      <div className="w-full max-w-6xl xl:max-w-7xl 2xl:max-w-[1536px] mx-auto p-4 md:p-6">
         <ThemeEditor
           theme={theme as any}
           onSave={handleSaveTheme}

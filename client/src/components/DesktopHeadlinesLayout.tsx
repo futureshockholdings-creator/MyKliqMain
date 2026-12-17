@@ -19,20 +19,21 @@ import {
   X,
 } from "lucide-react";
 
-const DESKTOP_MIN_WIDTH = 1024;
+const DESKTOP_MEDIA_QUERY = "(min-width: 1024px) and (min-height: 501px)";
 
 /**
- * Returns true on desktop web viewports (>= 1024px) so mobile browsers and PWAs
- * keep their untouched single-column Headlines experience.
+ * Returns true on desktop web viewports (>= 1024px wide and > 500px tall) so
+ * mobile browsers, phone landscape, and PWAs keep their untouched single-column
+ * Headlines experience.
  */
 export function useIsDesktopWeb(): boolean {
   const [isDesktop, setIsDesktop] = useState<boolean>(() => {
     if (typeof window === "undefined") return false;
-    return window.innerWidth >= DESKTOP_MIN_WIDTH;
+    return window.matchMedia(DESKTOP_MEDIA_QUERY).matches;
   });
 
   useEffect(() => {
-    const mql = window.matchMedia(`(min-width: ${DESKTOP_MIN_WIDTH}px)`);
+    const mql = window.matchMedia(DESKTOP_MEDIA_QUERY);
     const update = () => setIsDesktop(mql.matches);
     update();
     mql.addEventListener("change", update);

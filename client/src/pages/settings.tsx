@@ -1606,7 +1606,7 @@ export default function Settings() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-purple-900 via-blue-900 to-indigo-900 p-4">
-      <div className="w-full max-w-6xl mx-auto px-4 md:px-6">
+      <div className="w-full max-w-6xl xl:max-w-7xl 2xl:max-w-[1440px] mx-auto px-4 md:px-6">
         <div className="mb-8">
           <h1 className="text-3xl font-bold text-white mb-2">{uiText("Settings")}</h1>
           <p className="text-purple-200">{uiText("Manage your preferences and connected accounts")}</p>

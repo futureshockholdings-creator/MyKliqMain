@@ -2370,7 +2370,7 @@ export default function Home() {
       <div
         className={cn(
           "w-full min-w-0 mx-auto p-4 md:p-6 space-y-4 md:space-y-6",
-          isDesktopWeb ? "max-w-7xl" : "max-w-6xl"
+          isDesktopWeb ? "max-w-7xl 2xl:max-w-[1536px]" : "max-w-6xl"
         )}
       >
         {isDesktopWeb && (
@@ -2383,7 +2383,7 @@ export default function Home() {
         <div
           className={
             isDesktopWeb
-              ? "grid grid-cols-[minmax(0,1fr)_350px] xl:grid-cols-[minmax(0,1fr)_380px] gap-6 items-start"
+              ? "grid grid-cols-[minmax(0,1fr)_350px] xl:grid-cols-[minmax(0,1fr)_380px] 2xl:grid-cols-[minmax(0,1fr)_420px] gap-6 2xl:gap-8 items-start"
               : "space-y-4 md:space-y-6"
           }
         >

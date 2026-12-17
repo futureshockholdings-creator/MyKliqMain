@@ -312,7 +312,7 @@ export function Conversation() {
   if (!canOpenConversation && conversationError) {
     return (
       <PageWrapper showFooter={false} className="bg-background text-foreground p-4">
-        <div className="max-w-2xl mx-auto space-y-4">
+        <div className="max-w-2xl lg:max-w-4xl 2xl:max-w-5xl mx-auto space-y-4">
           <Link to="/messages">
             <Button variant="ghost" size="sm"><ArrowLeft className="w-4 h-4" /></Button>
           </Link>
@@ -328,7 +328,7 @@ export function Conversation() {
   if (!canOpenConversation || (!displayUser && (isLoading || isRecipientPending))) {
     return (
       <PageWrapper showFooter={false} className="bg-background text-foreground p-4">
-        <div className="max-w-2xl mx-auto">
+        <div className="max-w-2xl lg:max-w-4xl 2xl:max-w-5xl mx-auto">
           <div className="flex items-center gap-4 mb-6">
             <Link to="/messages">
               <Button variant="ghost" size="sm" data-testid="button-back">
@@ -350,7 +350,7 @@ export function Conversation() {
       <div className="flex flex-col flex-1">
         {/* Header */}
         <div className="border-b border-border p-4 bg-background">
-          <div className="max-w-2xl mx-auto">
+          <div className="max-w-2xl lg:max-w-4xl 2xl:max-w-5xl mx-auto">
             <div className="flex items-center gap-4">
               <Link to="/messages">
                 <Button variant="ghost" size="sm" data-testid="button-back">
@@ -391,7 +391,7 @@ export function Conversation() {
 
         {/* Message Input - at top */}
         <div className="border-b border-border p-4 bg-background">
-          <div className="max-w-2xl mx-auto">
+          <div className="max-w-2xl lg:max-w-4xl 2xl:max-w-5xl mx-auto">
             {/* Selected media preview */}
             {selectedMedia && (
               <div className="mb-3 p-3 bg-white text-black rounded-lg">
@@ -456,7 +456,7 @@ export function Conversation() {
 
       {/* Messages */}
       <div className="flex-1 overflow-y-auto p-4 bg-background">
-        <div className="max-w-2xl mx-auto space-y-4">
+        <div className="max-w-2xl lg:max-w-4xl 2xl:max-w-5xl mx-auto space-y-4">
           {isLoading ? (
             <div className="text-center py-12" role="status">
               <p className="text-muted-foreground">{uiText("Loading messages...")}</p>

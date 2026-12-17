@@ -141,7 +141,7 @@ export function Messages() {
   if (isLoading) {
     return (
       <PageWrapper showFooter={false} className="bg-background text-foreground p-4">
-        <div className="w-full max-w-6xl mx-auto px-4 md:px-6">
+        <div className="w-full max-w-6xl xl:max-w-7xl 2xl:max-w-[1440px] mx-auto px-4 md:px-6">
           <div className="flex flex-wrap items-center gap-4 mb-6">
             <Link to="/">
               <Button variant="ghost" size="sm" data-testid="button-back">
@@ -171,7 +171,7 @@ export function Messages() {
 
   return (
     <PageWrapper showFooter={false} className="bg-background text-foreground p-4">
-      <div className="w-full max-w-6xl mx-auto px-4 md:px-6">
+      <div className="w-full max-w-6xl xl:max-w-7xl 2xl:max-w-[1440px] mx-auto px-4 md:px-6">
         <div className="flex flex-wrap items-center gap-4 mb-6">
           <Link to="/">
             <Button variant="ghost" size="sm" data-testid="button-back">

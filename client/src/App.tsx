@@ -310,6 +310,23 @@ function Navigation({ currentPath }: { currentPath: string }) {
         className="desktop-navigation-rail fixed left-0 top-0 bottom-0 bg-card border-r-2 border-primary z-50"
       >
         <div className="flex flex-col items-center py-4 min-h-full h-max">
+          {/* Brand Header — shown on wide desktop monitors (>= 1280px) */}
+          <button
+            type="button"
+            onClick={() => handleNavigation("/")}
+            className="desktop-sidebar-brand text-left hover:opacity-90 transition-opacity"
+            data-testid="desktop-sidebar-brand"
+          >
+            <img
+              src="/icons/favicon-v3-48.png?v=20260423"
+              alt="MyKliq"
+              className="w-8 h-8 rounded-lg shrink-0"
+            />
+            <span className="text-lg font-extrabold tracking-tight text-foreground truncate">
+              MyKliq
+            </span>
+          </button>
+
           {/* Notification Bell — hidden on desktop web (lg+) since Alerts lives in the Headlines right box */}
           <button
             onClick={toggleNotificationPanel}
@@ -320,17 +337,17 @@ function Navigation({ currentPath }: { currentPath: string }) {
             data-testid="notification-bell-desktop"
           >
             {getTotalUnreadCount() > 0 && (
-              <div className="absolute -top-0.5 right-0.5 h-5 w-5 bg-destructive rounded-full flex items-center justify-center">
+              <div className="desktop-navigation-badge absolute -top-0.5 right-0.5 h-5 w-5 bg-destructive rounded-full flex items-center justify-center">
                 <span className="text-[10px] text-destructive-foreground font-bold">
                   {getTotalUnreadCount() > 99 ? `${formatDisplayNumber(99)}+` : formatDisplayNumber(getTotalUnreadCount())}
                 </span>
               </div>
             )}
-            <Bell className="w-6 h-6" />
+            <Bell className="w-6 h-6 shrink-0" />
             <span className="main-navigation-caption text-[11px] mt-0.5">{t('navigation.alerts')}</span>
           </button>
 
-          <div className="flex flex-col items-center gap-2.5 w-full">
+          <div className="desktop-navigation-list flex flex-col items-center gap-2.5 w-full">
             {navItems.map((item) => {
               const isActive = currentPath === item.path;
               const movedToDesktopHeadlinesBox =
@@ -342,24 +359,24 @@ function Navigation({ currentPath }: { currentPath: string }) {
                   className={cn(
                     "desktop-navigation-item flex flex-col items-center px-2 py-2 transition-colors rounded-lg min-h-11 relative flex-shrink-0",
                     movedToDesktopHeadlinesBox && "lg:hidden",
-                    isActive ? "text-primary bg-primary/10" : "text-muted-foreground hover:text-foreground hover:bg-muted/50"
+                    isActive ? "text-primary bg-primary/10 font-semibold" : "text-muted-foreground hover:text-foreground hover:bg-muted/50"
                   )}
                   data-testid={`nav-${item.tab}-desktop`}
                 >
+                  <item.icon className="w-6 h-6 shrink-0" />
+                  <span className="main-navigation-caption text-[11px] mt-0.5 text-center">{item.label}</span>
                   {item.badgeType && (
-                    <div className="absolute -top-0.5 right-0.5">
+                    <div className="desktop-navigation-badge absolute -top-0.5 right-0.5">
                       <NotificationBadge type={item.badgeType} showIcon={false} showCount={true} className="h-5 w-5" />
                     </div>
                   )}
-                  <item.icon className="w-6 h-6" />
-                  <span className="main-navigation-caption text-[11px] mt-0.5 text-center">{item.label}</span>
                 </button>
               );
             })}
           </div>
 
           {/* Language Selector at bottom */}
-          <div className="mt-auto pt-4 mb-2 flex justify-center">
+          <div className="desktop-navigation-footer mt-auto pt-4 mb-2 flex justify-center w-full">
             <LanguageSelector variant="dropdown" compact />
           </div>
         </div>
