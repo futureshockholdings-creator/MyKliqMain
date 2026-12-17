@@ -9490,8 +9490,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         ? `${firstName} invited you to join MyKliq`
         : `You're invited to join MyKliq`;
       const ogDescription = displayCode
-        ? `Tap to open your VIP invite (Code: ${displayCode}) — "MyKliq, MyPeople, MySpace"`
-        : `Tap to open your VIP invite — "MyKliq, MyPeople, MySpace"`;
+        ? `Tap to open your VIP invite (Code: ${displayCode}) — "MyKliq, Your People, Your Place"`
+        : `Tap to open your VIP invite — "MyKliq, Your People, Your Place"`;
       const canonicalUrl = `https://mykliq.app/invite/${encodedCode}`;
       const ogImageUrl = 'https://api.mykliq.app/api/invite-ticket.png';
       const playStoreUrl = 'https://play.google.com/store/apps/details?id=com.mykliq';

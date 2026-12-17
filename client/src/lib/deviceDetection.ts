@@ -72,7 +72,7 @@ export const getInviteUrl = (inviteCode: string): string => {
  */
 export const getInviteMessage = (firstName: string, inviteCode: string): string => {
   const inviteUrl = getInviteUrl(inviteCode);
-  return `${firstName} wants you to join their Kliq on MyKliq! Use Invite Code ${inviteCode} — "MyKliq, MyPeople, MySpace"\n${inviteUrl}`;
+  return `${firstName} wants you to join their Kliq on MyKliq! Use Invite Code ${inviteCode} — "MyKliq, Your People, Your Place"\n${inviteUrl}`;
 };
 
 /**

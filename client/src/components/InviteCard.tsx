@@ -58,7 +58,7 @@ export function InviteCard({ firstName, inviteCode, kliqClosed, showNote = true 
             firstName,
             inviteCode,
           })}{" "}
-          {'— "MyKliq, MyPeople, MySpace"'}
+          {'— "MyKliq, Your People, Your Place"'}
         </div>
 
         <div className="flex items-center gap-2">

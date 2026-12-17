@@ -251,7 +251,7 @@ export async function generateVipTicketFile(
   ctx.textAlign = "center";
   ctx.fillStyle = "rgba(233, 213, 255, 0.85)";
   ctx.font = "700 22px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif";
-  ctx.fillText("MYKLIQ • MYPEOPLE • MYSPACE", width / 2, 1130);
+  ctx.fillText("MYKLIQ • YOUR PEOPLE • YOUR PLACE", width / 2, 1130);
 
   return new Promise<File | null>((resolve) => {
     canvas.toBlob(
