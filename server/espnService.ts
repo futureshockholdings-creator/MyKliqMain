@@ -664,18 +664,22 @@ class ESPNService {
           const competition = e.competitions?.[0];
           const stateType = competition?.status?.type?.state?.toLowerCase();
           const eventDate = new Date(e.date || competition?.date);
-          
-          // Include completed events - they will show for 24 hours after completion
-          // Since we don't have exact completion time, we include all recently completed
-          // and rely on ESPN API returning them in the scoreboard
+
+          // For completed events (including off-season / between-event scoreboards
+          // where ESPN keeps returning the last completed tournament or race),
+          // only keep them visible for 24 hours after the event's end date.
           if (stateType === 'post') {
-            // For tournaments, the event date is the start date
-            // If it's completed and still in the scoreboard, show it
-            return true;
+            const completionDate = new Date(
+              competition?.endDate || e.endDate || competition?.date || e.date
+            );
+            if (isNaN(completionDate.getTime())) {
+              return false;
+            }
+            return completionDate >= twentyFourHoursAgo;
           }
-          
+
           // Include if scheduled within the next 2 days
-          return eventDate >= twentyFourHoursAgo && eventDate <= twoDaysFromNow;
+          return !isNaN(eventDate.getTime()) && eventDate >= twentyFourHoursAgo && eventDate <= twoDaysFromNow;
         });
 
         // Sort: prefer most recently completed or upcoming
@@ -744,13 +748,17 @@ class ESPNService {
         }));
       }
 
+      const resolvedEventDate = status === 'final'
+        ? new Date(competition?.endDate || event.endDate || event.date || competition?.date || new Date())
+        : new Date(event.date || competition?.date || new Date());
+
       return {
         eventId: event.id,
         sport: sport,
         sportName: sportConfig.name,
         sportIcon: sportConfig.icon,
         eventName: event.name || event.shortName || 'Event',
-        eventDate: new Date(event.date || competition?.date || new Date()),
+        eventDate: resolvedEventDate,
         status,
         statusDetail,
         venue: competition?.venue?.fullName || null,
