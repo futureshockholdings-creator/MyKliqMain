@@ -263,8 +263,8 @@ function Navigation({ currentPath }: { currentPath: string }) {
               data-testid="notification-bell"
             >
               {getTotalUnreadCount() > 0 && (
-                <div className="absolute top-0.5 right-0.5 h-4 min-w-4 px-1 bg-destructive rounded-full flex items-center justify-center">
-                  <span className="text-[9px] text-destructive-foreground font-bold leading-none">
+                <div className="absolute top-0.5 right-0.5 h-5 min-w-5 px-1 bg-destructive rounded-full flex items-center justify-center leading-none">
+                  <span className="text-[11px] text-destructive-foreground font-bold leading-none">
                     {getTotalUnreadCount() > 99 ? `${formatDisplayNumber(99)}+` : formatDisplayNumber(getTotalUnreadCount())}
                   </span>
                 </div>
@@ -287,7 +287,7 @@ function Navigation({ currentPath }: { currentPath: string }) {
                 >
                   {item.badgeType && (
                     <div className="absolute top-0.5 right-0.5">
-                      <NotificationBadge type={item.badgeType} showIcon={false} showCount={true} className={cn("h-4 w-4 text-[9px]", item.badgeType === "messages" && "-right-0.5")} />
+                      <NotificationBadge type={item.badgeType} showIcon={false} showCount={true} className="h-5 min-w-5 px-1 text-[11px] leading-none" />
                     </div>
                   )}
                   <item.icon className="h-6 w-6" />

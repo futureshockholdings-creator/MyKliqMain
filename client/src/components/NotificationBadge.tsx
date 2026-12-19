@@ -89,27 +89,47 @@ export function NotificationBadge({
     lg: "h-6 w-6 text-base"
   };
 
+  // Standalone pill mode (used in mobile bottom bar & desktop sidebar):
+  // render directly with no extra inline-flex wrapper or negative offsets so
+  // it aligns identically with the Alerts red bubble and centers the count.
+  if (!showIcon) {
+    if (!hasNotifications || !showCount) return null;
+    return (
+      <div
+        className={cn(
+          "h-5 min-w-5 px-1 rounded-full flex items-center justify-center leading-none font-bold text-[11px] select-none",
+          hasIncognitoMessages
+            ? "bg-yellow-400 text-black"
+            : "bg-destructive text-destructive-foreground",
+          isVisible && "animate-bounce",
+          className
+        )}
+        data-testid={`notification-count-${type}`}
+      >
+        <span className="leading-none">{displayCount}</span>
+      </div>
+    );
+  }
+
   return (
     <div className="relative inline-flex items-center" data-testid={`notification-badge-${type}`}>
-      {showIcon && (
-        <Icon 
-          className={cn(
-            sizeClasses[size],
-            hasNotifications ? "text-primary animate-pulse" : "text-muted-foreground",
-            className
-          )}
-        />
-      )}
+      <Icon 
+        className={cn(
+          sizeClasses[size],
+          hasNotifications ? "text-primary animate-pulse" : "text-muted-foreground",
+          className
+        )}
+      />
       
       {hasNotifications && showCount && (
         <Badge 
           variant={hasIncognitoMessages ? "secondary" : "destructive"}
           className={cn(
-            "absolute -top-2 -right-2 flex h-5 w-5 items-center justify-center p-0 text-xs font-bold",
+            "absolute -top-2 -right-2 flex h-5 min-w-5 items-center justify-center p-0 px-1 text-[11px] font-bold leading-none",
             hasIncognitoMessages && "!bg-yellow-400 !text-black !border-yellow-400 hover:!bg-yellow-500 [&>*]:!text-black",
             isVisible && "animate-bounce",
-            size === "sm" && "h-4 w-4 text-[10px]",
-            size === "lg" && "h-6 w-6 text-sm",
+            size === "sm" && "h-4 min-w-4 text-[10px]",
+            size === "lg" && "h-6 min-w-6 text-xs",
             className
           )}
           data-testid={`notification-count-${type}`}
