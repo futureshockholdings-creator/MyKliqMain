@@ -139,6 +139,8 @@ export function Conversation() {
     data: any;
   } | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const messageInputRef = useRef<HTMLInputElement>(null);
+  const shouldFocusPrefillRef = useRef(false);
 
   const {
     data: conversation, isLoading, isSuccess: isConversationSuccess,
@@ -165,7 +167,19 @@ export function Conversation() {
   }, [recipientUnavailable, navigate]);
 
   useEffect(() => {
-    setMessageText("");
+    const params = new URLSearchParams(window.location.search);
+    const isBirthdayPrefill = params.get("prefill") === "birthday";
+    if (isBirthdayPrefill) {
+      setMessageText("Happy Birthday! ");
+      shouldFocusPrefillRef.current = true;
+      params.delete("prefill");
+      const nextSearch = params.toString();
+      const nextUrl = `${window.location.pathname}${nextSearch ? `?${nextSearch}` : ""}${window.location.hash}`;
+      window.history.replaceState(null, "", nextUrl);
+    } else {
+      setMessageText("");
+      shouldFocusPrefillRef.current = false;
+    }
     setSelectedMedia(null);
   }, [otherUserId]);
 
@@ -189,12 +203,12 @@ export function Conversation() {
     : firstMessage?.receiver?.id === otherUserId ? firstMessage.receiver : null;
   const displayUser = recipient?.id === otherUserId ? recipient : messageParticipant;
 
-  // Mark message notifications as read when opening the conversation
+  // Mark message & birthday notifications as read when opening the conversation
   useEffect(() => {
     if (otherUserId && canOpenConversation) {
       // Mark notifications from this sender as read
       apiRequest("PATCH", `/api/notifications/mark-read-by-related/${otherUserId}`, {
-        types: ["message", "incognito_message"]
+        types: ["message", "incognito_message", "birthday"]
       }).then(() => {
         // Invalidate notifications cache to update badge counts
         queryClient.invalidateQueries({ queryKey: ["/api/notifications"] });
@@ -203,6 +217,17 @@ export function Conversation() {
       });
     }
   }, [otherUserId, canOpenConversation, queryClient]);
+
+  // Focus the input at the end of the editable birthday prefill once ready
+  useEffect(() => {
+    if (shouldFocusPrefillRef.current && displayUser && canOpenConversation && messageInputRef.current) {
+      shouldFocusPrefillRef.current = false;
+      const input = messageInputRef.current;
+      input.focus();
+      const len = input.value.length;
+      input.setSelectionRange(len, len);
+    }
+  }, [displayUser, canOpenConversation]);
 
   const sendMessageMutation = useMutation({
     mutationFn: async (messageData: {
@@ -436,6 +461,7 @@ export function Conversation() {
                 onSelectMedia={handleMediaSelect}
               />}
               <Input
+                ref={messageInputRef}
                 value={messageText}
                 onChange={(e) => setMessageText(e.target.value)}
                 placeholder={uiText("Type your message...")}

@@ -421,17 +421,26 @@ export class NotificationService {
     });
   }
 
-  async notifyBirthday(userId: string, birthdayUserName: string, birthdayUserId: string) {
-    return this.createNotification({
-      userId,
-      type: "birthday",
-      title: "Birthday reminder",
-      message: `It's ${birthdayUserName}'s birthday today!`,
-      actionUrl: `/user/${birthdayUserId}`,
-      relatedId: birthdayUserId,
-      relatedType: "user",
-      priority: "normal",
-    });
+  async notifyBirthday(userId: string, birthdayUserName: string, birthdayUserId: string, year: number = new Date().getFullYear()) {
+    if (userId === birthdayUserId) return null;
+    const [notification] = await db
+      .insert(notifications)
+      .values({
+        id: `birthday:${year}:${userId}:${birthdayUserId}`,
+        userId,
+        type: "birthday",
+        title: "Birthday reminder",
+        message: `It's ${birthdayUserName}'s birthday today!`,
+        actionUrl: getNotificationTarget({ type: "birthday", relatedType: "user", relatedId: birthdayUserId }),
+        relatedId: birthdayUserId,
+        relatedType: "user",
+        priority: "normal",
+      })
+      .onConflictDoNothing({ target: notifications.id })
+      .returning();
+    if (!notification) return null;
+    await this.deliverNotification(notification);
+    return notification;
   }
 
   async notifyPostRemoved(userId: string, reason: string, actionTaken: string, adminNotes?: string, contentType: "post" | "comment" = "post") {

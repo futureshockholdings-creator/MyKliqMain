@@ -8,6 +8,9 @@ interface NotificationTarget {
 /** Resolve stored legacy alerts and new push alerts to the same member view. */
 export function getNotificationTarget(notification: NotificationTarget): string {
   const { relatedId, relatedType, type } = notification;
+  if (relatedId && type === "birthday") {
+    return `/messages/${encodeURIComponent(relatedId)}?prefill=birthday`;
+  }
   if (relatedId && (relatedType === "comment" || (!relatedType && type === "comment_like"))) {
     return `/?comment=${encodeURIComponent(relatedId)}&comments=1`;
   }

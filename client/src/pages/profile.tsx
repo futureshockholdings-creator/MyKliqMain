@@ -52,40 +52,6 @@ export default function Profile() {
 
 
 
-  // Query for birthday users today
-  const { data: birthdayUsers = [] } = useQuery<(User & { alreadySentThisYear?: boolean })[]>({
-    queryKey: ["/api/birthdays/today"],
-  });
-
-  const sendBirthdayMessageMutation = useMutation({
-    mutationFn: async ({ birthdayUserId, message }: { birthdayUserId: string, message: string }) => {
-      return await apiRequest("POST", "/api/birthdays/send-message", { birthdayUserId, message });
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/birthdays/today"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/kliq-feed"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/posts"] });
-      toast({
-        title: uiText("Success"),
-        description: uiText("Birthday message sent!"),
-      });
-    },
-    onError: (error) => {
-      const isAlreadySent = /already sent/i.test(error.message || "");
-      if (isAlreadySent) {
-        queryClient.invalidateQueries({ queryKey: ["/api/birthdays/today"] });
-      }
-      const errorMessage = isAlreadySent
-        ? "You've already sent a birthday message this year"
-        : "Failed to send birthday message";
-      toast({
-        title: isAlreadySent ? uiText("Birthday Wish Sent") : uiText("Error"),
-        description: errorMessage,
-        variant: isAlreadySent ? "default" : "destructive",
-      });
-    },
-  });
-
   // Profile picture upload handlers
   const handleGetUploadParameters = async (_file: { name: string; type: string; size: number }) => {
     const response = await apiRequest("POST", "/api/objects/upload", {});
@@ -345,60 +311,6 @@ export default function Profile() {
         </Card>
 
 
-
-        {birthdayUsers.length > 0 && (
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-card-foreground">{uiText("Birthdays Today!")}</CardTitle>
-              <CardDescription>{uiText("Send birthday wishes to your kliq members")}</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-4">
-                {birthdayUsers.map((birthdayUser) => {
-                  if (birthdayUser.id === typedUser.id) return null; // Don't show own birthday
-                  const alreadySent = Boolean(birthdayUser.alreadySentThisYear);
-                  
-                  return (
-                    <div key={birthdayUser.id} className="flex items-center justify-between p-3 border rounded-lg">
-                      <div className="flex items-center space-x-3">
-                        <Avatar className="w-10 h-10 shrink-0">
-                          <AvatarImage
-                            src={resolveProfileImageUrl(birthdayUser.profileImageUrl, birthdayUser.updatedAt)}
-                            alt={uiText("{{name}}'s avatar", { name: birthdayUser.firstName ?? "" })}
-                            className="object-cover"
-                          />
-                          <AvatarFallback className="bg-muted text-foreground font-semibold">
-                            {`${birthdayUser.firstName?.[0] || ""}${birthdayUser.lastName?.[0] || ""}`.toUpperCase() || "?"}
-                          </AvatarFallback>
-                        </Avatar>
-                        <div>
-                          <div className="font-medium">{birthdayUser.firstName} {birthdayUser.lastName}</div>
-                          <div className="text-sm text-muted-foreground">{uiText("It's their birthday!")}</div>
-                        </div>
-                      </div>
-                      <Button
-                        onClick={() => sendBirthdayMessageMutation.mutate({ 
-                          birthdayUserId: birthdayUser.id, 
-                          message: "Hope you have the best day ever! 🎉"
-                        })}
-                        disabled={alreadySent || sendBirthdayMessageMutation.isPending}
-                        variant={alreadySent ? "secondary" : "default"}
-                        size="sm"
-                        data-testid={`button-birthday-${birthdayUser.id}`}
-                      >
-                        {alreadySent
-                          ? uiText("Birthday Wish Sent")
-                          : sendBirthdayMessageMutation.isPending
-                            ? uiText("Sending...")
-                            : uiText("Send Birthday Wish")}
-                      </Button>
-                    </div>
-                  );
-                })}
-              </div>
-            </CardContent>
-          </Card>
-        )}
 
         {/* Profile Music Section */}
         <Card className="bg-card border-border">

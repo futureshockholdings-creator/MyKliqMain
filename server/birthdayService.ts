@@ -29,6 +29,8 @@ export async function sendAutomaticBirthdayMessages(): Promise<void> {
     console.log(`Found ${birthdayUsers.length} birthday user(s)`);
     
     const currentYear = new Date().getFullYear();
+    const { NotificationService } = await import("./notificationService");
+    const notificationService = new NotificationService();
     
     // Send messages from each kliq member to birthday users
     for (const birthdayUser of birthdayUsers) {
@@ -38,6 +40,26 @@ export async function sendAutomaticBirthdayMessages(): Promise<void> {
       // This ensures birthday posts are only created by users who actually know the birthday person
       const birthdayUserFollowers = await storage.getFollowers(birthdayUser.id);
       const followerUsers = birthdayUserFollowers.map(f => f.follower);
+
+      // Send a birthday alert (once per year) to every kliq member so clicking
+      // the alert opens a private incognito message to the birthday friend.
+      const birthdayDisplayName = [birthdayUser.firstName, birthdayUser.lastName]
+        .filter(Boolean)
+        .join(" ")
+        .trim() || birthdayUser.email?.split("@")[0] || "Your friend";
+      for (const follower of followerUsers) {
+        if (follower.id === birthdayUser.id) continue;
+        try {
+          await notificationService.notifyBirthday(
+            follower.id,
+            birthdayDisplayName,
+            birthdayUser.id,
+            currentYear
+          );
+        } catch (error) {
+          console.error(`Failed to send birthday alert to ${follower.firstName} for ${birthdayUser.firstName}:`, error);
+        }
+      }
       
       // Get existing messages sent this year
       const existingMessages = await storage.getBirthdayMessagesSentThisYear(birthdayUser.id, currentYear);
