@@ -25,10 +25,12 @@ export interface TopFriendEntry {
 
 interface TopFriendsBoxProps {
   friends: TopFriendEntry[];
+  variant?: "mobile" | "desktop";
 }
 
-export function TopFriendsBox({ friends }: TopFriendsBoxProps) {
+export function TopFriendsBox({ friends, variant = "mobile" }: TopFriendsBoxProps) {
   useUiLanguage();
+  const isMobile = variant === "mobile";
 
   const topThree = [...friends]
     .filter((entry) => entry?.friend?.id)
@@ -78,13 +80,25 @@ export function TopFriendsBox({ friends }: TopFriendsBoxProps) {
                     fallback={initials}
                     borderImageUrl={friend.equippedBorder?.imageUrl}
                     borderName={friend.equippedBorder?.name}
-                    size="feed"
+                    size={isMobile ? "lg" : "feed"}
                   />
-                  <span className="absolute -bottom-1 -right-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold leading-none text-primary-foreground shadow">
+                  <span
+                    className={
+                      isMobile
+                        ? "absolute -bottom-1 -right-1 flex h-6 min-w-6 items-center justify-center rounded-full bg-primary px-1 text-xs font-bold leading-none text-primary-foreground shadow"
+                        : "absolute -bottom-1 -right-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold leading-none text-primary-foreground shadow"
+                    }
+                  >
                     {idx + 1}
                   </span>
                 </div>
-                <span className="text-xs font-medium text-foreground truncate max-w-full text-center">
+                <span
+                  className={
+                    isMobile
+                      ? "text-sm font-medium text-foreground truncate max-w-full text-center"
+                      : "text-xs font-medium text-foreground truncate max-w-full text-center"
+                  }
+                >
                   {displayName}
                 </span>
               </Link>

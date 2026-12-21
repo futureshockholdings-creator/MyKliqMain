@@ -202,7 +202,7 @@ export function DesktopHeadlinesSidebar({
       )}
 
       {/* Top 3 Friends from the Kliq Pyramid (below sports carousel on desktop) */}
-      <TopFriendsBox friends={friendsList} />
+      <TopFriendsBox friends={friendsList} variant="desktop" />
 
       {/* Kliq Invite Card (shown in the desktop rail when eligible) */}
       {showFeedInviteCard && userData?.inviteCode && userData?.firstName && (
