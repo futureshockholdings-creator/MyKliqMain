@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { FilterManager } from "@/components/filter-manager";
 import { SportsCarousel } from "@/components/SportsCarousel";
+import { TopFriendsBox, type TopFriendEntry } from "@/components/TopFriendsBox";
 import { InviteCard } from "@/components/InviteCard";
 import { resolveProfileImageUrl } from "@/lib/apiConfig";
 import { useNotifications } from "@/hooks/useNotifications";
@@ -85,6 +86,7 @@ export function DesktopHeadlinesMasthead({
 interface DesktopHeadlinesSidebarProps {
   userData: any;
   kliqMemberCount: number;
+  friendsList: TopFriendEntry[];
   allSportsUpdates: any[];
   showFeedInviteCard: boolean;
   onDismissInviteCard: () => void;
@@ -98,6 +100,7 @@ interface DesktopHeadlinesSidebarProps {
 export function DesktopHeadlinesSidebar({
   userData,
   kliqMemberCount,
+  friendsList,
   allSportsUpdates,
   showFeedInviteCard,
   onDismissInviteCard,
@@ -197,6 +200,9 @@ export function DesktopHeadlinesSidebar({
           <SportsCarousel updates={allSportsUpdates} />
         </div>
       )}
+
+      {/* Top 3 Friends from the Kliq Pyramid (below sports carousel on desktop) */}
+      <TopFriendsBox friends={friendsList} />
 
       {/* Kliq Invite Card (shown in the desktop rail when eligible) */}
       {showFeedInviteCard && userData?.inviteCode && userData?.firstName && (

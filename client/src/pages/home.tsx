@@ -65,6 +65,7 @@ import {
   DesktopHeadlinesSidebar,
   useIsDesktopWeb,
 } from "@/components/DesktopHeadlinesLayout";
+import { TopFriendsBox, type TopFriendEntry } from "@/components/TopFriendsBox";
 
 import type { Meme, Moviecon } from "@shared/schema";
 import { uiText, useUiLanguage } from "@/i18n/interfaceText";
@@ -538,8 +539,8 @@ export default function Home() {
   const queryClient = useQueryClient();
   const { translatePost, translateMoodText } = usePostTranslation();
 
-  // Fetch friends to check kliq member count for feed invite card
-  const { data: friendsList = [] } = useQuery<{ id: string; friendId: string }[]>({
+  // Fetch friends for kliq member count (invite card) and Top Friends box
+  const { data: friendsList = [] } = useQuery<TopFriendEntry[]>({
     queryKey: ["/api/friends"],
     enabled: !!userData?.id,
     staleTime: 60000,
@@ -3460,6 +3461,11 @@ export default function Home() {
             <SportsCarousel updates={allSportsUpdates} />
           )}
 
+          {/* Top 3 Friends from the Kliq Pyramid - below sports carousel and before first post on mobile */}
+          {!isDesktopWeb && !isNotificationPost && (
+            <TopFriendsBox friends={friendsList} />
+          )}
+
           {/* Feed invite card — shown at the top when feed has fewer than 2 items */}
           {isNotificationPost && (
             <div ref={notificationTargetRef} className="space-y-3 scroll-mt-4">
@@ -4326,6 +4332,7 @@ export default function Home() {
           <DesktopHeadlinesSidebar
             userData={userData}
             kliqMemberCount={kliqMemberCount}
+            friendsList={friendsList}
             allSportsUpdates={allSportsUpdates}
             showFeedInviteCard={showFeedInviteCard}
             onDismissInviteCard={handleDismissInviteCard}
