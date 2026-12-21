@@ -446,14 +446,16 @@ interface ExtendedWebSocket extends WebSocket {
 export async function registerRoutes(app: Express): Promise<Server> {
   const isKliqMessageRecipient = async (userId: string, recipientId: unknown) => {
     if (typeof recipientId !== "string" || !recipientId || recipientId === userId) return false;
-    // Use the same accepted membership as the inbox's New Conversation list.
-    // Joining users also excludes deleted/nonexistent recipients.
+    // Allow two-way incognito messaging whenever either user is an accepted
+    // member of the other's kliq, while still verifying the recipient exists.
     const [member] = await db.select({ id: users.id }).from(friendships)
-      .innerJoin(users, eq(friendships.friendId, users.id))
+      .innerJoin(users, eq(users.id, recipientId))
       .where(and(
-        eq(friendships.userId, userId),
-        eq(friendships.friendId, recipientId),
         eq(friendships.status, "accepted"),
+        or(
+          and(eq(friendships.userId, userId), eq(friendships.friendId, recipientId)),
+          and(eq(friendships.userId, recipientId), eq(friendships.friendId, userId)),
+        ),
       )).limit(1);
     return !!member;
   };
