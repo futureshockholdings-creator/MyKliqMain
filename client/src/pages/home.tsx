@@ -2403,7 +2403,7 @@ export default function Home() {
               value={newPost}
               onChange={(e) => setNewPost(e.target.value)}
               placeholder={uiText("What's happening in your kliq?")}
-              className="min-w-0 flex-1 border-none resize-none post-input-forced"
+              className="min-w-0 flex-1 border-2 border-primary/75 focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/30 rounded-lg resize-none post-input-forced"
               rows={2}
               data-testid="textarea-new-post"
             />
