@@ -354,6 +354,16 @@ export default function Login() {
                     )}
                   />
 
+                  <div className="text-right">
+                    <Link
+                      href="/forgot-password"
+                      className="text-sm text-primary underline hover:text-primary/80"
+                      data-testid="link-forgot-password"
+                    >
+                      {uiText("Forgot Password?")}
+                    </Link>
+                  </div>
+
                   <Button
                     type="submit"
                     disabled={isLoading}
