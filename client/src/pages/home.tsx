@@ -3787,13 +3787,12 @@ export default function Home() {
                   }
                   
                   const mediaElement = (
-                    <div className="mb-3 rounded-lg overflow-hidden bg-black/20">
+                    <div className="mb-3 rounded-lg overflow-hidden">
                       <ImageGallery 
                         media={item.media || []}
                         fallbackUrl={item.mediaUrl}
                         fallbackType={item.mediaType}
                         resolveUrl={resolveAssetUrl}
-                        className={isPyramidPost ? "" : "max-h-96"}
                         preserveImageAspectRatio={isPyramidPost}
                         onImageClick={handleOpenImageViewer}
                         videoThumbnailUrl={item.videoThumbnailUrl}

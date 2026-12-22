@@ -94,7 +94,7 @@ export function ImageGallery({
   return (
     <div 
       ref={containerRef}
-      className={`relative ${isImage ? "flex items-center justify-center bg-black/90" : "aspect-video bg-muted"} rounded-lg overflow-hidden ${className}`}
+      className={`relative ${isImage ? "flex items-center justify-center bg-muted/30" : "aspect-video bg-muted"} rounded-lg overflow-hidden ${className}`}
       onTouchStart={onTouchStart}
       onTouchMove={onTouchMove}
       onTouchEnd={onTouchEnd}
@@ -112,7 +112,7 @@ export function ImageGallery({
             current: formatDisplayNumber(currentIndex + 1),
             total: formatDisplayNumber(totalItems),
           })}
-          className={`w-full h-auto ${preserveImageAspectRatio ? "" : "max-h-96"} object-contain ${onImageClick ? 'cursor-pointer' : ''}`}
+          className={`w-full h-auto ${preserveImageAspectRatio ? "object-contain" : "max-h-[680px] object-cover"} ${onImageClick ? 'cursor-pointer' : ''}`}
           loading="lazy"
           onClick={() => onImageClick?.(currentIndex, allMedia)}
         />

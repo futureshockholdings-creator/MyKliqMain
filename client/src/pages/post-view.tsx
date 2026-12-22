@@ -143,7 +143,6 @@ export default function PostView() {
                   fallbackUrl={post.mediaUrl}
                   fallbackType={post.mediaType}
                   resolveUrl={resolveAssetUrl}
-                  className="max-h-96"
                 />
               </div>
             )}
