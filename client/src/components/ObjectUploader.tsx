@@ -1,11 +1,12 @@
 import { useRef, useState } from "react";
-import type { ReactNode } from "react";
+import type { ChangeEvent, ReactNode } from "react";
 import Uppy from "@uppy/core";
 import { Dashboard } from "@uppy/react";
 import "@uppy/core/dist/style.min.css";
 import "@uppy/dashboard/dist/style.min.css";
 import AwsS3 from "@uppy/aws-s3";
 import type { UploadResult } from "@uppy/core";
+import { Camera, Video } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { uploadSinglePart } from "@/lib/singlePartUpload";
@@ -20,6 +21,8 @@ interface ObjectUploaderProps {
   maxNumberOfFiles?: number;
   maxFileSize?: number;
   allowedFileTypes?: string[];
+  inputAccept?: string;
+  showCameraCapture?: boolean;
   onGetUploadParameters: (file: { name: string; type: string; size: number }) => Promise<{
     method: "PUT";
     url: string;
@@ -70,6 +73,8 @@ export function ObjectUploader({
   maxNumberOfFiles = 1,
   maxFileSize = 10485760, // 10MB default
   allowedFileTypes,
+  inputAccept,
+  showCameraCapture = false,
   onGetUploadParameters,
   onComplete,
   buttonClassName,
@@ -88,6 +93,8 @@ export function ObjectUploader({
   const [phase, setPhase] = useState<"uploading" | "preparing">("uploading");
   const [uploadProgress, setUploadProgress] = useState(0);
   const fileInput = useRef<HTMLInputElement>(null);
+  const photoCameraInput = useRef<HTMLInputElement>(null);
+  const videoCameraInput = useRef<HTMLInputElement>(null);
   const busy = useRef(false);
   const latest = useRef({ onGetUploadParameters, onComplete, onBusyChange, maxFileSize, maxNumberOfFiles });
   latest.current = { onGetUploadParameters, onComplete, onBusyChange, maxFileSize, maxNumberOfFiles };
@@ -255,8 +262,48 @@ export function ObjectUploader({
     }
   };
 
+  const handleFilesSelected = (event: ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(event.currentTarget.files || []);
+    event.currentTarget.value = "";
+    if (!files.length || busy.current) return;
+    // A replacement selection is deliberate. Until then, retain any
+    // failed transfer/completed upload for the inline retry action.
+    if (retry) {
+      uppy.cancelAll();
+      setRetry(null);
+    }
+    uppy.setOptions({
+      restrictions: {
+        maxNumberOfFiles, maxFileSize,
+        allowedFileTypes: allowedFileTypes || ["*"],
+      },
+    });
+    try {
+      uppy.addFiles(files.map(file => ({
+        name: file.name, type: file.type, data: file, source: "device",
+      })));
+    } catch {
+      // Restriction failures already produce their own explanation.
+      // Unexpected picker errors must not crash the posting dialog.
+      if (!uppy.getFiles().length) {
+        setRetry({ message: "This selection could not be added. Please choose your file again." });
+        return;
+      }
+    }
+    if (!uppy.getFiles().length) return;
+    setPhase("uploading");
+    setUploadProgress(0);
+    setBusy(true);
+    void uppy.upload().catch(() => {
+      setRetry({ message: "Your upload was interrupted. Your selection is retained; please try again." });
+      setBusy(false);
+    });
+  };
+
+  const resolvedAccept = inputAccept ?? (allowedFileTypes?.filter(type => type !== "*").join(",") || undefined);
+
   return (
-    <div>
+    <div className={directSelection ? "w-full" : undefined}>
       <Button
         type="button"
         disabled={disabled || isBusy}
@@ -270,6 +317,39 @@ export function ObjectUploader({
         {children}
       </Button>
 
+      {directSelection && showCameraCapture && (
+        <div className="mt-2 grid grid-cols-2 gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            disabled={disabled || isBusy}
+            onClick={() => {
+              if (busy.current) return;
+              photoCameraInput.current?.click();
+            }}
+            className="bg-white text-black border-2 border-black hover:bg-gray-50 w-full"
+            data-testid="button-camera-photo"
+          >
+            <Camera className="w-4 h-4 mr-1.5 shrink-0" />
+            {uiText("Take Photo")}
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            disabled={disabled || isBusy}
+            onClick={() => {
+              if (busy.current) return;
+              videoCameraInput.current?.click();
+            }}
+            className="bg-white text-black border-2 border-black hover:bg-gray-50 w-full"
+            data-testid="button-camera-video"
+          >
+            <Video className="w-4 h-4 mr-1.5 shrink-0" />
+            {uiText("Record Video")}
+          </Button>
+        </div>
+      )}
+
       {directSelection ? (
         <>
           <input
@@ -277,46 +357,32 @@ export function ObjectUploader({
             type="file"
             className="hidden"
             aria-label={chooseLabel}
-            accept={allowedFileTypes?.filter(type => type !== "*").join(",") || undefined}
+            accept={resolvedAccept}
             multiple={maxNumberOfFiles > 1}
-            onChange={event => {
-              const files = Array.from(event.currentTarget.files || []);
-              event.currentTarget.value = "";
-              if (!files.length || busy.current) return;
-              // A replacement selection is deliberate. Until then, retain any
-              // failed transfer/completed upload for the inline retry action.
-              if (retry) {
-                uppy.cancelAll();
-                setRetry(null);
-              }
-              uppy.setOptions({
-                restrictions: {
-                  maxNumberOfFiles, maxFileSize,
-                  allowedFileTypes: allowedFileTypes || ["*"],
-                },
-              });
-              try {
-                uppy.addFiles(files.map(file => ({
-                  name: file.name, type: file.type, data: file, source: "device",
-                })));
-              } catch {
-                // Restriction failures already produce their own explanation.
-                // Unexpected picker errors must not crash the posting dialog.
-                if (!uppy.getFiles().length) {
-                  setRetry({ message: "This selection could not be added. Please choose your file again." });
-                  return;
-                }
-              }
-              if (!uppy.getFiles().length) return;
-              setPhase("uploading");
-              setUploadProgress(0);
-              setBusy(true);
-              void uppy.upload().catch(() => {
-                setRetry({ message: "Your upload was interrupted. Your selection is retained; please try again." });
-                setBusy(false);
-              });
-            }}
+            onChange={handleFilesSelected}
           />
+          {showCameraCapture && (
+            <>
+              <input
+                ref={photoCameraInput}
+                type="file"
+                className="hidden"
+                aria-label={uiText("Take Photo")}
+                accept="image/*"
+                capture="environment"
+                onChange={handleFilesSelected}
+              />
+              <input
+                ref={videoCameraInput}
+                type="file"
+                className="hidden"
+                aria-label={uiText("Record Video")}
+                accept="video/*"
+                capture="environment"
+                onChange={handleFilesSelected}
+              />
+            </>
+          )}
           {isBusy && (
             <div role="status" aria-live="polite" className="mt-3 space-y-2 text-sm text-center">
               <p>{phase === "preparing"

@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent } from "@/components/ui/card";
-import { Image as ImageIcon, Video, X, Upload, Camera, StopCircle, Circle, Wand2 } from "lucide-react";
+import { Video, X, Upload, Wand2 } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 import { resolveAssetUrl } from "@/lib/apiConfig";
 import { prepareVideoForPlayback } from "@/lib/prepareUploadedVideo";
@@ -35,6 +35,8 @@ interface MediaUploadProps {
   userId: string;
 }
 
+const IMAGE_EXTENSION_PATTERN = /\.(jpe?g|png|gif|webp|heic|heif|bmp|tiff?|avif|svg)$/i;
+
 export function MediaUpload({ open, onOpenChange, onSuccess, type, userId }: MediaUploadProps) {
   useUiLanguage();
   const [content, setContent] = useState("");
@@ -58,368 +60,20 @@ export function MediaUpload({ open, onOpenChange, onSuccess, type, userId }: Med
   const mediaBusy = useRef(false);
   const videoTickets = useRef(new Map<string, string>());
   const preparedVideos = useRef(new Map<string, string>());
-  const capturedUploads = useRef(new WeakMap<Blob, CapturedUploadResult>());
-  const capturedUploadBusy = useRef(false);
   const { toast } = useToast();
-  
+
   // Legacy single media getter for backward compatibility
   const uploadedMedia = uploadedMediaItems.length > 0 ? uploadedMediaItems[0] : null;
-  
-  // Camera state
-  const [cameraMode, setCameraMode] = useState<"off" | "preview" | "photo" | "video">("off");
-  const [stream, setStream] = useState<MediaStream | null>(null);
-  const [isRecording, setIsRecording] = useState(false);
-  const [recordingTime, setRecordingTime] = useState(0);
-  const [capturedMedia, setCapturedMedia] = useState<{ blob: Blob; type: "image" | "video"; mimeType?: string } | null>(null);
-  
-  const videoRef = useRef<HTMLVideoElement>(null);
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
-  const recordedChunksRef = useRef<Blob[]>([]);
-  const recordingIntervalRef = useRef<NodeJS.Timeout | null>(null);
 
-  // Reset camera state when dialog closes
-  useEffect(() => {
-    if (!open) {
-      // Stop camera stream if running
-      if (stream) {
-        stream.getTracks().forEach(track => track.stop());
-        setStream(null);
-      }
-      // Reset all camera-related state
-      setCameraMode("off");
-      setIsRecording(false);
-      setRecordingTime(0);
-      setCapturedMedia(null);
-      if (recordingIntervalRef.current) {
-        clearInterval(recordingIntervalRef.current);
-        recordingIntervalRef.current = null;
-      }
-    }
-  }, [open, stream]);
+  const isMobileDevice =
+    typeof navigator !== "undefined" &&
+    (/Android|iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+      (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1));
 
-  // Attach stream to video element when stream is available and video is rendered
-  useEffect(() => {
-    if (stream && videoRef.current && cameraMode === "preview") {
-      videoRef.current.srcObject = stream;
-      // Ensure video plays
-      videoRef.current.play().catch(err => {
-        console.error("Error playing video:", err);
-      });
-    }
-  }, [stream, cameraMode]);
-  
   const formatFileSize = (bytes: number) => {
     if (bytes < 1024) return bytes + " B";
     if (bytes < 1048576) return (bytes / 1024).toFixed(1) + " KB";
     return (bytes / 1048576).toFixed(1) + " MB";
-  };
-
-  const formatTime = (seconds: number) => {
-    const mins = Math.floor(seconds / 60);
-    const secs = seconds % 60;
-    return `${mins}:${secs.toString().padStart(2, '0')}`;
-  };
-
-  // Camera functions
-  const startCamera = async () => {
-    try {
-      const mediaStream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: "user", width: { ideal: 1280 }, height: { ideal: 720 } },
-        audio: true
-      });
-      
-      setStream(mediaStream);
-      setCameraMode("preview");
-      // Note: srcObject is set by the useEffect above after the video element renders
-      
-      toast({
-        title: "Camera ready!",
-        description: "Choose to take a photo or record a video"
-      });
-    } catch (error) {
-      console.error("Camera access error:", error);
-      toast({
-        title: "Camera access denied",
-        description: "Please allow camera access to capture photos and videos",
-        variant: "destructive"
-      });
-    }
-  };
-
-  const stopCamera = (preserveCaptured = false) => {
-    if (stream) {
-      stream.getTracks().forEach(track => track.stop());
-      setStream(null);
-    }
-    setCameraMode("off");
-    setIsRecording(false);
-    setRecordingTime(0);
-    
-    // Only clear captured media if we're not preserving it
-    if (!preserveCaptured) {
-      setCapturedMedia(null);
-    }
-    
-    if (recordingIntervalRef.current) {
-      clearInterval(recordingIntervalRef.current);
-      recordingIntervalRef.current = null;
-    }
-  };
-
-  const takePhoto = () => {
-    if (!videoRef.current || !canvasRef.current) return;
-    
-    const video = videoRef.current;
-    const canvas = canvasRef.current;
-    
-    canvas.width = video.videoWidth;
-    canvas.height = video.videoHeight;
-    
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-    
-    ctx.drawImage(video, 0, 0);
-    
-    canvas.toBlob((blob) => {
-      if (blob) {
-        setCapturedMedia({ blob, type: "image" });
-        setCameraMode("off");
-        stopCamera(true); // Preserve the captured photo
-        
-        toast({
-          title: "Photo captured!",
-          description: "Review your photo and upload when ready"
-        });
-      }
-    }, 'image/jpeg', 0.95);
-  };
-
-  const startVideoRecording = () => {
-    if (!stream) {
-      toast({
-        title: "Camera not ready",
-        description: "Please wait for the camera to initialize",
-        variant: "destructive"
-      });
-      return;
-    }
-    
-    // Check if MediaRecorder is available in this browser
-    if (typeof MediaRecorder === 'undefined' || !window.MediaRecorder) {
-      toast({
-        title: "Video recording not supported",
-        description: "Your browser doesn't support video recording. Please use Chrome, Firefox, or Safari on a desktop device.",
-        variant: "destructive"
-      });
-      return;
-    }
-    
-    recordedChunksRef.current = [];
-    
-    // Try different mime types for browser compatibility
-    const mimeTypes = [
-      'video/webm;codecs=vp8,opus',
-      'video/webm;codecs=vp9,opus',
-      'video/webm',
-      'video/mp4'
-    ];
-    
-    let selectedMimeType = '';
-    
-    // Check if isTypeSupported exists (some older browsers may not have it)
-    if (typeof MediaRecorder.isTypeSupported === 'function') {
-      for (const mimeType of mimeTypes) {
-        if (MediaRecorder.isTypeSupported(mimeType)) {
-          selectedMimeType = mimeType;
-          break;
-        }
-      }
-    } else {
-      // Fallback to webm if isTypeSupported is not available
-      selectedMimeType = 'video/webm';
-    }
-    
-    if (!selectedMimeType) {
-      toast({
-        title: "Recording not supported",
-        description: "Your browser doesn't support video recording. Try using Chrome or Safari.",
-        variant: "destructive"
-      });
-      return;
-    }
-    
-    try {
-      const mediaRecorder = new MediaRecorder(stream, {
-        mimeType: selectedMimeType
-      });
-      
-      mediaRecorder.ondataavailable = (event) => {
-        if (event.data.size > 0) {
-          recordedChunksRef.current.push(event.data);
-        }
-      };
-      
-      mediaRecorder.onerror = (event) => {
-        console.error("MediaRecorder error:", event);
-        toast({
-          title: "Recording failed",
-          description: "An error occurred while recording. Please try again.",
-          variant: "destructive"
-        });
-        setIsRecording(false);
-        if (recordingIntervalRef.current) {
-          clearInterval(recordingIntervalRef.current);
-          recordingIntervalRef.current = null;
-        }
-      };
-      
-      mediaRecorder.onstop = () => {
-        const blobType = selectedMimeType.includes('mp4') ? 'video/mp4' : 'video/webm';
-        const blob = new Blob(recordedChunksRef.current, { type: blobType });
-        setCapturedMedia({ blob, type: "video", mimeType: blobType });
-        setCameraMode("off");
-        stopCamera(true); // Preserve the captured video
-        
-        toast({
-          title: "Video recorded!",
-          description: "Review your video and upload when ready"
-        });
-      };
-      
-      mediaRecorder.start();
-      mediaRecorderRef.current = mediaRecorder;
-      setIsRecording(true);
-      setRecordingTime(0);
-      
-      recordingIntervalRef.current = setInterval(() => {
-        setRecordingTime(prev => prev + 1);
-      }, 1000);
-    } catch (error) {
-      console.error("Failed to start recording:", error);
-      toast({
-        title: "Recording failed",
-        description: "Could not start video recording. Please check your camera permissions.",
-        variant: "destructive"
-      });
-    }
-  };
-
-  const stopVideoRecording = () => {
-    if (mediaRecorderRef.current && isRecording) {
-      mediaRecorderRef.current.stop();
-      setIsRecording(false);
-      
-      if (recordingIntervalRef.current) {
-        clearInterval(recordingIntervalRef.current);
-        recordingIntervalRef.current = null;
-      }
-    }
-  };
-
-  const uploadCapturedMedia = async () => {
-    if (!capturedMedia || capturedUploadBusy.current) return;
-    capturedUploadBusy.current = true;
-    setIsUploading(true);
-    
-    try {
-      let result = capturedUploads.current.get(capturedMedia.blob);
-      if (!result) {
-      // Determine MIME type based on captured media type
-      let mimeType: string;
-      
-      if (capturedMedia.type === "image") {
-        mimeType = "image/jpeg";
-      } else {
-        mimeType = capturedMedia.mimeType || "video/webm";
-      }
-      
-      console.log(`[CameraUpload] Uploading ${capturedMedia.type}, size: ${capturedMedia.blob.size}, mimeType: ${mimeType}`);
-      
-      // Use direct fetch for blob upload (bypasses enterpriseApiRequest which JSON.stringifies)
-      const { buildApiUrl } = await import('../lib/apiConfig');
-      const { getAuthToken } = await import('../lib/tokenStorage');
-      
-      const uploadUrl = buildApiUrl('/api/media/upload-direct');
-      const token = getAuthToken();
-      
-      const headers: HeadersInit = {
-        'Content-Type': mimeType,
-      };
-      if (token) {
-        headers['Authorization'] = `Bearer ${token}`;
-      }
-      
-      const response = await fetch(uploadUrl, {
-        method: 'POST',
-        headers,
-        body: capturedMedia.blob,
-        credentials: 'include',
-      });
-      
-      if (!response.ok) {
-        const errorText = await response.text().catch(() => 'Upload failed');
-        console.error(`[CameraUpload] Upload failed: ${response.status} - ${errorText}`);
-        throw new Error(`Upload failed: ${response.status}`);
-      }
-      
-      result = await response.json() as CapturedUploadResult;
-      
-      if (!result?.mediaUrl) {
-        throw new Error('No media URL returned from server');
-      }
-      capturedUploads.current.set(capturedMedia.blob, result);
-      }
-      let mediaUrl = result.mediaUrl;
-      if (capturedMedia.type === "video") {
-        if (!result.videoUploadTicket) throw new Error("Please update the backend before uploading videos.");
-        mediaUrl = await prepareVideoForPlayback(result.videoUploadTicket, setVideoPreparationMessage);
-      }
-      // Add camera capture to media items array
-      const localPreviewUrl =
-        capturedMedia.type === "image"
-          ? URL.createObjectURL(capturedMedia.blob)
-          : undefined;
-      const newMediaItem = {
-        url: mediaUrl,
-        previewUrl: localPreviewUrl,
-        originalUrl: mediaUrl,
-        originalPreviewUrl: localPreviewUrl,
-        type: capturedMedia.type,
-        fileName: result.fileName || 'camera-capture',
-        fileSize: capturedMedia.blob.size
-      };
-      if (type === "post") {
-        setUploadedMediaItems(prev => [...prev, newMediaItem].slice(0, 10));
-      } else {
-        setUploadedMediaItems([newMediaItem]);
-      }
-      
-      setCapturedMedia(null);
-      
-      toast({
-        title: type === "post" ? uiText("Ready to post") : uiText("Media ready"),
-        description: type === "post"
-          ? uiText("Your media is attached. Add a caption if you like, then tap Post.")
-          : uiText("Your media is attached and ready.")
-      });
-    } catch (error) {
-      console.error("[CameraUpload] Upload error:", error);
-      toast({
-        title: "Upload failed",
-        description: error instanceof Error ? error.message : "Failed to upload captured media. Please try again.",
-        variant: "destructive"
-      });
-    } finally {
-      setVideoPreparationMessage("");
-      capturedUploadBusy.current = false;
-      setIsUploading(false);
-    }
-  };
-
-  const retakeCapturedMedia = () => {
-    setCapturedMedia(null);
-    startCamera();
   };
 
   const handleGetUploadParameters = async (_file: { name: string; type: string; size: number }) => {
@@ -463,7 +117,8 @@ export function MediaUpload({ open, onOpenChange, onSuccess, type, userId }: Med
       try {
       for (const uploadedFile of result.successful) {
         const fileType = uploadedFile.type || '';
-        const mediaType = fileType.startsWith('image/') ? 'image' : 'video';
+        const isImageByName = IMAGE_EXTENSION_PATTERN.test(uploadedFile.name || '');
+        const mediaType = (fileType.startsWith('image/') || (!fileType.startsWith('video/') && isImageByName)) ? 'image' : 'video';
         
         // The uploadURL contains the presigned URL with query parameters (signature, etc.)
         // We need to strip the query parameters to get the actual file URL
@@ -531,7 +186,7 @@ export function MediaUpload({ open, onOpenChange, onSuccess, type, userId }: Med
   };
 
   const handleSubmit = async () => {
-    if (mediaBusy.current || capturedUploadBusy.current || isUploading) return;
+    if (mediaBusy.current || isUploading) return;
     if (type === "event") {
       // For events, just pass the media data back to parent
       if (!uploadedMedia) {
@@ -758,7 +413,6 @@ export function MediaUpload({ open, onOpenChange, onSuccess, type, userId }: Med
       (editingIndex !== null ||
         photoEditorClosingRef.current ||
         mediaBusy.current ||
-        capturedUploadBusy.current ||
         isUploading)
     ) {
       return;
@@ -944,126 +598,6 @@ export function MediaUpload({ open, onOpenChange, onSuccess, type, userId }: Med
             </>
           )}
 
-          {/* Camera Preview */}
-          {cameraMode === "preview" && (
-            <Card className="relative bg-black border-border overflow-hidden">
-              <CardContent className="p-0">
-                <video
-                  ref={videoRef}
-                  autoPlay
-                  playsInline
-                  muted
-                  className="w-full h-auto max-h-96 object-cover"
-                  data-testid="camera-preview"
-                />
-                <canvas ref={canvasRef} className="hidden" />
-                
-                <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/80 to-transparent p-4">
-                  <div className="flex justify-center items-center space-x-4">
-                    <Button
-                      onClick={takePhoto}
-                      className="bg-white hover:bg-gray-100 text-black"
-                      size="lg"
-                      data-testid="button-take-photo"
-                    >
-                      <Camera className="w-5 h-5 mr-2" />
-                      {uiText("Take Photo")}
-                    </Button>
-                    
-                    {!isRecording ? (
-                      <Button
-                        onClick={startVideoRecording}
-                        className="bg-red-600 hover:bg-red-700 text-white"
-                        size="lg"
-                        data-testid="button-start-recording"
-                      >
-                        <Circle className="w-5 h-5 mr-2" />
-                        {uiText("Start Recording")}
-                      </Button>
-                    ) : (
-                      <Button
-                        onClick={stopVideoRecording}
-                        className="bg-red-600 hover:bg-red-700 text-white animate-pulse"
-                        size="lg"
-                        data-testid="button-stop-recording"
-                      >
-                        <StopCircle className="w-5 h-5 mr-2" />
-                        {uiText("Stop (")}{formatTime(recordingTime)})
-                      </Button>
-                    )}
-                    
-                    <Button
-                      onClick={() => stopCamera()}
-                      variant="outline"
-                      size="sm"
-                      className="bg-white/10 text-white border-white/20 hover:bg-white/20 h-8 px-3 text-xs"
-                      data-testid="button-close-camera"
-                    >
-                      {uiText("Cancel")}
-                    </Button>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          )}
-
-          {/* Captured Media Preview */}
-          {capturedMedia && (
-            <Card className="relative bg-muted border-border">
-              <CardContent className="p-3">
-                <div className="space-y-3">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center space-x-3">
-                      {capturedMedia.type === "image" ? (
-                        <ImageIcon className="w-8 h-8 text-green-400" />
-                      ) : (
-                        <Video className="w-8 h-8 text-blue-400" />
-                      )}
-                      <div>
-                        <p className="text-sm text-foreground font-medium">
-                          {capturedMedia.type === "image" ? uiText("Photo") : uiText("Video")} {uiText("captured")}
-                        </p>
-                        <p className="text-xs text-muted-foreground">
-                          {formatFileSize(capturedMedia.blob.size)}
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-                  
-                  <div className="flex space-x-2">
-                    <Button
-                      onClick={uploadCapturedMedia}
-                      disabled={isUploading}
-                      className="flex-1 bg-green-700 hover:bg-green-800 text-white"
-                      data-testid="button-upload-captured"
-                    >
-                      <Upload className="w-4 h-4 mr-2" />
-                      {uiText("Upload")}
-                    </Button>
-                    <Button
-                      onClick={retakeCapturedMedia}
-                      disabled={isUploading}
-                      variant="outline"
-                      className="flex-1"
-                      data-testid="button-retake"
-                    >
-                      <Camera className="w-4 h-4 mr-2" />
-                      {uiText("Retake")}
-                    </Button>
-                    <Button
-                      onClick={() => setCapturedMedia(null)}
-                      variant="ghost"
-                      className="text-destructive hover:bg-destructive/10"
-                      data-testid="button-discard-captured"
-                    >
-                      <X className="w-4 h-4" />
-                    </Button>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          )}
-
           {/* Upload Options */}
           <div className="flex flex-col gap-3">
             <div className="flex flex-col sm:flex-row gap-2">
@@ -1086,6 +620,8 @@ export function MediaUpload({ open, onOpenChange, onSuccess, type, userId }: Med
                   '.mp4', '.mov', '.hevc', '.h265', '.avi',
                   '.mkv', '.3gp', '.webm'
                 ]}
+                inputAccept={isMobileDevice ? "image/*,video/*" : undefined}
+                showCameraCapture={isMobileDevice}
                 onGetUploadParameters={handleGetUploadParameters}
                 onComplete={handleUploadComplete}
                 completionMessage={videoPreparationMessage}
