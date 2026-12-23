@@ -3,7 +3,8 @@ import { promisify } from "util";
 import * as fs from "fs";
 import * as path from "path";
 import jwt from "jsonwebtoken";
-import { eq } from "drizzle-orm";
+import type { Response } from "express";
+import { and, eq, lt } from "drizzle-orm";
 import { db } from "./db";
 import { actions } from "@shared/schema";
 import { storage } from "./storage";
@@ -49,6 +50,10 @@ interface ActiveLiveSession {
   maxDurationTimer: ReturnType<typeof setTimeout> | null;
   watchdogInterval: ReturnType<typeof setInterval> | null;
   readyInterval: ReturnType<typeof setInterval> | null;
+  syncInterval: ReturnType<typeof setInterval> | null;
+  syncInFlight: boolean;
+  uploadedSegments: Set<string>;
+  lastUploadedPlaylist: string;
   callbacks: LiveStreamCallbacks;
 }
 
@@ -57,8 +62,8 @@ class LiveStreamService {
   private objectStorage = new ObjectStorageService();
 
   /**
-   * Wipe stale /tmp/live-hls directories and mark any orphaned DB 'live' actions as ended.
-   * Called once during server boot.
+   * Wipe stale local /tmp/live-hls directories and mark ONLY expired (>65 min old)
+   * DB 'live' actions as ended. Safe when Autoscale boots new machines mid-stream.
    */
   async cleanupOrphanedLiveStreamsOnBoot(): Promise<void> {
     try {
@@ -69,20 +74,21 @@ class LiveStreamService {
     }
 
     try {
+      const staleCutoff = new Date(Date.now() - 65 * 60 * 1000);
       const orphaned = await db
         .update(actions)
         .set({ status: "ended", endedAt: new Date() })
-        .where(eq(actions.status, "live"))
+        .where(and(eq(actions.status, "live"), lt(actions.createdAt, staleCutoff)))
         .returning({ id: actions.id });
       if (orphaned.length > 0) {
-        console.log(`[LiveStream] Marked ${orphaned.length} orphaned live stream(s) as ended on startup`);
+        console.log(`[LiveStream] Marked ${orphaned.length} expired live stream(s) as ended on startup`);
         invalidateCache("kliq-feed");
         invalidateCache("actions");
         await cacheService.invalidatePattern("kliq-feed:*");
         await cacheService.invalidatePattern("actions:*");
       }
     } catch (err) {
-      console.error("[LiveStream] Failed to clean orphaned live actions on boot:", err);
+      console.error("[LiveStream] Failed to clean expired live actions on boot:", err);
     }
   }
 
@@ -158,6 +164,127 @@ class LiveStreamService {
     if (!fullPath.startsWith(session.streamDir + path.sep)) return null;
     if (!fs.existsSync(fullPath)) return null;
     return fullPath;
+  }
+
+  /**
+   * Multi-machine readiness check: checks local disk first, then shared Object Storage.
+   */
+  async isStreamReadyAnywhere(actionId: string): Promise<boolean> {
+    if (this.isStreamReady(actionId)) return true;
+    try {
+      const buf = await this.objectStorage.downloadBuffer(`live-hls/${actionId}/index.m3u8`);
+      if (!buf) return false;
+      const segments = buf.toString("utf8").match(/^seg_\d{5}\.ts$/gm);
+      return !!segments && segments.length >= 2;
+    } catch {
+      return false;
+    }
+  }
+
+  /**
+   * Multi-machine playlist reader: serves local disk first, falls back to shared Object Storage.
+   */
+  async getRewrittenPlaylistAnywhere(actionId: string, playbackToken: string): Promise<string | null> {
+    const localPlaylist = this.getRewrittenPlaylist(actionId, playbackToken);
+    if (localPlaylist) return localPlaylist;
+    try {
+      const buf = await this.objectStorage.downloadBuffer(`live-hls/${actionId}/index.m3u8`);
+      if (!buf) return null;
+      const raw = buf.toString("utf8");
+      const segments = raw.match(/^seg_\d{5}\.ts$/gm);
+      if (!segments || segments.length < 2) return null;
+      const encodedToken = encodeURIComponent(playbackToken);
+      return raw.replace(/^(seg_\d{5}\.ts)$/gm, `$1?st=${encodedToken}`);
+    } catch {
+      return null;
+    }
+  }
+
+  /**
+   * Multi-machine segment server: serves local disk first, falls back to streaming from Object Storage.
+   */
+  async serveSegmentAnywhere(actionId: string, segmentName: string, res: Response): Promise<boolean> {
+    if (!SEGMENT_REGEX.test(segmentName)) return false;
+    const localPath = this.getSegmentPath(actionId, segmentName);
+    if (localPath) {
+      res.setHeader("Content-Type", "video/mp2t");
+      res.setHeader("Cache-Control", "public, max-age=60");
+      res.sendFile(localPath);
+      return true;
+    }
+    try {
+      return await this.objectStorage.streamPrivateFile(
+        `live-hls/${actionId}/${segmentName}`,
+        res,
+        "video/mp2t",
+        "public, max-age=60"
+      );
+    } catch {
+      return false;
+    }
+  }
+
+  private async syncLiveHlsToObjectStorage(session: ActiveLiveSession): Promise<void> {
+    if (session.syncInFlight || session.finalizing) return;
+    session.syncInFlight = true;
+    try {
+      if (!fs.existsSync(session.streamDir)) return;
+      const entries = fs.readdirSync(session.streamDir);
+      const localSegments = entries.filter((name) => SEGMENT_REGEX.test(name)).sort();
+
+      // Upload any new completed .ts segments first so playlists never reference missing segments
+      for (const segName of localSegments) {
+        if (session.uploadedSegments.has(segName)) continue;
+        const segPath = path.join(session.streamDir, segName);
+        try {
+          const data = fs.readFileSync(segPath);
+          if (data.length === 0) continue;
+          await this.objectStorage.uploadBuffer(
+            data,
+            `live-hls/${session.actionId}/${segName}`,
+            "video/mp2t"
+          );
+          session.uploadedSegments.add(segName);
+        } catch (segErr) {
+          console.warn(`[LiveStream] Failed to sync segment ${segName} for ${session.actionId}:`, segErr);
+        }
+      }
+
+      // Upload index.m3u8 only when every segment it references is already in Object Storage
+      if (fs.existsSync(session.playlistPath)) {
+        const playlistText = fs.readFileSync(session.playlistPath, "utf8");
+        if (playlistText !== session.lastUploadedPlaylist) {
+          const referenced = playlistText.match(/^seg_\d{5}\.ts$/gm) || [];
+          const allUploaded =
+            referenced.length >= 2 &&
+            referenced.every((seg) => session.uploadedSegments.has(seg));
+          if (allUploaded) {
+            await this.objectStorage.uploadBuffer(
+              Buffer.from(playlistText, "utf8"),
+              `live-hls/${session.actionId}/index.m3u8`,
+              "application/vnd.apple.mpegurl"
+            );
+            session.lastUploadedPlaylist = playlistText;
+          }
+        }
+      }
+
+      // Prune old segments from Object Storage (keep rolling window of latest 10)
+      if (session.uploadedSegments.size > 10) {
+        const sorted = Array.from(session.uploadedSegments).sort();
+        const toDelete = sorted.slice(0, sorted.length - 10);
+        for (const oldSeg of toDelete) {
+          session.uploadedSegments.delete(oldSeg);
+          void this.objectStorage
+            .deletePrivateFile(`live-hls/${session.actionId}/${oldSeg}`)
+            .catch(() => {});
+        }
+      }
+    } catch (err) {
+      console.warn(`[LiveStream] HLS Object Storage sync error for ${session.actionId}:`, err);
+    } finally {
+      session.syncInFlight = false;
+    }
   }
 
   startIngestSession(
@@ -247,6 +374,10 @@ class LiveStreamService {
       maxDurationTimer: null,
       watchdogInterval: null,
       readyInterval: null,
+      syncInterval: null,
+      syncInFlight: false,
+      uploadedSegments: new Set<string>(),
+      lastUploadedPlaylist: "",
       callbacks,
     };
 
@@ -317,6 +448,11 @@ class LiveStreamService {
       }
     }, 5000);
 
+    // Multi-machine sync: mirror HLS segments + playlist to Object Storage every 1s
+    session.syncInterval = setInterval(() => {
+      void this.syncLiveHlsToObjectStorage(session);
+    }, 1000);
+
     this.sessions.set(actionId, session);
     return { ok: true };
   }
@@ -368,6 +504,7 @@ class LiveStreamService {
     if (session.maxDurationTimer) clearTimeout(session.maxDurationTimer);
     if (session.watchdogInterval) clearInterval(session.watchdogInterval);
     if (session.readyInterval) clearInterval(session.readyInterval);
+    if (session.syncInterval) clearInterval(session.syncInterval);
 
     // 1. Gracefully close ffmpeg stdin and wait up to 15s for flush
     await new Promise<void>((resolve) => {
@@ -473,12 +610,23 @@ class LiveStreamService {
       console.error(`[LiveStream] Replay upload/finalization error for ${actionId}:`, err);
     }
 
-    // 4. Clean up /tmp/live-hls/<actionId>
+    // 4. Clean up /tmp/live-hls/<actionId> and mirrored live HLS objects in Object Storage
     try {
       fs.rmSync(streamDir, { recursive: true, force: true });
     } catch (err) {
       console.warn(`[LiveStream] Failed to clean temp dir for ${actionId}:`, err);
     }
+
+    void (async () => {
+      try {
+        await this.objectStorage.deletePrivateFile(`live-hls/${actionId}/index.m3u8`);
+        await Promise.allSettled(
+          Array.from(session.uploadedSegments).map((seg) =>
+            this.objectStorage.deletePrivateFile(`live-hls/${actionId}/${seg}`)
+          )
+        );
+      } catch {}
+    })();
 
     // 5. Invalidate feed/action caches & notify clients
     try {

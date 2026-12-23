@@ -9074,7 +9074,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Clean up any orphaned live stream temp directories / DB statuses from prior runs
   void liveStreamService.cleanupOrphanedLiveStreamsOnBoot();
 
-  // Issue a short-lived action-scoped playback JWT for HLS playlist & segments (cross-origin iOS Safari safe)
+  // Issue a short-lived action-scoped playback JWT for HLS playlist & segments (cross-origin + multi-machine safe)
   app.get('/api/actions/:actionId/live/playback-token', isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;
@@ -9083,8 +9083,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (!action) {
         return res.status(404).json({ message: "Live stream not found" });
       }
-      const active = liveStreamService.hasActiveSession(actionId);
-      const ready = liveStreamService.isStreamReady(actionId);
+      const ready = await liveStreamService.isStreamReadyAnywhere(actionId);
+      const active = liveStreamService.hasActiveSession(actionId) || action.status === "live";
       const token = liveStreamService.signPlaybackToken(actionId, userId);
       res.setHeader("Cache-Control", "no-store");
       res.json({
@@ -9099,8 +9099,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Serve dynamic HLS playlist with scoped playback token injected into segment URLs
-  app.get('/api/actions/:actionId/live/index.m3u8', (req, res) => {
+  // Serve dynamic HLS playlist with scoped playback token injected into segment URLs (multi-machine)
+  app.get('/api/actions/:actionId/live/index.m3u8', async (req, res) => {
     const { actionId } = req.params;
     const st = typeof req.query.st === "string" ? req.query.st : "";
     const verified = liveStreamService.verifyPlaybackToken(st, actionId);
@@ -9108,35 +9108,30 @@ export async function registerRoutes(app: Express): Promise<Server> {
       return res.status(401).json({ message: "Invalid or expired playback token" });
     }
     res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
-    if (!liveStreamService.hasActiveSession(actionId)) {
+    const playlist = await liveStreamService.getRewrittenPlaylistAnywhere(actionId, st);
+    if (playlist) {
+      res.setHeader("Content-Type", "application/vnd.apple.mpegurl");
+      return res.send(playlist);
+    }
+    const action = await storage.getActionById(actionId);
+    if (!action || action.status !== "live") {
       return res.status(404).json({ message: "Stream is not currently live" });
     }
-    if (!liveStreamService.isStreamReady(actionId)) {
-      return res.status(202).json({ ready: false, status: "starting" });
-    }
-    const playlist = liveStreamService.getRewrittenPlaylist(actionId, st);
-    if (!playlist) {
-      return res.status(202).json({ ready: false, status: "starting" });
-    }
-    res.setHeader("Content-Type", "application/vnd.apple.mpegurl");
-    res.send(playlist);
+    return res.status(202).json({ ready: false, status: "starting" });
   });
 
-  // Serve individual HLS MPEG-TS segments
-  app.get('/api/actions/:actionId/live/:segment', (req, res) => {
+  // Serve individual HLS MPEG-TS segments (local fast-path + multi-machine Object Storage fallback)
+  app.get('/api/actions/:actionId/live/:segment', async (req, res) => {
     const { actionId, segment } = req.params;
     const st = typeof req.query.st === "string" ? req.query.st : "";
     const verified = liveStreamService.verifyPlaybackToken(st, actionId);
     if (!verified) {
       return res.status(401).json({ message: "Invalid or expired playback token" });
     }
-    const segmentPath = liveStreamService.getSegmentPath(actionId, segment);
-    if (!segmentPath) {
+    const served = await liveStreamService.serveSegmentAnywhere(actionId, segment, res);
+    if (!served && !res.headersSent) {
       return res.status(404).json({ message: "Segment not found" });
     }
-    res.setHeader("Content-Type", "video/mp2t");
-    res.setHeader("Cache-Control", "public, max-age=60");
-    res.sendFile(segmentPath);
   });
 
   // End action (stop live stream)

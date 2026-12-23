@@ -226,6 +226,69 @@ export class ObjectStorageService {
     return `/objects/${fileName}`;
   }
 
+  // Read an object from private storage into a Buffer (returns null if not found)
+  async downloadBuffer(fileName: string): Promise<Buffer | null> {
+    const privateObjectDir = this.getPrivateObjectDir();
+    if (!privateObjectDir) return null;
+    const fullPath = `${privateObjectDir}/${fileName}`;
+    const { bucketName, objectName } = parseObjectPath(fullPath);
+    const file = objectStorageClient.bucket(bucketName).file(objectName);
+    const [exists] = await file.exists();
+    if (!exists) return null;
+    const [buffer] = await file.download();
+    return buffer;
+  }
+
+  // Check if an object exists in private storage
+  async objectExists(fileName: string): Promise<boolean> {
+    const privateObjectDir = this.getPrivateObjectDir();
+    if (!privateObjectDir) return false;
+    const fullPath = `${privateObjectDir}/${fileName}`;
+    const { bucketName, objectName } = parseObjectPath(fullPath);
+    const file = objectStorageClient.bucket(bucketName).file(objectName);
+    const [exists] = await file.exists();
+    return exists;
+  }
+
+  // Stream an object from private storage directly to an Express response
+  async streamPrivateFile(
+    fileName: string,
+    res: Response,
+    contentType: string,
+    cacheControl: string
+  ): Promise<boolean> {
+    const privateObjectDir = this.getPrivateObjectDir();
+    if (!privateObjectDir) return false;
+    const fullPath = `${privateObjectDir}/${fileName}`;
+    const { bucketName, objectName } = parseObjectPath(fullPath);
+    const file = objectStorageClient.bucket(bucketName).file(objectName);
+    const [exists] = await file.exists();
+    if (!exists) return false;
+
+    res.setHeader("Content-Type", contentType);
+    res.setHeader("Cache-Control", cacheControl);
+    await new Promise<void>((resolve, reject) => {
+      const stream = file.createReadStream();
+      stream.on("error", (err) => {
+        if (!res.headersSent) res.status(500).end();
+        reject(err);
+      });
+      res.on("finish", resolve);
+      stream.pipe(res);
+    });
+    return true;
+  }
+
+  // Delete an object from private storage (ignores missing files)
+  async deletePrivateFile(fileName: string): Promise<void> {
+    const privateObjectDir = this.getPrivateObjectDir();
+    if (!privateObjectDir) return;
+    const fullPath = `${privateObjectDir}/${fileName}`;
+    const { bucketName, objectName } = parseObjectPath(fullPath);
+    const file = objectStorageClient.bucket(bucketName).file(objectName);
+    await file.delete({ ignoreNotFound: true });
+  }
+
   // Public upload URL for memes (they need to be publicly accessible)
   async getPublicMemeUploadURL(): Promise<string> {
     const publicPaths = this.getPublicObjectSearchPaths();
