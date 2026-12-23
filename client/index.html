@@ -27,8 +27,6 @@
       -webkit-font-smoothing: antialiased;
       transition: opacity 180ms ease, visibility 180ms ease;
     }
-    html.mykliq-mobile-startup,
-    html.mykliq-mobile-startup body { background-color: #09070b; }
     html.mykliq-mobile-startup #mykliq-startup { display: flex; }
     #mykliq-startup[data-state="ready"] {
       opacity: 0;
@@ -226,9 +224,16 @@
       }
 
       var ua = navigator.userAgent || "";
+      var isAndroid = /Android/i.test(ua);
+      if (isAndroid) {
+        // Android already displays its own system launch splash screen; skip
+        // the second branded splash so Android users only see one splash.
+        document.documentElement.dataset.mykliqStartupSuppressed = "true";
+        return;
+      }
       var isAppleTouchTablet = navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1;
-      var isMobileOrTablet = /Android|iPhone|iPad|iPod|Mobile/i.test(ua) || isAppleTouchTablet;
-      if (!isMobileOrTablet) return;
+      var isAppleMobile = /iPhone|iPad|iPod/i.test(ua) || isAppleTouchTablet;
+      if (!isAppleMobile) return;
 
       document.documentElement.classList.add("mykliq-mobile-startup");
       window.setTimeout(function () {

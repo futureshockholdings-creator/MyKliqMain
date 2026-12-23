@@ -25,3 +25,14 @@ screen and explicitly requested a single original-splash launch experience.
 **How to apply:** Coordinate the handoff with the initial member-session check,
 while letting public pages open without waiting on that check. Preserve existing
 login/logout suppression and desktop behavior.
+
+Android devices must skip the second branded splash screen while Apple devices
+(iPhone/iPad) keep it.
+
+**Why:** Android already displays its own system launch splash screen, so showing
+MyKliq's branded splash afterward produced two splash screens in sequence. The
+user explicitly requested removing the second splash on Android while keeping it
+for Apple devices.
+
+**How to apply:** Suppress startup splash and branded loading on Android user
+agents; preserve branded startup on iOS/iPadOS.
