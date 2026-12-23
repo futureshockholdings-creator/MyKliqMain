@@ -75,24 +75,34 @@ export class ThumbnailService {
   }
 
   /**
-   * Generate a thumbnail directly from a local video file already on disk.
+   * Generate a crisp, full-resolution still thumbnail directly from a local video file on disk.
    * Does not delete the source video file.
    */
   async generateThumbnailFromLocalFile(videoLocalPath: string, thumbnailId: string): Promise<string | null> {
     const tmpDir = os.tmpdir();
     const thumbLocalPath = path.join(tmpDir, `thumb_${thumbnailId}_${Date.now()}.jpg`);
 
-    try {
-      const cmd = `ffmpeg -i "${videoLocalPath}" -ss 00:00:00.500 -vframes 1 -vf "scale=400:-1" -q:v 2 "${thumbLocalPath}" -y`;
-      await execAsync(cmd);
+    const scaleFilter = "scale='min(1280,iw)':-2:flags=lanczos";
 
-      if (!fs.existsSync(thumbLocalPath)) {
-        // Retry at frame 0 for very short recordings
-        const fallbackCmd = `ffmpeg -i "${videoLocalPath}" -vframes 1 -vf "scale=400:-1" -q:v 2 "${thumbLocalPath}" -y`;
-        await execAsync(fallbackCmd);
+    try {
+      // Wait 2s so camera autofocus/auto-exposure and H.264 bitrate have settled,
+      // then pick the clearest representative frame via ffmpeg's thumbnail filter.
+      const primaryCmd = `ffmpeg -ss 00:00:02.000 -i "${videoLocalPath}" -vf "thumbnail=30,${scaleFilter}" -frames:v 1 -q:v 2 "${thumbLocalPath}" -y`;
+      await execAsync(primaryCmd).catch(() => {});
+
+      if (!fs.existsSync(thumbLocalPath) || fs.statSync(thumbLocalPath).size === 0) {
+        // Fallback for short recordings (< 3s): grab a crisp frame at 0.5s
+        const shortCmd = `ffmpeg -ss 00:00:00.500 -i "${videoLocalPath}" -vf "${scaleFilter}" -frames:v 1 -q:v 2 "${thumbLocalPath}" -y`;
+        await execAsync(shortCmd).catch(() => {});
       }
 
-      if (!fs.existsSync(thumbLocalPath)) {
+      if (!fs.existsSync(thumbLocalPath) || fs.statSync(thumbLocalPath).size === 0) {
+        // Final fallback for ultra-short recordings: first frame
+        const firstFrameCmd = `ffmpeg -i "${videoLocalPath}" -vf "${scaleFilter}" -frames:v 1 -q:v 2 "${thumbLocalPath}" -y`;
+        await execAsync(firstFrameCmd);
+      }
+
+      if (!fs.existsSync(thumbLocalPath) || fs.statSync(thumbLocalPath).size === 0) {
         console.error("Thumbnail generation from local file failed - file not created");
         return null;
       }
