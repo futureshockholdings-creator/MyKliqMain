@@ -22,7 +22,8 @@ import {
   Star,
   Plus,
   Edit,
-  Trash2
+  Trash2,
+  Flag
 } from "lucide-react";
 import { Textarea } from "@/components/ui/textarea";
 import {
@@ -65,6 +66,7 @@ interface LiveStreamCardProps {
     };
   };
   currentUserId?: string;
+  onReport?: (action: LiveStreamCardProps['action']) => void;
 }
 
 interface ChatMessage {
@@ -82,7 +84,7 @@ function formatTimeAgo(dateString: string): string {
   return formatRelativeDate(dateString);
 }
 
-export function LiveStreamCard({ action, currentUserId }: LiveStreamCardProps) {
+export function LiveStreamCard({ action, currentUserId, onReport }: LiveStreamCardProps) {
   useUiLanguage();
   const [isExpanded, setIsExpanded] = useState(false);
   const [isWatching, setIsWatching] = useState(false);
@@ -641,6 +643,18 @@ export function LiveStreamCard({ action, currentUserId }: LiveStreamCardProps) {
                 </Button>
               </>
             )}
+
+            {!isOwner && onReport && (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => onReport(action)}
+                className="h-8 w-8 p-0 text-muted-foreground hover:text-red-500"
+                title={uiText("Report")}
+              >
+                <Flag className="h-4 w-4" />
+              </Button>
+            )}
           </div>
           
           <div className="mb-3">
@@ -781,7 +795,7 @@ export function LiveStreamCard({ action, currentUserId }: LiveStreamCardProps) {
   return (
     <Card className={`mb-4 border-2 border-red-500 bg-gradient-to-br from-red-500/10 to-pink-500/10 transition-all duration-300 ${isExpanded ? 'shadow-xl shadow-red-500/20' : ''}`}>
       <CardContent className="p-4">
-        <div className="flex items-center justify-between mb-3">
+        <div className="flex items-center justify-between gap-2 mb-3">
           <div className="flex items-center gap-2">
             <Badge className="bg-red-600 text-white animate-pulse flex items-center gap-1">
               <span className="w-2 h-2 bg-white rounded-full animate-ping"></span>
@@ -791,16 +805,179 @@ export function LiveStreamCard({ action, currentUserId }: LiveStreamCardProps) {
               <Users className="w-4 h-4" />
               {uiText("{{viewerCount}} watching", { "viewerCount": viewerCount })}</span>
           </div>
-          {isWatching && (
+          <div className="flex items-center gap-1">
+            {/* Save to scrapbook - visible to everyone */}
             <Button
               variant="ghost"
               size="sm"
-              onClick={() => setIsExpanded(!isExpanded)}
-              className="text-muted-foreground hover:text-foreground"
+              onClick={() => saveToScrapbookMutation.mutate(action.id)}
+              disabled={isSaved || saveToScrapbookMutation.isPending}
+              className={cn(
+                "h-8 w-8 p-0 transition-colors",
+                isSaved ? "text-green-500" : "text-muted-foreground hover:text-green-500"
+              )}
+              title={uiText("Save to Scrapbook")}
             >
-              {isExpanded ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
+              <Plus className={cn("h-4 w-4", isSaved && "fill-current")} />
             </Button>
-          )}
+
+            {isOwner && (
+              <>
+                <Dialog open={showEditDialog} onOpenChange={(open) => {
+                  setShowEditDialog(open);
+                  if (!open) setShowDeleteConfirm(false);
+                }}>
+                  <DialogTrigger asChild>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="h-8 w-8 p-0 text-muted-foreground hover:text-blue-500"
+                      title={uiText("Edit")}
+                    >
+                      <Edit className="h-4 w-4" />
+                    </Button>
+                  </DialogTrigger>
+                  <DialogContent className="sm:max-w-md bg-card border-border">
+                    <DialogHeader>
+                      <DialogTitle className="text-foreground">{uiText("Manage Live Stream")}</DialogTitle>
+                    </DialogHeader>
+                    <div className="space-y-4 py-4">
+                      <div>
+                        <label className="text-sm font-medium text-foreground">{uiText("Title")}</label>
+                        <Input
+                          value={editTitle}
+                          onChange={(e) => setEditTitle(e.target.value)}
+                          className="mt-1"
+                          placeholder={uiText("Stream title")}
+                        />
+                      </div>
+                      <div>
+                        <label className="text-sm font-medium text-foreground">{uiText("Description")}</label>
+                        <Textarea
+                          value={editDescription}
+                          onChange={(e) => setEditDescription(e.target.value)}
+                          className="mt-1"
+                          placeholder={uiText("Stream description")}
+                          rows={3}
+                        />
+                      </div>
+                      <div className="flex justify-between">
+                        {!showDeleteConfirm ? (
+                          <Button
+                            variant="destructive"
+                            onClick={() => setShowDeleteConfirm(true)}
+                            disabled={deleteActionMutation.isPending}
+                          >
+                            <Trash2 className="h-4 w-4 mr-2" />
+                            {uiText("Delete")}
+                          </Button>
+                        ) : (
+                          <div className="flex items-center gap-2">
+                            <span className="text-sm text-destructive font-medium">{uiText("Delete this stream?")}</span>
+                            <Button
+                              variant="destructive"
+                              size="sm"
+                              onClick={() => {
+                                deleteActionMutation.mutate(action.id);
+                                setShowEditDialog(false);
+                                setShowDeleteConfirm(false);
+                              }}
+                              disabled={deleteActionMutation.isPending}
+                            >
+                              {deleteActionMutation.isPending ? uiText("Deleting...") : uiText("Yes, Delete")}
+                            </Button>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => setShowDeleteConfirm(false)}
+                            >
+                              {uiText("Cancel")}
+                            </Button>
+                          </div>
+                        )}
+
+                        {!showDeleteConfirm && (
+                          <div className="flex space-x-2">
+                            <Button variant="outline" onClick={() => setShowEditDialog(false)}>
+                              {uiText("Cancel")}
+                            </Button>
+                            <Button
+                              onClick={() => editActionMutation.mutate({
+                                actionId: action.id,
+                                title: editTitle,
+                                description: editDescription
+                              })}
+                              disabled={editActionMutation.isPending}
+                            >
+                              {editActionMutation.isPending ? uiText("Saving...") : uiText("Save Changes")}
+                            </Button>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </DialogContent>
+                </Dialog>
+
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => {
+                    setShowDeleteConfirm(true);
+                    setShowEditDialog(true);
+                  }}
+                  className="h-8 w-8 p-0 text-muted-foreground hover:text-red-500"
+                  title={uiText("Delete")}
+                >
+                  <Trash2 className="h-4 w-4" />
+                </Button>
+
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className={cn(
+                    "h-8 w-8 p-0 transition-colors",
+                    isHighlighted
+                      ? "text-yellow-500 hover:text-yellow-600"
+                      : "text-muted-foreground hover:text-yellow-500"
+                  )}
+                  onClick={() => {
+                    if (isHighlighted) {
+                      unhighlightActionMutation.mutate(action.id);
+                    } else {
+                      highlightActionMutation.mutate(action.id);
+                    }
+                  }}
+                  disabled={highlightActionMutation.isPending || unhighlightActionMutation.isPending}
+                  title={uiText("Highlight")}
+                >
+                  <Star className={cn("h-4 w-4", isHighlighted && "fill-current")} />
+                </Button>
+              </>
+            )}
+
+            {!isOwner && onReport && (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => onReport(action)}
+                className="h-8 w-8 p-0 text-muted-foreground hover:text-red-500"
+                title={uiText("Report")}
+              >
+                <Flag className="h-4 w-4" />
+              </Button>
+            )}
+
+            {isWatching && (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setIsExpanded(!isExpanded)}
+                className="h-8 w-8 p-0 text-muted-foreground hover:text-foreground"
+              >
+                {isExpanded ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
+              </Button>
+            )}
+          </div>
         </div>
         
         <div className="flex items-start gap-3 mb-4">

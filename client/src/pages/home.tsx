@@ -3564,6 +3564,11 @@ export default function Home() {
                 key={item.id}
                 action={item}
                 currentUserId={user?.id}
+                onReport={(actionItem) => handleReportPost({
+                  id: actionItem.id,
+                  author: actionItem.author,
+                  content: actionItem.title,
+                })}
               />
             );
           }

@@ -106,6 +106,8 @@ export default function Actions() {
   const myRecordingsRef = useRef<HTMLDivElement>(null);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const ingestWsRef = useRef<WebSocket | null>(null);
+  const roomWsRef = useRef<WebSocket | null>(null);
+  const mediaStreamRef = useRef<MediaStream | null>(null);
   const wakeLockRef = useRef<any>(null);
   const liveStreamActiveRef = useRef<boolean>(false);
   const recordedChunksRef = useRef<Blob[]>([]);
@@ -219,12 +221,13 @@ export default function Actions() {
       const fullAction = queryClient.getQueryData<Action[]>(["/api/actions"])?.find(a => a.id === newAction.id);
       if (fullAction) {
         setSelectedAction(fullAction);
+        setupWebSocket(fullAction.id);
       }
       
       setNewAction({ title: "", description: "", chatEnabled: true });
       toast({
-        title: "Action started!",
-        description: "Your live stream is active and posted to headlines",
+        title: "Action ready!",
+        description: "Tap Start Streaming when you're ready to go live.",
       });
     },
     onError: () => {
@@ -261,6 +264,13 @@ export default function Actions() {
       toast({
         title: "Action ended",
         description: "Your live stream has ended.",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to end stream. Please try again.",
+        variant: "destructive",
       });
     },
   });
@@ -382,6 +392,7 @@ export default function Actions() {
       console.log("WebSocket disconnected");
     };
 
+    roomWsRef.current = websocket;
     setWs(websocket);
   };
 
@@ -424,6 +435,7 @@ export default function Actions() {
         }
       }
 
+      mediaStreamRef.current = mediaStream;
       setStream(mediaStream);
       if (videoRef.current) {
         videoRef.current.srcObject = mediaStream;
@@ -585,8 +597,10 @@ export default function Actions() {
     }
     mediaRecorderRef.current = null;
     
-    if (stream) {
-      stream.getTracks().forEach(track => track.stop());
+    const activeStream = mediaStreamRef.current || stream;
+    if (activeStream) {
+      activeStream.getTracks().forEach(track => track.stop());
+      mediaStreamRef.current = null;
       setStream(null);
       if (videoRef.current) {
         videoRef.current.srcObject = null;
@@ -1015,9 +1029,17 @@ export default function Actions() {
   // Clean up on unmount
   useEffect(() => {
     return () => {
-      if (ws) ws.close();
-      if (stream) {
-        stream.getTracks().forEach(track => track.stop());
+      if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
+        try { mediaRecorderRef.current.stop(); } catch {}
+      }
+      if (ingestWsRef.current) {
+        try { ingestWsRef.current.close(); } catch {}
+      }
+      if (roomWsRef.current) {
+        try { roomWsRef.current.close(); } catch {}
+      }
+      if (mediaStreamRef.current) {
+        mediaStreamRef.current.getTracks().forEach(track => track.stop());
       }
     };
   }, []);
@@ -1126,6 +1148,17 @@ export default function Actions() {
                             >
                               <Play className="w-4 h-4 mr-2" />
                               {uiText("Start Streaming")}
+                            </Button>
+                            <Button
+                              type="button"
+                              onClick={handleEndAction}
+                              variant="outline"
+                              size="sm"
+                              className="bg-black/75 hover:bg-red-900/90 text-white border border-white/25"
+                              data-testid="button-end-stream-unstarted"
+                            >
+                              <Square className="w-4 h-4 mr-1.5" />
+                              {uiText("End Stream")}
                             </Button>
                           </>
                         ) : (

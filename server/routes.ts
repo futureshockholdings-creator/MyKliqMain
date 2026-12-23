@@ -9180,6 +9180,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(403).json({ message: "Not authorized to delete this action" });
       }
       
+      // Stop any active live ingest ffmpeg session before deleting the action row
+      if (liveStreamService.hasActiveSession(actionId)) {
+        try {
+          await liveStreamService.finalizeStream(actionId, "owner_ended");
+        } catch (cleanupErr) {
+          console.error("[DeleteAction] Failed to finalize active live session:", cleanupErr);
+        }
+      }
+
       await storage.deleteAction(actionId);
       
       // Invalidate all related caches (actions, feeds, posts, recordings)
@@ -12073,7 +12082,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
             ws.close(4001, 'Invalid auth');
             return;
           }
-          const decoded = verifyMobileToken(msg.token);
+          let decoded: { userId?: string } | null = null;
+          try {
+            decoded = verifyMobileTokenFn(msg.token);
+          } catch (tokenErr: any) {
+            console.warn('[LiveIngestWSS] Token verification failed:', tokenErr?.message || tokenErr);
+          }
           if (!decoded?.userId) {
             ws.send(JSON.stringify({ type: 'error', message: 'Invalid or expired auth token' }));
             ws.close(4001, 'Unauthorized');
@@ -12092,6 +12106,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           }
 
           clearTimeout(authTimeout);
+          console.log(`[LiveIngestWSS] Authenticated broadcaster ${decoded.userId} for action ${action.id}`);
           const started = liveStreamService.startIngestSession(
             action.id,
             decoded.userId,
@@ -12107,18 +12122,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
                   const streamerName = streamer?.firstName
                     ? `${streamer.firstName}${streamer.lastName ? ` ${streamer.lastName}` : ''}`
                     : streamer?.username || 'A friend';
-                  const friends = await storage.getFriends(streamerId);
+                  const [friends, followers] = await Promise.all([
+                    storage.getFriends(streamerId),
+                    storage.getFollowers(streamerId),
+                  ]);
+                  const recipientIds = new Set<string>();
+                  for (const f of friends as any[]) {
+                    const uid = f.friendId || f.friend?.id;
+                    if (uid && uid !== streamerId) recipientIds.add(uid);
+                  }
+                  for (const f of followers as any[]) {
+                    const uid = f.userId || f.follower?.id;
+                    if (uid && uid !== streamerId) recipientIds.add(uid);
+                  }
+                  console.log(`[LiveIngestWSS] Notifying ${recipientIds.size} kliq members that ${streamerName} went live (${readyActionId})`);
                   await Promise.allSettled(
-                    friends.map(async (friend: any) => {
-                      const friendId = friend.id || friend.friendId;
-                      if (!friendId || friendId === streamerId) return;
+                    Array.from(recipientIds).map(async (recipientId) => {
                       await notificationService.notifyLiveStream(
-                        friendId,
+                        recipientId,
                         streamerName,
                         action.title,
                         readyActionId
                       );
-                      (app as any).broadcastNotification?.(friendId);
+                      (app as any).broadcastNotification?.(recipientId);
                     })
                   );
                 } catch (notifyErr) {
