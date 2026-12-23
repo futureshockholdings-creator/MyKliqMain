@@ -48,19 +48,15 @@
       <true/>
     </dict>
     <key>NSCameraUsageDescription</key>
-    <string>MyKliq uses your camera to take profile photos, capture photos and videos for posts and stories, record video for live streams, and make video calls with friends. Photos and videos are only uploaded when you choose to share them.</string>
-    <key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
-    <string>MyKliq uses your location to show nearby meetups, let you check in at a location, and help friends find events happening close to you. Location is only accessed while you are using the app.</string>
-    <key>NSLocationAlwaysUsageDescription</key>
-    <string>Allow $(PRODUCT_NAME) to access your location</string>
+    <string>MyKliq uses your camera so you can take photos, record videos, go live, and make video calls with your Kliq.</string>
     <key>NSLocationWhenInUseUsageDescription</key>
-    <string>MyKliq uses your location to show nearby meetups, let you check in at a location, and help friends find events happening close to you. Location is only accessed while you are using the app.</string>
+    <string>MyKliq uses your location to show nearby meetups and events happening around you.</string>
     <key>NSMicrophoneUsageDescription</key>
-    <string>MyKliq uses your microphone to record audio when you capture videos for posts and stories, during live streams, and during video calls with friends. Audio is only recorded during active use.</string>
+    <string>MyKliq uses your microphone to record audio for videos, live streams, and video calls with your Kliq.</string>
     <key>NSPhotoLibraryAddUsageDescription</key>
-    <string>MyKliq saves photos and videos to your library only when you explicitly tap the save button.</string>
+    <string>MyKliq saves photos and videos to your library only when you choose to save them.</string>
     <key>NSPhotoLibraryUsageDescription</key>
-    <string>MyKliq accesses your photo library so you can choose existing photos and videos to share in posts and stories. Media is only uploaded when you select and share it.</string>
+    <string>MyKliq accesses your photo library so you can choose photos and videos to share with your Kliq.</string>
     <key>RCTNewArchEnabled</key>
     <true/>
     <key>UIBackgroundModes</key>
