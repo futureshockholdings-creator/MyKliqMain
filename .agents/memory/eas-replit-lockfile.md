@@ -6,7 +6,7 @@ description: Replit-internal resolved URLs in lockfiles are unreachable from ext
 # EAS Build — Replit package-lock.json registry issue
 
 ## The Rule
-Lockfiles generated inside Replit can contain `http://package-firewall.replit.local/npm/...` as resolved URLs. External build machines, including EAS and AWS Amplify, cannot resolve this hostname; installs that follow those URLs fail.
+Lockfiles generated inside Replit can contain `http://package-firewall.replit.local/npm/...` or `http://package-firewall.replit.internal/npm/...` as resolved URLs. External build machines, including EAS and AWS Amplify, cannot resolve these hostnames; installs that follow those URLs fail.
 
 **Why:** Replit proxies npm traffic through an internal package firewall. This hostname is only resolvable inside the Replit sandbox, not on external CI/CD machines.
 
