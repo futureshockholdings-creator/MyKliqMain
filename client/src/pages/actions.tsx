@@ -26,6 +26,7 @@ import {
   MicOff,
   Camera,
   CameraOff,
+  SwitchCamera,
   Trash2
 } from "lucide-react";
 import { PageWrapper } from "@/components/PageWrapper";
@@ -91,17 +92,67 @@ export default function Actions() {
   const [processingTitle, setProcessingTitle] = useState<string>("");
   const [streamReadySignal, setStreamReadySignal] = useState(0);
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
+  const [facingMode, setFacingMode] = useState<"user" | "environment">("user");
+
+  const isIOS =
+    typeof navigator !== "undefined" &&
+    (/iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+      (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1));
+  const isAndroid =
+    typeof navigator !== "undefined" && /Android/i.test(navigator.userAgent);
+  const isMobileDevice = isIOS || isAndroid;
   
   const videoRef = useRef<HTMLVideoElement>(null);
   const myRecordingsRef = useRef<HTMLDivElement>(null);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const ingestWsRef = useRef<WebSocket | null>(null);
+  const wakeLockRef = useRef<any>(null);
   const liveStreamActiveRef = useRef<boolean>(false);
   const recordedChunksRef = useRef<Blob[]>([]);
   const recordingStartTimeRef = useRef<number | null>(null);
   const recordingMimeTypeRef = useRef<string>('video/webm');
   const { toast } = useToast();
   const queryClient = useQueryClient();
+
+  // Keep phone screen awake while streaming live on iOS/Android
+  useEffect(() => {
+    const requestWakeLock = async () => {
+      try {
+        if ("wakeLock" in navigator && (navigator as any).wakeLock?.request) {
+          wakeLockRef.current = await (navigator as any).wakeLock.request("screen");
+        }
+      } catch {
+        // Wake lock is optional; ignore if unsupported or denied
+      }
+    };
+
+    const releaseWakeLock = async () => {
+      if (wakeLockRef.current) {
+        try {
+          await wakeLockRef.current.release();
+        } catch {}
+        wakeLockRef.current = null;
+      }
+    };
+
+    const handleVisibility = () => {
+      if (document.visibilityState === "visible" && isStreaming) {
+        void requestWakeLock();
+      }
+    };
+
+    if (isStreaming) {
+      void requestWakeLock();
+      document.addEventListener("visibilitychange", handleVisibility);
+    } else {
+      void releaseWakeLock();
+    }
+
+    return () => {
+      document.removeEventListener("visibilitychange", handleVisibility);
+      void releaseWakeLock();
+    };
+  }, [isStreaming]);
 
   // Track elapsed stream time while broadcasting (up to 60:00 cap)
   useEffect(() => {
@@ -338,14 +389,40 @@ export default function Actions() {
   const startStream = async () => {
     if (!selectedAction) return;
     try {
-      const mediaStream = await navigator.mediaDevices.getUserMedia({
-        video: {
-          width: { ideal: 1280 },
-          height: { ideal: 720 },
-          frameRate: { ideal: 30, max: 30 },
-        },
-        audio: true,
-      });
+      const audioConstraints: MediaTrackConstraints = {
+        echoCancellation: true,
+        noiseSuppression: true,
+        autoGainControl: true,
+      };
+      const videoConstraints: MediaTrackConstraints = isMobileDevice
+        ? {
+            facingMode: { ideal: facingMode },
+            width: { ideal: 720, max: 1280 },
+            height: { ideal: 1280, max: 1280 },
+            frameRate: { ideal: 30, max: 30 },
+          }
+        : {
+            width: { ideal: 1280 },
+            height: { ideal: 720 },
+            frameRate: { ideal: 30, max: 30 },
+          };
+
+      let mediaStream: MediaStream;
+      try {
+        mediaStream = await navigator.mediaDevices.getUserMedia({
+          video: videoConstraints,
+          audio: audioConstraints,
+        });
+      } catch (constraintErr: any) {
+        if (constraintErr?.name === "OverconstrainedError" || constraintErr?.name === "NotFoundError") {
+          mediaStream = await navigator.mediaDevices.getUserMedia({
+            video: isMobileDevice ? { facingMode } : true,
+            audio: true,
+          });
+        } else {
+          throw constraintErr;
+        }
+      }
 
       setStream(mediaStream);
       if (videoRef.current) {
@@ -989,7 +1066,13 @@ export default function Actions() {
               </CardHeader>
               
               <CardContent className="p-0">
-                <div className="relative bg-black aspect-video">
+                <div
+                  className={`relative bg-black overflow-hidden ${
+                    isMobileDevice && userData && selectedAction.author.id === userData.id
+                      ? "aspect-[3/4] max-h-[68dvh] mx-auto"
+                      : "aspect-video"
+                  }`}
+                >
                   {userData && selectedAction.author.id === userData.id ? (
                     // Streamer view
                     <div className="relative w-full h-full">
@@ -998,7 +1081,9 @@ export default function Actions() {
                         autoPlay
                         muted
                         playsInline
-                        className="w-full h-full object-cover"
+                        className={`w-full h-full object-cover ${
+                          isMobileDevice && facingMode === "user" ? "scale-x-[-1]" : ""
+                        }`}
                         data-testid="video-stream"
                       />
                       
@@ -1019,16 +1104,30 @@ export default function Actions() {
                       )}
 
                       {/* Stream controls */}
-                      <div className="absolute bottom-4 left-1/2 transform -translate-x-1/2 flex space-x-2">
+                      <div className="absolute bottom-4 left-1/2 transform -translate-x-1/2 flex items-center gap-2 w-max max-w-[92%]">
                         {!isStreaming ? (
-                          <Button
-                            onClick={startStream}
-                            className="bg-red-600 hover:bg-red-700 text-white"
-                            data-testid="button-start-stream"
-                          >
-                            <Play className="w-4 h-4 mr-2" />
-                            {uiText("Start Streaming")}
-                          </Button>
+                          <>
+                            {isMobileDevice && (
+                              <Button
+                                type="button"
+                                variant="secondary"
+                                onClick={() => setFacingMode(prev => prev === "user" ? "environment" : "user")}
+                                className="bg-black/75 hover:bg-black/90 text-white border border-white/20"
+                                data-testid="button-switch-camera"
+                              >
+                                <SwitchCamera className="w-4 h-4 mr-1.5" />
+                                {facingMode === "user" ? uiText("Front") : uiText("Back")}
+                              </Button>
+                            )}
+                            <Button
+                              onClick={startStream}
+                              className="bg-red-600 hover:bg-red-700 text-white"
+                              data-testid="button-start-stream"
+                            >
+                              <Play className="w-4 h-4 mr-2" />
+                              {uiText("Start Streaming")}
+                            </Button>
+                          </>
                         ) : (
                           <>
                             <Button
