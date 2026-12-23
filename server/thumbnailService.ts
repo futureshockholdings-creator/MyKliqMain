@@ -74,6 +74,43 @@ export class ThumbnailService {
     }
   }
 
+  /**
+   * Generate a thumbnail directly from a local video file already on disk.
+   * Does not delete the source video file.
+   */
+  async generateThumbnailFromLocalFile(videoLocalPath: string, thumbnailId: string): Promise<string | null> {
+    const tmpDir = os.tmpdir();
+    const thumbLocalPath = path.join(tmpDir, `thumb_${thumbnailId}_${Date.now()}.jpg`);
+
+    try {
+      const cmd = `ffmpeg -i "${videoLocalPath}" -ss 00:00:00.500 -vframes 1 -vf "scale=400:-1" -q:v 2 "${thumbLocalPath}" -y`;
+      await execAsync(cmd);
+
+      if (!fs.existsSync(thumbLocalPath)) {
+        // Retry at frame 0 for very short recordings
+        const fallbackCmd = `ffmpeg -i "${videoLocalPath}" -vframes 1 -vf "scale=400:-1" -q:v 2 "${thumbLocalPath}" -y`;
+        await execAsync(fallbackCmd);
+      }
+
+      if (!fs.existsSync(thumbLocalPath)) {
+        console.error("Thumbnail generation from local file failed - file not created");
+        return null;
+      }
+
+      const thumbnailUrl = await this.uploadThumbnail(thumbLocalPath, thumbnailId);
+      try {
+        if (fs.existsSync(thumbLocalPath)) fs.unlinkSync(thumbLocalPath);
+      } catch {}
+      return thumbnailUrl;
+    } catch (error) {
+      console.error("Error generating thumbnail from local file:", error);
+      try {
+        if (fs.existsSync(thumbLocalPath)) fs.unlinkSync(thumbLocalPath);
+      } catch {}
+      return null;
+    }
+  }
+
   private async downloadVideo(objectPath: string, localPath: string): Promise<void> {
     const file = await this.objectStorageService.getObjectEntityFile(objectPath);
     const writeStream = fs.createWriteStream(localPath);

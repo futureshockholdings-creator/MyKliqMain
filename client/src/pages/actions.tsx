@@ -29,6 +29,8 @@ import {
   Trash2
 } from "lucide-react";
 import { PageWrapper } from "@/components/PageWrapper";
+import { LiveHlsPlayer } from "@/components/LiveHlsPlayer";
+import { getAuthToken } from "@/lib/tokenStorage";
 import { uiText, useUiLanguage } from "@/i18n/interfaceText";
 import { formatNativeDate } from "@/i18n/formatting";
 
@@ -87,15 +89,33 @@ export default function Actions() {
   const [isUploading, setIsUploading] = useState(false);
   const [processingActionId, setProcessingActionId] = useState<string | null>(null);
   const [processingTitle, setProcessingTitle] = useState<string>("");
+  const [streamReadySignal, setStreamReadySignal] = useState(0);
+  const [elapsedSeconds, setElapsedSeconds] = useState(0);
   
   const videoRef = useRef<HTMLVideoElement>(null);
   const myRecordingsRef = useRef<HTMLDivElement>(null);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const ingestWsRef = useRef<WebSocket | null>(null);
+  const liveStreamActiveRef = useRef<boolean>(false);
   const recordedChunksRef = useRef<Blob[]>([]);
   const recordingStartTimeRef = useRef<number | null>(null);
   const recordingMimeTypeRef = useRef<string>('video/webm');
   const { toast } = useToast();
   const queryClient = useQueryClient();
+
+  // Track elapsed stream time while broadcasting (up to 60:00 cap)
+  useEffect(() => {
+    if (!isStreaming) {
+      setElapsedSeconds(0);
+      return;
+    }
+    const timer = setInterval(() => {
+      if (recordingStartTimeRef.current) {
+        setElapsedSeconds(Math.floor((Date.now() - recordingStartTimeRef.current) / 1000));
+      }
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [isStreaming]);
 
   const [newAction, setNewAction] = useState({
     title: "",
@@ -289,6 +309,9 @@ export default function Actions() {
             }
           }]);
           break;
+        case 'stream_ready':
+          setStreamReadySignal(prev => prev + 1);
+          break;
         case 'viewer_joined':
         case 'viewer_left':
           queryClient.invalidateQueries({ queryKey: ["/api/actions"] });
@@ -311,66 +334,165 @@ export default function Actions() {
     setWs(websocket);
   };
 
-  // Start camera stream for broadcasting with recording
+  // Start camera stream and send live binary chunks to /ws/live-ingest
   const startStream = async () => {
+    if (!selectedAction) return;
     try {
       const mediaStream = await navigator.mediaDevices.getUserMedia({
-        video: true,
-        audio: true
+        video: {
+          width: { ideal: 1280 },
+          height: { ideal: 720 },
+          frameRate: { ideal: 30, max: 30 },
+        },
+        audio: true,
       });
-      
+
       setStream(mediaStream);
       if (videoRef.current) {
         videoRef.current.srcObject = mediaStream;
       }
-      
+
       recordedChunksRef.current = [];
-      const mimeType = MediaRecorder.isTypeSupported('video/mp4;codecs=avc1,mp4a.40.2')
-        ? 'video/mp4;codecs=avc1,mp4a.40.2'
-        : MediaRecorder.isTypeSupported('video/mp4')
-          ? 'video/mp4'
-          : MediaRecorder.isTypeSupported('video/webm;codecs=vp8,opus')
-            ? 'video/webm;codecs=vp8,opus'
-            : MediaRecorder.isTypeSupported('video/webm;codecs=vp9,opus')
-              ? 'video/webm;codecs=vp9,opus'
-              : MediaRecorder.isTypeSupported('video/webm')
-                ? 'video/webm'
-                : '';
-      
+      const preferredMimeTypes = [
+        'video/webm;codecs=h264,opus',
+        'video/webm;codecs=vp8,opus',
+        'video/webm',
+        'video/mp4;codecs=avc1.42E01E,mp4a.40.2',
+        'video/mp4',
+      ];
+      const mimeType = preferredMimeTypes.find((type) =>
+        typeof MediaRecorder !== 'undefined' && MediaRecorder.isTypeSupported(type)
+      ) || '';
+
       if (!mimeType) {
+        mediaStream.getTracks().forEach(track => track.stop());
+        setStream(null);
         toast({
-          title: "Recording not supported",
-          description: "Your browser doesn't support video recording. The stream will work but won't be saved.",
+          title: "Live streaming not supported",
+          description: "Your browser doesn't support live video capture. Please use Chrome or Safari.",
           variant: "destructive",
         });
-        setIsStreaming(true);
         return;
       }
-      
-      console.log('MediaRecorder using mimeType:', mimeType);
+
+      const token = getAuthToken();
+      if (!token) {
+        mediaStream.getTracks().forEach(track => track.stop());
+        setStream(null);
+        toast({
+          title: "Sign in required",
+          description: "Please sign in again before starting a live stream.",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      console.log('[LiveIngest] Using MediaRecorder mimeType:', mimeType);
       recordingMimeTypeRef.current = mimeType;
-      const mediaRecorder = new MediaRecorder(mediaStream, { mimeType });
-      
+
+      const ingestUrl = buildWebSocketUrl('/ws/live-ingest');
+      const ingestWs = new WebSocket(ingestUrl);
+      ingestWsRef.current = ingestWs;
+
+      const waitForReady = new Promise<void>((resolve, reject) => {
+        const timeout = setTimeout(() => {
+          reject(new Error('Live stream server connection timed out. Please try again.'));
+        }, 12_000);
+
+        ingestWs.onopen = () => {
+          ingestWs.send(JSON.stringify({
+            type: 'auth',
+            token,
+            actionId: selectedAction.id,
+            mimeType,
+          }));
+        };
+
+        ingestWs.onmessage = async (event) => {
+          try {
+            const msg = JSON.parse(typeof event.data === 'string' ? event.data : '');
+            if (msg.type === 'ready') {
+              clearTimeout(timeout);
+              resolve();
+            } else if (msg.type === 'error') {
+              clearTimeout(timeout);
+              reject(new Error(msg.message || 'Failed to start live broadcast'));
+            } else if (msg.type === 'stream_warning') {
+              toast({
+                title: "5 minutes remaining",
+                description: "Live streams have a 1-hour maximum and will end automatically in 5 minutes.",
+              });
+            } else if (msg.type === 'finalized') {
+              liveStreamActiveRef.current = false;
+              stopStream();
+              setSelectedAction(null);
+              try {
+                const { enhancedCache } = await import('@/lib/enterprise/enhancedCache');
+                await enhancedCache.removeByPattern('/api/actions');
+                await enhancedCache.removeByPattern('/api/kliq-feed');
+              } catch {}
+              queryClient.invalidateQueries({ queryKey: ["/api/actions"] });
+              queryClient.invalidateQueries({ queryKey: ["/api/actions/my-recordings"] });
+              queryClient.invalidateQueries({ queryKey: ["/api/kliq-feed"] });
+              toast({
+                title: msg.reason === 'max_duration' ? "1-hour limit reached" : "Live stream ended",
+                description: msg.recordingUrl
+                  ? "Your replay is saved and posted to Headlines."
+                  : "Your live stream has ended.",
+              });
+            }
+          } catch {
+            // Ignore non-JSON frames
+          }
+        };
+
+        ingestWs.onerror = () => {
+          clearTimeout(timeout);
+          reject(new Error('Could not connect to live streaming server.'));
+        };
+
+        ingestWs.onclose = () => {
+          if (liveStreamActiveRef.current) {
+            liveStreamActiveRef.current = false;
+            stopStream();
+          }
+        };
+      });
+
+      await waitForReady;
+
+      const mediaRecorder = new MediaRecorder(mediaStream, {
+        mimeType,
+        videoBitsPerSecond: 1_500_000,
+        audioBitsPerSecond: 128_000,
+      });
+
       mediaRecorder.ondataavailable = (event) => {
-        if (event.data.size > 0) {
-          recordedChunksRef.current.push(event.data);
+        if (event.data.size > 0 && ingestWsRef.current?.readyState === WebSocket.OPEN) {
+          ingestWsRef.current.send(event.data);
         }
       };
-      
+
       mediaRecorder.start(1000);
       mediaRecorderRef.current = mediaRecorder;
       recordingStartTimeRef.current = Date.now();
-      
+      liveStreamActiveRef.current = true;
       setIsStreaming(true);
-      
+
       toast({
-        title: "Camera started",
-        description: "Your camera is now active and recording",
+        title: "You are LIVE!",
+        description: "Your friends can watch live on Headlines in a few seconds (1-hour max).",
       });
-    } catch (error) {
+    } catch (error: any) {
+      if (ingestWsRef.current) {
+        try { ingestWsRef.current.close(); } catch {}
+        ingestWsRef.current = null;
+      }
+      liveStreamActiveRef.current = false;
+      stopStream();
       toast({
-        title: "Camera access denied",
-        description: "Please allow camera access to start streaming",
+        title: "Could not start live stream",
+        description: error?.message || "Please allow camera access and try again.",
         variant: "destructive",
       });
     }
@@ -380,8 +502,11 @@ export default function Actions() {
   const stopStream = () => {
     // Stop the MediaRecorder
     if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
-      mediaRecorderRef.current.stop();
+      try {
+        mediaRecorderRef.current.stop();
+      } catch {}
     }
+    mediaRecorderRef.current = null;
     
     if (stream) {
       stream.getTracks().forEach(track => track.stop());
@@ -616,6 +741,98 @@ export default function Actions() {
       const actionId = selectedAction.id;
       const actionTitle = selectedAction.title || "Stream";
       const recorder = mediaRecorderRef.current;
+      const ingestWs = ingestWsRef.current;
+      const wasLiveIngest = liveStreamActiveRef.current;
+
+      if (wasLiveIngest) {
+        liveStreamActiveRef.current = false;
+
+        // Flush final MediaRecorder chunk into ingest WebSocket before telling server to stop
+        if (recorder && recorder.state !== 'inactive') {
+          await new Promise<void>((resolve) => {
+            const timeout = setTimeout(resolve, 2500);
+            recorder.onstop = () => {
+              clearTimeout(timeout);
+              resolve();
+            };
+            try {
+              if (recorder.state === 'recording') recorder.requestData();
+              recorder.stop();
+            } catch {
+              clearTimeout(timeout);
+              resolve();
+            }
+          });
+        }
+
+        stopStream();
+        setSelectedAction(null);
+        setProcessingActionId(actionId);
+        setProcessingTitle(actionTitle);
+
+        if (ws) {
+          ws.close();
+          setWs(null);
+        }
+
+        // Wait for server to finalize the already-recorded MP4 replay (usually 2-5 seconds)
+        if (ingestWs && ingestWs.readyState === WebSocket.OPEN) {
+          await new Promise<void>((resolve) => {
+            const fallbackTimer = setTimeout(resolve, 25_000);
+            const prevOnMessage = ingestWs.onmessage;
+            ingestWs.onmessage = (event) => {
+              try {
+                const msg = JSON.parse(typeof event.data === 'string' ? event.data : '');
+                if (msg.type === 'finalized') {
+                  clearTimeout(fallbackTimer);
+                  resolve();
+                  return;
+                }
+              } catch {}
+              prevOnMessage?.call(ingestWs, event);
+            };
+            ingestWs.onclose = () => {
+              clearTimeout(fallbackTimer);
+              resolve();
+            };
+            try {
+              ingestWs.send(JSON.stringify({ type: 'stop' }));
+            } catch {
+              clearTimeout(fallbackTimer);
+              resolve();
+            }
+          });
+          try { ingestWs.close(); } catch {}
+        } else {
+          try {
+            await apiRequest("PUT", `/api/actions/${actionId}/end`);
+          } catch (e) {
+            console.error('[EndAction] Fallback end API error:', e);
+          }
+        }
+        ingestWsRef.current = null;
+
+        setProcessingActionId(null);
+        setProcessingTitle("");
+
+        try {
+          const { enhancedCache } = await import('@/lib/enterprise/enhancedCache');
+          await enhancedCache.removeByPattern('/api/actions');
+          await enhancedCache.removeByPattern('/api/kliq-feed');
+        } catch {}
+        queryClient.invalidateQueries({ queryKey: ["/api/actions"] });
+        queryClient.invalidateQueries({ queryKey: ["/api/actions/my-recordings"] });
+        queryClient.invalidateQueries({ queryKey: ["/api/kliq-feed"] });
+        await queryClient.refetchQueries({ queryKey: ["/api/actions/my-recordings"] });
+        await queryClient.refetchQueries({ queryKey: ["/api/kliq-feed"] });
+
+        toast({
+          title: "Replay saved!",
+          description: "Your live stream replay is ready on Headlines.",
+        });
+        return;
+      }
+
       const hasRecording = recorder && recorder.state !== 'inactive';
       
       if (ws) {
@@ -791,6 +1008,16 @@ export default function Actions() {
                         </div>
                       )}
                       
+                      {isStreaming && (
+                        <div className="absolute top-3 left-3 flex items-center gap-2 bg-black/70 text-white text-xs font-mono px-2.5 py-1 rounded-full">
+                          <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse" />
+                          <span>
+                            {String(Math.floor(elapsedSeconds / 60)).padStart(2, '0')}:
+                            {String(elapsedSeconds % 60).padStart(2, '0')} / 60:00
+                          </span>
+                        </div>
+                      )}
+
                       {/* Stream controls */}
                       <div className="absolute bottom-4 left-1/2 transform -translate-x-1/2 flex space-x-2">
                         {!isStreaming ? (
@@ -835,13 +1062,16 @@ export default function Actions() {
                     </div>
                   ) : (
                     // Viewer view
-                    <div className="w-full h-full flex items-center justify-center text-white">
-                      <div className="text-center">
-                        <Video className="w-16 h-16 mx-auto mb-4 text-gray-400" />
-                        <p className="text-lg mb-2">{uiText("Watching {{name}}'s stream", { name: selectedAction.author.firstName })}</p>
-                        <p className="text-gray-400">{uiText("Live video stream would appear here")}</p>
-                      </div>
-                    </div>
+                    <LiveHlsPlayer
+                      actionId={selectedAction.id}
+                      authorName={selectedAction.author.firstName || "User"}
+                      streamReadySignal={streamReadySignal}
+                      onStreamEnded={() => {
+                        setSelectedAction(null);
+                        queryClient.invalidateQueries({ queryKey: ["/api/actions"] });
+                        queryClient.invalidateQueries({ queryKey: ["/api/kliq-feed"] });
+                      }}
+                    />
                   )}
                 </div>
               </CardContent>

@@ -201,6 +201,31 @@ export class ObjectStorageService {
     return `/objects/${fileName}`;
   }
 
+  // Stream a local file from disk directly to object storage (avoids buffering large videos in RAM)
+  async uploadFileFromPath(localPath: string, fileName: string, contentType: string): Promise<string> {
+    const privateObjectDir = this.getPrivateObjectDir();
+    if (!privateObjectDir) {
+      throw new Error(
+        "PRIVATE_OBJECT_DIR not set. Create a bucket in 'Object Storage' " +
+          "tool and set PRIVATE_OBJECT_DIR env var."
+      );
+    }
+
+    const fullPath = `${privateObjectDir}/${fileName}`;
+    const { bucketName, objectName } = parseObjectPath(fullPath);
+    const bucket = objectStorageClient.bucket(bucketName);
+
+    await bucket.upload(localPath, {
+      destination: objectName,
+      resumable: true,
+      metadata: {
+        contentType,
+      },
+    });
+
+    return `/objects/${fileName}`;
+  }
+
   // Public upload URL for memes (they need to be publicly accessible)
   async getPublicMemeUploadURL(): Promise<string> {
     const publicPaths = this.getPublicObjectSearchPaths();

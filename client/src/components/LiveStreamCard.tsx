@@ -33,6 +33,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { getApiBaseUrl, resolveAssetUrl, buildWebSocketUrl } from "@/lib/apiConfig";
+import { LiveHlsPlayer } from "@/components/LiveHlsPlayer";
 import { uiText, useUiLanguage } from "@/i18n/interfaceText";
 import { formatNativeDate, formatRelativeDate } from "@/i18n/formatting";
 
@@ -88,6 +89,7 @@ export function LiveStreamCard({ action, currentUserId }: LiveStreamCardProps) {
   const [chatMessage, setChatMessage] = useState("");
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
   const [ws, setWs] = useState<WebSocket | null>(null);
+  const [streamReadySignal, setStreamReadySignal] = useState(0);
   const [viewerCount, setViewerCount] = useState(action.viewerCount || 0);
   const [showComments, setShowComments] = useState(false);
   const [newComment, setNewComment] = useState("");
@@ -360,23 +362,38 @@ export function LiveStreamCard({ action, currentUserId }: LiveStreamCardProps) {
       try {
         const data = JSON.parse(event.data);
         switch (data.type) {
-          case 'chat_message':
-            setChatMessages(prev => [...prev, data.message]);
+          case 'action_chat':
+            setChatMessages(prev => [...prev, {
+              id: `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+              message: data.message,
+              createdAt: data.timestamp || new Date().toISOString(),
+              user: {
+                id: data.userId || '',
+                firstName: data.userName || 'User',
+                lastName: '',
+              },
+            }]);
             if (chatScrollRef.current) {
               chatScrollRef.current.scrollTop = chatScrollRef.current.scrollHeight;
             }
             break;
+          case 'stream_ready':
+            setStreamReadySignal(prev => prev + 1);
+            break;
           case 'viewer_joined':
           case 'viewer_left':
-            setViewerCount(data.viewerCount || 0);
+            if (typeof data.viewerCount === 'number') {
+              setViewerCount(data.viewerCount);
+            }
             break;
           case 'action_ended':
             toast({
               title: "Stream Ended",
-              description: "This live stream has ended.",
+              description: "This live stream has ended. Replay will appear shortly.",
             });
             setIsWatching(false);
             queryClient.invalidateQueries({ queryKey: ["/api/kliq-feed"] });
+            queryClient.invalidateQueries({ queryKey: ["/api/actions"] });
             break;
         }
       } catch (e) {
@@ -418,9 +435,10 @@ export function LiveStreamCard({ action, currentUserId }: LiveStreamCardProps) {
     if (!chatMessage.trim() || !ws || ws.readyState !== WebSocket.OPEN) return;
     
     ws.send(JSON.stringify({
-      type: 'chat_message',
+      type: 'action_chat',
       actionId: action.id,
       userId: userData?.id,
+      userName: userData?.firstName || userData?.username || 'User',
       message: chatMessage.trim(),
     }));
     setChatMessage("");
@@ -820,27 +838,31 @@ export function LiveStreamCard({ action, currentUserId }: LiveStreamCardProps) {
           </div>
         ) : (
           <div className={`${isExpanded ? 'space-y-4' : ''}`}>
-            <div className="bg-black rounded-lg aspect-video flex items-center justify-center relative">
-              <div className="text-center">
-                <Video className="w-12 h-12 text-red-500 mx-auto mb-2 animate-pulse" />
-                <p className="text-white font-medium">{uiText("Watching {{authorName}}'s stream", { "authorName": authorName })}</p>
-                <p className="text-gray-400 text-sm">{uiText("Live video stream")}</p>
-              </div>
+            <div className="bg-black rounded-lg aspect-video overflow-hidden relative">
+              <LiveHlsPlayer
+                actionId={action.id}
+                authorName={authorName}
+                streamReadySignal={streamReadySignal}
+                onStreamEnded={() => {
+                  queryClient.invalidateQueries({ queryKey: ["/api/kliq-feed"] });
+                  queryClient.invalidateQueries({ queryKey: ["/api/actions"] });
+                }}
+              />
               
               <Button
                 variant="ghost"
                 size="sm"
                 onClick={handleStopWatching}
-                className="absolute top-2 right-2 h-7 px-2.5 text-xs bg-black/50 text-white hover:bg-red-600/80"
+                className="absolute top-2 right-2 h-7 px-2.5 text-xs bg-black/60 text-white hover:bg-red-600/80 z-10"
               >
-                {uiText("Cancel")}
+                {uiText("Close")}
               </Button>
               
-              <div className="absolute bottom-2 left-2 flex items-center gap-2">
+              <div className="absolute bottom-12 left-2 flex items-center gap-2 pointer-events-none z-10">
                 <Badge className="bg-red-600 text-white text-xs">
                   {uiText("LIVE")}
                 </Badge>
-                <span className="text-white text-xs">{uiText("{{viewerCount}} viewers", { "viewerCount": viewerCount })}</span>
+                <span className="text-white text-xs drop-shadow">{uiText("{{viewerCount}} viewers", { "viewerCount": viewerCount })}</span>
               </div>
             </div>
             

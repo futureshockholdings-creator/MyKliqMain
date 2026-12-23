@@ -414,7 +414,7 @@ export class NotificationService {
       type: "live_stream",
       title: "Live stream started",
       message: `${streamerName} is live: ${streamTitle}`,
-      actionUrl: `/action/${streamId}`,
+      actionUrl: `/`,
       relatedId: streamId,
       relatedType: "action",
       priority: "high",

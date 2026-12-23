@@ -11,6 +11,7 @@ import { healthCheckHandler, simpleHealthCheckHandler, scalabilityReportHandler 
 import { queryOptimizer } from './queryOptimizer';
 import { notificationService } from "./notificationService";
 import { thumbnailService } from "./thumbnailService";
+import { liveStreamService } from "./liveStreamService";
 import { createVideoUploadTicket, prepareUploadedVideo, VideoPreparationError } from "./videoPreparation";
 import { maintenanceService } from "./maintenanceService";
 import { sendChatbotConversation, sendNewUserNotification } from "./emailService";
@@ -9070,6 +9071,74 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Clean up any orphaned live stream temp directories / DB statuses from prior runs
+  void liveStreamService.cleanupOrphanedLiveStreamsOnBoot();
+
+  // Issue a short-lived action-scoped playback JWT for HLS playlist & segments (cross-origin iOS Safari safe)
+  app.get('/api/actions/:actionId/live/playback-token', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { actionId } = req.params;
+      const action = await storage.getActionById(actionId);
+      if (!action) {
+        return res.status(404).json({ message: "Live stream not found" });
+      }
+      const active = liveStreamService.hasActiveSession(actionId);
+      const ready = liveStreamService.isStreamReady(actionId);
+      const token = liveStreamService.signPlaybackToken(actionId, userId);
+      res.setHeader("Cache-Control", "no-store");
+      res.json({
+        active,
+        ready,
+        status: action.status,
+        playlistUrl: `/api/actions/${encodeURIComponent(actionId)}/live/index.m3u8?st=${encodeURIComponent(token)}`,
+      });
+    } catch (error) {
+      console.error("[LiveStream] Failed to issue playback token:", error);
+      res.status(500).json({ message: "Failed to prepare live stream playback" });
+    }
+  });
+
+  // Serve dynamic HLS playlist with scoped playback token injected into segment URLs
+  app.get('/api/actions/:actionId/live/index.m3u8', (req, res) => {
+    const { actionId } = req.params;
+    const st = typeof req.query.st === "string" ? req.query.st : "";
+    const verified = liveStreamService.verifyPlaybackToken(st, actionId);
+    if (!verified) {
+      return res.status(401).json({ message: "Invalid or expired playback token" });
+    }
+    res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
+    if (!liveStreamService.hasActiveSession(actionId)) {
+      return res.status(404).json({ message: "Stream is not currently live" });
+    }
+    if (!liveStreamService.isStreamReady(actionId)) {
+      return res.status(202).json({ ready: false, status: "starting" });
+    }
+    const playlist = liveStreamService.getRewrittenPlaylist(actionId, st);
+    if (!playlist) {
+      return res.status(202).json({ ready: false, status: "starting" });
+    }
+    res.setHeader("Content-Type", "application/vnd.apple.mpegurl");
+    res.send(playlist);
+  });
+
+  // Serve individual HLS MPEG-TS segments
+  app.get('/api/actions/:actionId/live/:segment', (req, res) => {
+    const { actionId, segment } = req.params;
+    const st = typeof req.query.st === "string" ? req.query.st : "";
+    const verified = liveStreamService.verifyPlaybackToken(st, actionId);
+    if (!verified) {
+      return res.status(401).json({ message: "Invalid or expired playback token" });
+    }
+    const segmentPath = liveStreamService.getSegmentPath(actionId, segment);
+    if (!segmentPath) {
+      return res.status(404).json({ message: "Segment not found" });
+    }
+    res.setHeader("Content-Type", "video/mp2t");
+    res.setHeader("Cache-Control", "public, max-age=60");
+    res.sendFile(segmentPath);
+  });
+
   // End action (stop live stream)
   app.put('/api/actions/:actionId/end', isAuthenticated, async (req: any, res) => {
     try {
@@ -9080,6 +9149,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const action = await storage.getActionById(actionId);
       if (!action || action.userId !== userId) {
         return res.status(403).json({ message: "Not authorized to end this action" });
+      }
+
+      if (liveStreamService.hasActiveSession(actionId)) {
+        await liveStreamService.finalizeStream(actionId, "owner_ended");
       }
       
       const endedAction = await storage.endAction(actionId);
@@ -11928,11 +12001,219 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   const httpServer = createServer(app);
 
-  // Setup WebSocket server for real-time Action features
-  const wss = new WebSocketServer({ server: httpServer, path: '/ws' });
+  // Setup WebSocket servers using noServer + single upgrade router so /ws, /ws/live-ingest,
+  // and Vite dev HMR never collide on httpServer upgrade events.
+  const wss = new WebSocketServer({ noServer: true });
+  const liveIngestWss = new WebSocketServer({ noServer: true, maxPayload: 16 * 1024 * 1024 });
 
   wss.on('error', (err) => {
     console.error('[WSS] Server error:', err.message);
+  });
+
+  liveIngestWss.on('error', (err) => {
+    console.error('[LiveIngestWSS] Server error:', err.message);
+  });
+
+  httpServer.on('upgrade', (request, socket, head) => {
+    try {
+      const pathname = new URL(request.url || '/', 'http://localhost').pathname;
+      if (pathname === '/ws') {
+        wss.handleUpgrade(request, socket, head, (ws) => {
+          wss.emit('connection', ws, request);
+        });
+      } else if (pathname === '/ws/live-ingest') {
+        liveIngestWss.handleUpgrade(request, socket, head, (ws) => {
+          liveIngestWss.emit('connection', ws, request);
+        });
+      }
+    } catch (err) {
+      console.error('[WSS] Upgrade routing error:', err);
+      socket.destroy();
+    }
+  });
+
+  const getActionRoomViewerCount = (actionId: string): number => {
+    const viewers = new Set<string>();
+    wss.clients.forEach((client: ExtendedWebSocket) => {
+      if (client.readyState === WebSocket.OPEN && client.action_id === actionId && client.user_id) {
+        viewers.add(client.user_id);
+      }
+    });
+    return viewers.size;
+  };
+
+  const broadcastActionEvent = (actionId: string, payload: Record<string, any>) => {
+    const serialized = JSON.stringify(payload);
+    wss.clients.forEach((client: ExtendedWebSocket) => {
+      if (client.readyState === WebSocket.OPEN && client.action_id === actionId) {
+        client.send(serialized);
+      }
+    });
+  };
+
+  liveIngestWss.on('connection', (ws) => {
+    let authedActionId: string | null = null;
+    let authedUserId: string | null = null;
+    let isStopping = false;
+
+    const authTimeout = setTimeout(() => {
+      if (!authedActionId) {
+        try {
+          ws.send(JSON.stringify({ type: 'error', message: 'Authentication timeout' }));
+          ws.close(4001, 'Auth timeout');
+        } catch {}
+      }
+    }, 10_000);
+
+    ws.on('message', async (rawData, isBinary) => {
+      try {
+        if (!authedActionId) {
+          if (isBinary) {
+            ws.close(4001, 'Authenticate before sending media');
+            return;
+          }
+          const msg = JSON.parse(rawData.toString());
+          if (msg.type !== 'auth' || !msg.actionId || !msg.token) {
+            ws.send(JSON.stringify({ type: 'error', message: 'Missing auth credentials' }));
+            ws.close(4001, 'Invalid auth');
+            return;
+          }
+          const decoded = verifyMobileToken(msg.token);
+          if (!decoded?.userId) {
+            ws.send(JSON.stringify({ type: 'error', message: 'Invalid or expired auth token' }));
+            ws.close(4001, 'Unauthorized');
+            return;
+          }
+          const action = await storage.getActionById(msg.actionId);
+          if (!action || action.userId !== decoded.userId) {
+            ws.send(JSON.stringify({ type: 'error', message: 'Not authorized to broadcast this action' }));
+            ws.close(4003, 'Forbidden');
+            return;
+          }
+          if (action.status !== 'live') {
+            ws.send(JSON.stringify({ type: 'error', message: 'This stream has already ended' }));
+            ws.close(4009, 'Already ended');
+            return;
+          }
+
+          clearTimeout(authTimeout);
+          const started = liveStreamService.startIngestSession(
+            action.id,
+            decoded.userId,
+            typeof msg.mimeType === 'string' ? msg.mimeType : 'video/webm',
+            {
+              onStreamReady: async (readyActionId, streamerId) => {
+                broadcastActionEvent(readyActionId, { type: 'stream_ready', actionId: readyActionId });
+                try {
+                  (app as any).broadcastFeedUpdate?.('livestream');
+                } catch {}
+                try {
+                  const streamer = await storage.getUser(streamerId);
+                  const streamerName = streamer?.firstName
+                    ? `${streamer.firstName}${streamer.lastName ? ` ${streamer.lastName}` : ''}`
+                    : streamer?.username || 'A friend';
+                  const friends = await storage.getFriends(streamerId);
+                  await Promise.allSettled(
+                    friends.map(async (friend: any) => {
+                      const friendId = friend.id || friend.friendId;
+                      if (!friendId || friendId === streamerId) return;
+                      await notificationService.notifyLiveStream(
+                        friendId,
+                        streamerName,
+                        action.title,
+                        readyActionId
+                      );
+                      (app as any).broadcastNotification?.(friendId);
+                    })
+                  );
+                } catch (notifyErr) {
+                  console.error('[LiveIngestWSS] Failed to notify friends of live stream:', notifyErr);
+                }
+              },
+              onStreamWarning: (warnActionId, minutesRemaining) => {
+                const payload = JSON.stringify({
+                  type: 'stream_warning',
+                  actionId: warnActionId,
+                  minutesRemaining,
+                });
+                if (ws.readyState === WebSocket.OPEN) {
+                  ws.send(payload);
+                }
+                broadcastActionEvent(warnActionId, {
+                  type: 'stream_warning',
+                  actionId: warnActionId,
+                  minutesRemaining,
+                });
+              },
+              onStreamEnded: (endedActionId, reason, recordingUrl) => {
+                broadcastActionEvent(endedActionId, {
+                  type: 'action_ended',
+                  actionId: endedActionId,
+                  reason,
+                  recordingUrl: recordingUrl || null,
+                });
+                try {
+                  (app as any).broadcastFeedUpdate?.('livestream');
+                } catch {}
+                if (ws.readyState === WebSocket.OPEN) {
+                  try {
+                    ws.send(JSON.stringify({
+                      type: 'finalized',
+                      actionId: endedActionId,
+                      reason,
+                      recordingUrl: recordingUrl || null,
+                    }));
+                    ws.close(1000, reason);
+                  } catch {}
+                }
+              },
+            }
+          );
+
+          if (!started.ok) {
+            ws.send(JSON.stringify({ type: 'error', message: started.error }));
+            ws.close(4029, 'Capacity');
+            return;
+          }
+
+          authedActionId = action.id;
+          authedUserId = decoded.userId;
+          ws.send(JSON.stringify({ type: 'ready', actionId: action.id, maxDurationSeconds: 3600 }));
+          return;
+        }
+
+        if (isBinary) {
+          const buf = Buffer.isBuffer(rawData)
+            ? rawData
+            : Array.isArray(rawData)
+              ? Buffer.concat(rawData)
+              : Buffer.from(rawData as ArrayBuffer);
+          liveStreamService.writeChunk(authedActionId, buf);
+          return;
+        }
+
+        const ctrl = JSON.parse(rawData.toString());
+        if (ctrl.type === 'stop' && !isStopping) {
+          isStopping = true;
+          const recordingUrl = await liveStreamService.finalizeStream(authedActionId, 'streamer_stopped');
+          if (ws.readyState === WebSocket.OPEN) {
+            ws.send(JSON.stringify({ type: 'finalized', actionId: authedActionId, recordingUrl }));
+            ws.close(1000, 'Stopped');
+          }
+        }
+      } catch (err) {
+        console.error('[LiveIngestWSS] Message error:', err);
+      }
+    });
+
+    ws.on('close', () => {
+      clearTimeout(authTimeout);
+      if (authedActionId && !isStopping && liveStreamService.hasActiveSession(authedActionId)) {
+        isStopping = true;
+        console.log(`[LiveIngestWSS] Socket closed for ${authedActionId} (user=${authedUserId}); auto-finalizing`);
+        void liveStreamService.finalizeStream(authedActionId, 'ws_closed');
+      }
+    });
   });
 
   const activeGroupCalls = new Map<string, Set<string>>();
@@ -11946,39 +12227,37 @@ export async function registerRoutes(app: Express): Promise<Server> {
         console.log('📨 WebSocket message received:', data.type, data.userId ? `from user ${data.userId}` : '');
         
         switch (data.type) {
-          case 'join_action':
+          case 'join_action': {
             // Join action room for real-time updates
             ws.action_id = data.actionId;
             ws.user_id = data.userId;
+            const viewerCount = getActionRoomViewerCount(data.actionId);
             
-            // Broadcast to other viewers that someone joined
-            wss.clients.forEach((client: ExtendedWebSocket) => {
-              if (client !== ws && 
-                  client.readyState === WebSocket.OPEN && 
-                  client.action_id === data.actionId) {
-                client.send(JSON.stringify({
-                  type: 'viewer_joined',
-                  actionId: data.actionId,
-                  userId: data.userId
-                }));
-              }
+            // Broadcast updated viewer count to everyone in the action room
+            broadcastActionEvent(data.actionId, {
+              type: 'viewer_joined',
+              actionId: data.actionId,
+              userId: data.userId,
+              viewerCount,
             });
             break;
+          }
             
-          case 'leave_action':
+          case 'leave_action': {
             // Leave action room
-            wss.clients.forEach((client: ExtendedWebSocket) => {
-              if (client !== ws && 
-                  client.readyState === WebSocket.OPEN && 
-                  client.action_id === data.actionId) {
-                client.send(JSON.stringify({
-                  type: 'viewer_left',
-                  actionId: data.actionId,
-                  userId: data.userId
-                }));
-              }
-            });
+            const leavingActionId = data.actionId || ws.action_id;
+            ws.action_id = undefined;
+            if (leavingActionId) {
+              const viewerCount = getActionRoomViewerCount(leavingActionId);
+              broadcastActionEvent(leavingActionId, {
+                type: 'viewer_left',
+                actionId: leavingActionId,
+                userId: data.userId,
+                viewerCount,
+              });
+            }
             break;
+          }
             
           case 'action_chat':
             // Broadcast chat message to all viewers
@@ -12248,16 +12527,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
     ws.on('close', () => {
       console.log('WebSocket connection closed');
       if (ws.action_id && ws.user_id) {
-        // Notify other viewers that someone left
-        wss.clients.forEach((client: ExtendedWebSocket) => {
-          if (client.readyState === WebSocket.OPEN && 
-              client.action_id === ws.action_id) {
-            client.send(JSON.stringify({
-              type: 'viewer_left',
-              actionId: ws.action_id,
-              userId: ws.user_id
-            }));
-          }
+        const leftActionId = ws.action_id;
+        ws.action_id = undefined;
+        const viewerCount = getActionRoomViewerCount(leftActionId);
+        // Notify other viewers that someone left with updated count
+        broadcastActionEvent(leftActionId, {
+          type: 'viewer_left',
+          actionId: leftActionId,
+          userId: ws.user_id,
+          viewerCount,
         });
       }
     });
