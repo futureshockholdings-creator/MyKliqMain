@@ -57,13 +57,16 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "MyKliq uses your camera so you can take photos, record videos, go live, and make video calls with your Kliq."
+          "cameraPermission": "MyKliq uses your camera so you can take photos, record videos, go live, and make video calls with your Kliq.",
+          "microphonePermission": "MyKliq uses your microphone to record audio for videos, live streams, and video calls with your Kliq."
         }
       ],
       [
         "expo-image-picker",
         {
-          "photosPermission": "MyKliq accesses your photo library so you can choose photos and videos to share with your Kliq."
+          "photosPermission": "MyKliq accesses your photo library so you can choose photos and videos to share with your Kliq.",
+          "cameraPermission": "MyKliq uses your camera so you can take photos, record videos, go live, and make video calls with your Kliq.",
+          "microphonePermission": "MyKliq uses your microphone to record audio for videos, live streams, and video calls with your Kliq."
         }
       ],
       [
