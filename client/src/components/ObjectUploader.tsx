@@ -303,7 +303,7 @@ export function ObjectUploader({
   const resolvedAccept = inputAccept ?? (allowedFileTypes?.filter(type => type !== "*").join(",") || undefined);
 
   return (
-    <div className={directSelection ? "w-full" : undefined}>
+    <div className={directSelection ? "w-full min-w-0 max-w-full" : undefined}>
       <Button
         type="button"
         disabled={disabled || isBusy}
@@ -318,7 +318,7 @@ export function ObjectUploader({
       </Button>
 
       {directSelection && showCameraCapture && (
-        <div className="mt-2 grid grid-cols-2 gap-2">
+        <div className="mt-2 grid grid-cols-2 gap-2 min-w-0">
           <Button
             type="button"
             variant="outline"
@@ -327,11 +327,11 @@ export function ObjectUploader({
               if (busy.current) return;
               photoCameraInput.current?.click();
             }}
-            className="bg-white text-black border-2 border-black hover:bg-gray-50 w-full"
+            className="bg-white text-black border-2 border-black hover:bg-gray-50 w-full min-w-0 px-2.5 py-2 h-auto whitespace-normal text-xs sm:text-sm leading-tight"
             data-testid="button-camera-photo"
           >
             <Camera className="w-4 h-4 mr-1.5 shrink-0" />
-            {uiText("Take Photo")}
+            <span>{uiText("Take Photo")}</span>
           </Button>
           <Button
             type="button"
@@ -341,11 +341,11 @@ export function ObjectUploader({
               if (busy.current) return;
               videoCameraInput.current?.click();
             }}
-            className="bg-white text-black border-2 border-black hover:bg-gray-50 w-full"
+            className="bg-white text-black border-2 border-black hover:bg-gray-50 w-full min-w-0 px-2.5 py-2 h-auto whitespace-normal text-xs sm:text-sm leading-tight"
             data-testid="button-camera-video"
           >
             <Video className="w-4 h-4 mr-1.5 shrink-0" />
-            {uiText("Record Video")}
+            <span>{uiText("Record Video")}</span>
           </Button>
         </div>
       )}

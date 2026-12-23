@@ -424,7 +424,7 @@ export function MediaUpload({ open, onOpenChange, onSuccess, type, userId }: Med
     <>
     <Dialog open={open} onOpenChange={handleComposerOpenChange}>
       <DialogContent
-        className="sm:max-w-xl bg-card border-border"
+        className="w-[calc(100%_-_1.5rem)] max-w-[calc(100vw_-_1.5rem)] sm:max-w-xl p-4 sm:p-6 overflow-x-hidden bg-card border-border"
         onPointerDownOutside={(e) => {
           if (editingIndex !== null || photoEditorClosingRef.current) {
             e.preventDefault();
@@ -452,7 +452,7 @@ export function MediaUpload({ open, onOpenChange, onSuccess, type, userId }: Med
           </DialogDescription>
         </DialogHeader>
         
-        <div className="space-y-4">
+        <div className="space-y-4 min-w-0">
           {type !== "event" && (
             <Textarea
               value={content}
@@ -625,7 +625,7 @@ export function MediaUpload({ open, onOpenChange, onSuccess, type, userId }: Med
                 onGetUploadParameters={handleGetUploadParameters}
                 onComplete={handleUploadComplete}
                 completionMessage={videoPreparationMessage}
-                buttonClassName="bg-white text-black border-2 border-black hover:bg-gray-50 w-full"
+                buttonClassName="bg-white text-black border-2 border-black hover:bg-gray-50 w-full min-w-0 whitespace-normal h-auto py-2.5 text-center"
               >
                 <Upload className="w-4 h-4 mr-2" />
                 {uiText("📸 Add Photos & Videos")}
