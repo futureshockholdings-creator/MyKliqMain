@@ -57,4 +57,19 @@ A parking lot for MyKliq enhancement ideas to revisit later.
   - Files needed from the Xcode project: ViewController.swift, Main.storyboard, LaunchScreen.storyboard, Settings.swift.
   - Needs a new TestFlight upload. Syncing to GitHub or republishing on Replit will not change it.
 
+---
+
+## 5. Native Apple Push Notifications (APNs) in the iPhone TestFlight App
+- **Added:** December 24, 2026
+- **Goal:** The iPhone app (PWABuilder wrapper) receives native push alerts under the MyKliq name and icon, without rebuilding MyKliq as a fully native app.
+- **Why it's needed:** The current web push works for Save to Home Screen, but not inside the wrapper.
+- **Notes to Revisit:**
+  - The wrapper asks for permission and passes its device token to mykliq.app, which saves it to the signed-in member. PWABuilder's iOS package normally includes a Firebase starting point (not yet confirmed in our Xcode files).
+  - Apple Developer account: turn on Push Notifications and create an APNs key.
+  - Firebase: add the iOS app, upload the APNs key, and add GoogleService-Info.plist to the Xcode project.
+  - MyKliq code: save and send to iPhone app tokens separately. The server currently treats iPhone tokens as web push.
+  - Leave Home Screen and Android notifications as they are.
+  - Files needed from the Xcode project: ViewController.swift, AppDelegate.swift and the other Swift files.
+  - Needs a new TestFlight upload and a test on a real iPhone.
+
 
