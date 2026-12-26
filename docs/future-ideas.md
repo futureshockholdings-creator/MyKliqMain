@@ -44,4 +44,17 @@ A parking lot for MyKliq enhancement ideas to revisit later.
   - **Client-side Canvas export:** Flattens the photo + edits into a single standard JPEG/PNG on the user's device right before uploading through the existing media upload pipeline — no extra server processing cost, and the finished image displays identically everywhere (Headlines, Stories, Scrapbook).
   - Keep touch controls simple and thumb-friendly for mobile, with an Undo / Reset option and clear visibility in front of navigation popups.
 
+---
+
+## 4. Match the iPhone TestFlight Splash Screen
+- **Added:** December 24, 2026
+- **Problem:** The TestFlight app (PWABuilder wrapper) shows a generic blue screen with the app icon and a loading bar, not MyKliq's normal splash screen seen from Save to Home Screen.
+- **Likely cause (not yet confirmed in the Xcode files):** The native wrapper draws its own loading screen on top while the website loads.
+- **Goal:** iPhone app users see only the normal MyKliq splash.
+- **Notes to Revisit:**
+  - Remove the wrapper's loading screen as soon as the page starts to appear.
+  - Make the native launch screen the same dark background as the splash, with no loading bar.
+  - Files needed from the Xcode project: ViewController.swift, Main.storyboard, LaunchScreen.storyboard, Settings.swift.
+  - Needs a new TestFlight upload. Syncing to GitHub or republishing on Replit will not change it.
+
 
