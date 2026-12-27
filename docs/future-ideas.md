@@ -47,10 +47,10 @@ A parking lot for MyKliq enhancement ideas to revisit later.
 
 ---
 
-## 4. Match the iPhone TestFlight Splash Screen
+## 4. Match the iPhone TestFlight Splash Screen *(Implemented — December 27, 2026)*
 - **Added:** December 24, 2026
 - **Problem:** The TestFlight app (PWABuilder wrapper) shows a generic blue screen with the app icon and a loading bar, not MyKliq's normal splash screen seen from Save to Home Screen.
-- **Status (December 27, 2026):** Corrected Xcode files are in exports/ios-splash-fix; awaiting the owner's TestFlight build and iPhone test.
+- **Status:** Implemented and confirmed working on TestFlight by the owner (December 27, 2026). Changed Xcode files are kept in exports/ios-splash-fix.
 - **Cause (from the Xcode files):** The wrapper keeps the page hidden until it fully loads and paints the blue theme color behind its own icon and loading bar.
 - **Goal:** iPhone app users see only the normal MyKliq splash.
 - **Notes to Revisit:**
