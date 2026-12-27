@@ -7,6 +7,8 @@ import { getActiveStartupSplash } from "@/lib/startupSplash";
 import { uiText, useUiLanguage } from "@/i18n/interfaceText";
 
 const LOAD_TIMEOUT_MS = 8000;
+// The "Claim Your Spot" end card is drawn into the video from this point.
+const END_CARD_SECONDS = 38;
 const BUTTON_CLASS = "flex min-h-11 items-center gap-2 rounded-full bg-black/70 px-4 text-sm font-semibold text-white border border-white/30";
 
 /** Full-screen first-visit video shown over the signed-out landing page. */
@@ -17,6 +19,8 @@ export function IntroVideo() {
   const [muted, setMuted] = useState(true);
   const [needsTap, setNeedsTap] = useState(false);
   const [playing, setPlaying] = useState(false);
+  const [onEndCard, setOnEndCard] = useState(false);
+  const [ended, setEnded] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
 
   // Do not start the video while it is still hidden behind the startup splash.
@@ -78,10 +82,21 @@ export function IntroVideo() {
           setNeedsTap(false);
           setPlaying(true);
         }}
-        onEnded={() => setOpen(false)}
+        onTimeUpdate={(event) => setOnEndCard(event.currentTarget.currentTime >= END_CARD_SECONDS)}
+        // Hold the last frame so there is time to tap the end card.
+        onEnded={() => setEnded(true)}
         onError={() => setOpen(false)}
         data-testid="intro-video"
       />
+      {onEndCard && (
+        <button
+          type="button"
+          className="absolute inset-0 cursor-pointer"
+          aria-label={uiText("Claim Your Spot")}
+          onClick={() => { window.location.href = "/signup"; }}
+          data-testid="button-intro-claim"
+        />
+      )}
       {needsTap && (
         <button
           type="button"
@@ -92,7 +107,7 @@ export function IntroVideo() {
           {uiText("Play video")}
         </button>
       )}
-      <div className="absolute inset-x-0 bottom-0 flex justify-between p-4 pb-[calc(env(safe-area-inset-bottom)+1rem)]">
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 flex justify-between [&>button]:pointer-events-auto p-4 pb-[calc(env(safe-area-inset-bottom)+1rem)]">
         <button
           type="button"
           className={BUTTON_CLASS}
@@ -107,7 +122,7 @@ export function IntroVideo() {
           {muted ? uiText("Turn sound on") : uiText("Turn sound off")}
         </button>
         <button type="button" className={BUTTON_CLASS} onClick={skip} data-testid="button-intro-skip">
-          {uiText("Skip")}
+          {ended ? uiText("Close") : uiText("Skip")}
         </button>
       </div>
     </div>,
