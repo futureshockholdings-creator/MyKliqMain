@@ -61,8 +61,8 @@ A parking lot for MyKliq enhancement ideas to revisit later.
 
 ---
 
-## 5. Native Apple Push Notifications (APNs) in the iPhone TestFlight App
-- **Status (December 27, 2026):** Not working yet. The iPhone app registers, but Firebase rejects delivery with an invalid APNs credential. Xcode files are in exports/ios-push.
+## 5. Native Apple Push Notifications (APNs) in the iPhone TestFlight App *(Implemented — December 27, 2026)*
+- **Status:** Implemented and confirmed working on TestFlight by the owner (December 27, 2026). Xcode files are in exports/ios-push.
 - **Added:** December 24, 2026
 - **Goal:** The iPhone app (PWABuilder wrapper) receives native push alerts under the MyKliq name and icon, without rebuilding MyKliq as a fully native app.
 - **Why it's needed:** The current web push works for Save to Home Screen, but not inside the wrapper.

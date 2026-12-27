@@ -11,3 +11,4 @@ description: The PWABuilder iPhone wrapper uses its own push bridge and token pl
 A crash on launch with an invalid Firebase API key error means the wrapper is still using a placeholder GoogleService-Info.plist. Replace it with the file downloaded for the iOS app.
 
 A registered `ios-app` token does not prove delivery: an invalid APNs credential in Firebase fails every send. The owner's Home Screen app once delivered the test alert, which was mistaken for the iPhone app working; test with the Home Screen app removed. Broadcast records can show failures without logging which token failed.
+The cause of the invalid APNs credential was a Firebase iOS app registered with a different Bundle Identifier from the Xcode project. Compare the two identifiers before suspecting the key.
