@@ -1,3 +1,4 @@
+import { newYorkDate, newYorkMidnight } from "@shared/newYorkDate";
 import {
   users,
   userThemes,
@@ -3208,7 +3209,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getTodaysCalendarReminders(): Promise<(CalendarNote & { author: User; kliqOwner: User })[]> {
-    const today = new Date().toISOString().split('T')[0]; // Format: YYYY-MM-DD
+    const today = newYorkDate().isoDate; // Format: YYYY-MM-DD
     
     const results = await db
       .select({
@@ -3773,8 +3774,7 @@ export class DatabaseStorage implements IStorage {
 
   // Birthday operations
   async getUsersWithBirthdayToday(): Promise<User[]> {
-    const today = new Date();
-    const monthDay = `${(today.getMonth() + 1).toString().padStart(2, '0')}-${today.getDate().toString().padStart(2, '0')}`;
+    const { monthDay } = newYorkDate();
     
     // birthdate is stored as YYYY-MM-DD string, extract MM-DD portion (chars 6-10)
     return await db
@@ -3784,8 +3784,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getKliqBirthdaysToday(userId: string): Promise<User[]> {
-    const today = new Date();
-    const monthDay = `${(today.getMonth() + 1).toString().padStart(2, '0')}-${today.getDate().toString().padStart(2, '0')}`;
+    const { monthDay } = newYorkDate();
 
     // Only return users who have a birthday today AND have an accepted friendship
     // with the requesting user in either direction.
@@ -5837,7 +5836,7 @@ export class DatabaseStorage implements IStorage {
 
   // Profile Border operations
   async getAllBorders(): Promise<ProfileBorder[]> {
-    const currentMonth = new Date().getUTCMonth() + 1; // Same boundary as expiration
+    const currentMonth = newYorkDate().month; // Same boundary as expiration
     
     const allBorders = await db
       .select()
@@ -5949,7 +5948,7 @@ export class DatabaseStorage implements IStorage {
       }
 
       if (!border.isActive || (border.availableMonth !== null &&
-          border.availableMonth !== new Date().getUTCMonth() + 1)) {
+          border.availableMonth !== newYorkDate().month)) {
         throw new Error('This border is not currently available');
       }
 
@@ -6033,9 +6032,9 @@ export class DatabaseStorage implements IStorage {
       }
       if (owned.border.type === "purchasable" && owned.border.cost === 0 &&
           owned.border.availableMonth !== null) {
-        const now = new Date();
-        const start = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1);
-        if (owned.border.availableMonth !== now.getUTCMonth() + 1 ||
+        const { year, month } = newYorkDate();
+        const start = newYorkMidnight(year, month, 1).getTime();
+        if (owned.border.availableMonth !== month ||
             !owned.purchasedAt || owned.purchasedAt.getTime() < start) {
           throw new Error("This monthly border has expired");
         }

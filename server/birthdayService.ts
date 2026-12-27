@@ -1,4 +1,5 @@
 import { storage } from "./storage";
+import { newYorkDate, nextNewYorkMidnight } from "@shared/newYorkDate";
 
 // Birthday messages templates
 const birthdayMessages = [
@@ -28,7 +29,7 @@ export async function sendAutomaticBirthdayMessages(): Promise<void> {
     
     console.log(`Found ${birthdayUsers.length} birthday user(s)`);
     
-    const currentYear = new Date().getFullYear();
+    const currentYear = newYorkDate().year;
     const { NotificationService } = await import("./notificationService");
     const notificationService = new NotificationService();
     
@@ -304,16 +305,18 @@ async function runCleanupTasks(): Promise<void> {
   }
 }
 
-// Run cleanup service every hour (in production, run daily at a specific time)
+// Runs hourly, and also just after 12:00 AM New York time so birthday posts and
+// calendar reminders arrive as the day starts. Runs never overlap, which would
+// risk duplicate posts.
+function scheduleCleanup(delay: number): void {
+  setTimeout(async () => {
+    await runCleanupTasks();
+    const untilMidnight = nextNewYorkMidnight().getTime() - Date.now() + 1000;
+    scheduleCleanup(Math.min(3600000, untilMidnight));
+  }, delay);
+}
+
 export function startBirthdayService(): void {
   console.log("Starting birthday and cleanup service...");
-  
-  // Run immediately on startup
-  setTimeout(() => {
-    runCleanupTasks();
-  }, 5000); // Wait 5 seconds for database to be ready
-  
-  // Run every hour (3600000 ms)
-  // In production, you might want to run this daily at midnight
-  setInterval(runCleanupTasks, 3600000);
+  scheduleCleanup(5000); // Wait 5 seconds for database to be ready
 }

@@ -3,7 +3,7 @@ import { cn } from "@/lib/utils";
 import { resolveAssetUrl } from "@/lib/apiConfig";
 import { uiText, useUiLanguage } from "@/i18n/interfaceText";
 import { Puzzle, Ribbon } from "lucide-react";
-import { HivAwarenessLettering } from "./HivAwarenessLettering";
+import { AwarenessLettering, AWARENESS_LETTERING } from "./AwarenessLettering";
 
 interface BorderedAvatarProps {
   src: string | undefined;
@@ -171,6 +171,12 @@ const streakBorderIcons: Record<string, {
     emoji: "",
     icon: Ribbon,
     iconColor: "#9333ea",
+    bg: "bg-white"
+  },
+  "Human Trafficking Prevention": {
+    emoji: "",
+    icon: Ribbon,
+    iconColor: "#2563eb",
     bg: "bg-white"
   },
   "HIV Awareness": {
@@ -576,6 +582,10 @@ const borderStyles: Record<string, { wrapper?: string; avatar: string }> = {
     wrapper: "relative bg-gradient-to-br from-red-400 via-red-600 to-red-800 p-[9px] rounded-full animate-[spin_12s_linear_infinite] motion-reduce:animate-none",
     avatar: ""
   },
+  "Human Trafficking Prevention": {
+    wrapper: "relative bg-gradient-to-br from-blue-400 via-blue-600 to-blue-800 p-[9px] rounded-full animate-[spin_12s_linear_infinite] motion-reduce:animate-none",
+    avatar: ""
+  },
   // Engagement-Based Reward Borders
   "Interaction": {
     wrapper: "bg-gradient-to-br from-blue-400 via-cyan-500 to-blue-600 p-[3px] rounded-full animate-[pulse_3s_ease-in-out_infinite] shadow-[0_0_20px_rgba(0,191,255,0.6),0_0_40px_rgba(0,128,255,0.4),inset_0_0_15px_rgba(135,206,250,0.3)]",
@@ -845,7 +855,7 @@ export function BorderedAvatar({
 
   // Keep decoration separate from the photo so border transforms never move it.
   if (borderStyle?.wrapper) {
-    const borderPadding = borderName === "HIV Awareness" && size === "xl"
+    const borderPadding = borderName && borderName in AWARENESS_LETTERING && size === "xl"
       ? "p-[14px]"
       : borderStyle.wrapper
         .split(/\s+/)
@@ -859,7 +869,7 @@ export function BorderedAvatar({
             aria-hidden="true"
             className={cn(borderStyle.wrapper, "pointer-events-none absolute inset-0")}
           >
-            {borderName === "HIV Awareness" && <HivAwarenessLettering />}
+            {borderName && borderName in AWARENESS_LETTERING && <AwarenessLettering borderName={borderName} />}
           </div>
           <Avatar className={cn(sizeClass, className, "relative z-10")}>
             <AvatarImage src={resolvedSrc} alt={alt} className="object-cover" />

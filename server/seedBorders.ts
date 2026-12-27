@@ -96,6 +96,7 @@ const borders = [
   { id: "88f0099b-3ba7-4270-8de3-1812b3a18795", name: "Million Kliq Club", type: "purchasable" as const, cost: 1000000, imageUrl: "", description: "💎 THE ULTIMATE ACHIEVEMENT - Reserved for legends who reached 1 million Kliq Koins! Triple-layered rainbow vortex with counter-rotating halos and explosive prismatic glow ✨💫🌈" },
 
   // Monthly Free Borders
+  { id: "6d1f4b2a-9c3e-4f57-a8b1-2e7c5d904a13", name: "Human Trafficking Prevention", type: "purchasable" as const, cost: 0, availableMonth: 1, imageUrl: "", description: "Raising awareness to help prevent human trafficking. Free during January." },
   { id: "eb822063-70e7-423a-8422-308919c4de4c", name: "Black History Month", type: "purchasable" as const, cost: 0, availableMonth: 2, imageUrl: "", description: "Honoring the Contributions and Legacy of Black Americans ✊🏿" },
   { id: "3cfc301e-4c63-4a5c-806a-da7bbccc7a4c", name: "Autism Awareness", type: "purchasable" as const, cost: 0, availableMonth: 4, imageUrl: "", description: "Supporting Autism Awareness and Acceptance 🧩" },
   { id: "00276433-94df-4e48-abf6-cdd96691e471", name: "Mental Health Awareness", type: "purchasable" as const, cost: 0, availableMonth: 5, imageUrl: "", description: "Supporting Mental Health and Well-being 💚" },

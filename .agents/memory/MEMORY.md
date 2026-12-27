@@ -39,3 +39,4 @@
 - [Global fetch credentials scope](fetch-wrapper-cors.md) — restrict setupApi.ts credentials: "include" to MyKliq origins only; forcing it on third-party URLs breaks Android Firebase FCM.
 - [Facebook share link embeds](facebook-share-embeds.md) — cascade server share resolution (crawler/mobile fallbacks), preserve video/portrait kind across story.php redirects, and lock iframe width once mounted.
 - [iPhone app native push](iphone-app-push.md) — wrapper uses a separate ios-app token platform and bridge; Home Screen web push stays unchanged.
+- [New York calendar day](new-york-day.md) — date-based features roll over at midnight New York time, never on the UTC server date.

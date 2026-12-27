@@ -1,3 +1,4 @@
+import { newYorkDate } from "@shared/newYorkDate";
 import type { Express } from "express";
 import express from "express";
 import { createServer, type Server } from "http";
@@ -350,8 +351,8 @@ function generateDailyBibleVerse(): { verse: string; reference: string; reflecti
   ];
 
   // Generate consistent verse based on current date — cycles through all 250 over ~8 months
-  const today = new Date();
-  const dayOfYear = Math.floor((today.getTime() - new Date(today.getFullYear(), 0, 0).getTime()) / 86400000);
+  const today = newYorkDate();
+  const dayOfYear = (Date.UTC(today.year, today.month - 1, today.day) - Date.UTC(today.year, 0, 0)) / 86400000;
   const verseIndex = dayOfYear % bibleVerses.length;
   
   return bibleVerses[verseIndex];
@@ -426,8 +427,8 @@ function generateDailyHoroscope(sign: string): { reading: string; luckyNumber: n
   const readings = horoscopes[sign as keyof typeof horoscopes] || horoscopes.Aries;
   
   // Generate semi-random but consistent values based on current date and sign
-  const today = new Date();
-  const seedValue = today.getDate() + today.getMonth() + sign.length;
+  const today = newYorkDate();
+  const seedValue = today.day + (today.month - 1) + sign.length;
   
   return {
     reading: readings[seedValue % readings.length],

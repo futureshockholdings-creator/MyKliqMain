@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import { db } from "./db";
 import { cacheService } from "./cacheService";
 import { invalidateCache } from "./cache";
+import { newYorkDate, newYorkMidnight } from "@shared/newYorkDate";
 
 let checkedPeriod = "";
 let pending: Promise<void> | undefined;
@@ -21,14 +22,15 @@ export async function invalidateBorderDisplay(userId?: string): Promise<void> {
 // last year's claim from becoming valid again after a server's long downtime.
 export async function ensureMonthlyBordersCurrent(): Promise<void> {
   const now = new Date();
-  const period = `${now.getUTCFullYear()}-${now.getUTCMonth() + 1}`;
+  const today = newYorkDate(now);
+  const period = `${today.year}-${today.month}`;
   if (checkedPeriod === period) return;
   if (pending) {
     await pending;
     return ensureMonthlyBordersCurrent();
   }
-  const month = now.getUTCMonth() + 1;
-  const start = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString();
+  const month = today.month;
+  const start = newYorkMidnight(today.year, today.month, 1).toISOString();
   pending = (async () => {
     await db.transaction(async (tx) => {
       // Clear both representations of equipped state before removing ownership.
@@ -70,7 +72,8 @@ export function startMonthlyBorderLifecycle(): void {
     try {
       await ensureMonthlyBordersCurrent();
       const now = new Date();
-      delay = Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1) - now.getTime();
+      const { year, month } = newYorkDate(now);
+      delay = newYorkMidnight(year, month + 1, 1).getTime() - now.getTime();
     } catch (error) {
       console.error("Monthly border expiration failed; will retry:", error);
       delay = 60_000;

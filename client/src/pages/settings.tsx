@@ -16,6 +16,7 @@ import { KoinWalletCard } from "@/components/KliqKoin/KoinWalletCard";
 import { BorderMarketplaceCard } from "@/components/KliqKoin/BorderMarketplaceCard";
 import { MyBordersCard } from "@/components/KliqKoin/MyBordersCard";
 import { NotificationSettings } from "@/components/NotificationSettings";
+import { newYorkDate, newYorkMidnight } from "@shared/newYorkDate";
 import { disconnectIosAppPushForLogout } from "@/lib/iosAppPush";
 import { navigateWithoutStartupSplash } from "@/lib/startupNavigation";
 import { AnalyticsConsentSettings } from "@/components/AnalyticsConsentSettings";
@@ -1258,10 +1259,11 @@ export default function Settings() {
   });
 
   useEffect(() => {
-    let period = new Date().toISOString().slice(0, 7);
+    const newYorkMonth = () => newYorkDate().isoDate.slice(0, 7);
+    let period = newYorkMonth();
     let timer: ReturnType<typeof setTimeout>;
     const refreshAtMonthChange = async () => {
-      const currentPeriod = new Date().toISOString().slice(0, 7);
+      const currentPeriod = newYorkMonth();
       if (period === currentPeriod) return;
       try {
         const { enhancedCache } = await import('@/lib/enterprise/enhancedCache');
@@ -1283,7 +1285,8 @@ export default function Settings() {
     };
     const schedule = () => {
       const now = new Date();
-      const delay = Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1) - now.getTime();
+      const { year, month } = newYorkDate(now);
+      const delay = newYorkMidnight(year, month + 1, 1).getTime() - now.getTime();
       timer = setTimeout(async () => {
         await refreshAtMonthChange();
         schedule();
