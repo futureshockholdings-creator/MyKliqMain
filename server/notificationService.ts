@@ -1,3 +1,4 @@
+import { createHash } from "crypto";
 import { db } from "./db";
 import { notifications, deviceTokens, type InsertNotification, type Notification } from "@shared/schema";
 import { eq, and, desc, inArray, like, not } from "drizzle-orm";
@@ -434,6 +435,29 @@ export class NotificationService {
         actionUrl: getNotificationTarget({ type: "birthday", relatedType: "user", relatedId: birthdayUserId }),
         relatedId: birthdayUserId,
         relatedType: "user",
+        priority: "normal",
+      })
+      .onConflictDoNothing({ target: notifications.id })
+      .returning();
+    if (!notification) return null;
+    await this.deliverNotification(notification);
+    return notification;
+  }
+
+  async notifyCalendarReminder(userId: string, note: { id: string; userId: string; noteDate: string; title: string }) {
+    // The ID repeats for synced copies, so each member is alerted only once.
+    const entry = createHash("sha256").update(`${note.userId}:${note.title}`).digest("hex").slice(0, 24);
+    const [notification] = await db
+      .insert(notifications)
+      .values({
+        id: `calendar:${note.noteDate}:${userId}:${entry}`,
+        userId,
+        type: "system",
+        title: "Calendar Reminder",
+        message: `${note.title} is today!`,
+        actionUrl: "/calendar",
+        relatedId: note.id,
+        relatedType: "calendar_note",
         priority: "normal",
       })
       .onConflictDoNothing({ target: notifications.id })

@@ -209,8 +209,19 @@ export async function sendCalendarReminders(): Promise<void> {
     
     console.log(`Found ${todaysReminders.length} calendar reminder(s) to send`);
     
-    // Send reminder posts for each calendar note
+    // "Sync to all kliqs" stores one copy of an entry per kliq. Group the copies
+    // so the person who added it gets one post, not one from every kliq owner.
+    const entries = new Map<string, typeof todaysReminders>();
     for (const note of todaysReminders) {
+      const key = JSON.stringify([note.userId, note.noteDate, note.title]);
+      entries.set(key, [...(entries.get(key) ?? []), note]);
+    }
+
+    const { NotificationService } = await import("./notificationService");
+    const notificationService = new NotificationService();
+
+    for (const copies of Array.from(entries.values())) {
+      const note = copies[0];
       try {
         // Create a supportive post for the calendar note
         let supportiveMessage = `✨ ${note.title}`;
@@ -236,43 +247,34 @@ export async function sendCalendarReminders(): Promise<void> {
           supportiveMessage = `⭐ Remember: ${note.title} is today!${note.description ? ` ${note.description}` : ''}`;
         }
         
-        // Create the supportive post from the kliq owner
-        await storage.createPost({
-          userId: note.kliqId, // Post from the kliq owner
-          content: supportiveMessage,
-        });
-        
-        // Mark reminder as sent
-        await storage.markReminderSent(note.id);
-        
-        // Send notification to kliq members only
-        const { NotificationService } = await import("./notificationService");
-        const notificationService = new NotificationService();
-        
-        // Get kliq members (friends of the kliq owner)
-        const kliqMembers = await storage.getFriends(note.kliqId);
-        // Notify all friends in the kliq
-        for (const friendship of kliqMembers) {
-          await notificationService.createNotification({
-            userId: friendship.friendId,
-            type: 'general',
-            title: 'Calendar Reminder',
-            message: `${note.title} is today!`,
-            relatedId: note.id,
-            relatedType: 'calendar_note'
+        // A copy synced after today's reminder went out must not post again.
+        if (!(await storage.wasCalendarReminderSent(note.userId, note.noteDate, note.title))) {
+          await storage.createPost({
+            userId: note.userId,
+            content: supportiveMessage,
           });
         }
-        
-        // Also notify the kliq owner
-        await notificationService.createNotification({
-          userId: note.kliqId,
-          type: 'general',
-          title: 'Calendar Reminder',
-          message: `${note.title} is today!`,
-          relatedId: note.id,
-          relatedType: 'calendar_note'
-        });
-        
+
+        for (const copy of copies) {
+          await storage.markReminderSent(copy.id);
+        }
+
+        // One alert each, however many of the kliqs a member belongs to.
+        const recipients = new Set<string>();
+        for (const copy of copies) {
+          recipients.add(copy.kliqId);
+          for (const friendship of await storage.getFriends(copy.kliqId)) {
+            recipients.add(friendship.friendId);
+          }
+        }
+        for (const userId of Array.from(recipients)) {
+          try {
+            await notificationService.notifyCalendarReminder(userId, note);
+          } catch (error) {
+            console.error(`Failed to send calendar alert for "${note.title}":`, error);
+          }
+        }
+
         console.log(`Sent calendar reminder for "${note.title}"`);
       } catch (error) {
         console.error(`Failed to send calendar reminder for "${note.title}":`, error);

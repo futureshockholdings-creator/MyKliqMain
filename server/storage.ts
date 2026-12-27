@@ -338,6 +338,7 @@ export interface IStorage {
   deleteCalendarNote(noteId: string): Promise<void>;
   getTodaysCalendarReminders(): Promise<(CalendarNote & { author: User; kliqOwner: User })[]>;
   markReminderSent(noteId: string): Promise<void>;
+  wasCalendarReminderSent(userId: string, noteDate: string, title: string): Promise<boolean>;
 
   // Action (Live Stream) operations
   getActions(): Promise<(Action & { author: User; viewers: ActionViewer[]; viewerCount: number })[]>;
@@ -3239,6 +3240,16 @@ export class DatabaseStorage implements IStorage {
       author: r.author,
       kliqOwner: r.kliqOwner as User,
     }));
+  }
+
+  async wasCalendarReminderSent(userId: string, noteDate: string, title: string): Promise<boolean> {
+    const [sent] = await db.select({ id: calendarNotes.id }).from(calendarNotes).where(and(
+      eq(calendarNotes.userId, userId),
+      eq(calendarNotes.noteDate, noteDate),
+      eq(calendarNotes.title, title),
+      eq(calendarNotes.reminderSent, true),
+    )).limit(1);
+    return !!sent;
   }
 
   async markReminderSent(noteId: string): Promise<void> {
