@@ -42,3 +42,17 @@ mtime_ms = 1798402005038
 storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:c7dd138c-576d-4490-a426-c0be6e6124ca/9134392f-5707-45d6-be3a-52f97eda3835/74c7102e-31c8-4578-9d20-b48d5325b73d"
 storage_version_token = "1798402008579059"
 content_type = "application/octet-stream"
+
+[[outputs]]
+id = "i_jMHdBpJ7YOLeX-ZV5xP"
+uri = "file://exports/ios-push.zip"
+type = "unspecified"
+title = "iPhone app notifications"
+description = "Updated AppDelegate, PushNotifications, ViewController and WebView Swift files"
+logical_id = "75ddb6f9-1ad0-434b-9c3f-98257df52389"
+content_hash = "sha256:de44bceb2be51b662473747f36f34c385f0a099b544f695ff7f6ccb6fe292c6e"
+size = 11409
+mtime_ms = 1798402946757
+storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:c7dd138c-576d-4490-a426-c0be6e6124ca/75ddb6f9-1ad0-434b-9c3f-98257df52389/224fe1ff-24dc-4eef-adb3-2a868bd79d6d"
+storage_version_token = "1798403090648980"
+content_type = "application/octet-stream"

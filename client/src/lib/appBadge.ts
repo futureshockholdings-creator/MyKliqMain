@@ -1,3 +1,5 @@
+import { isIosApp, setIosAppBadge } from "./iosAppPush";
+
 // Badge updates are absolute counts, never increments. Repeated pushes/refetches
 // must not inflate the icon count.
 let signedOut = false;
@@ -6,7 +8,9 @@ let pending = Promise.resolve();
 export async function writeAppBadge(count: number): Promise<void> {
   if (!Number.isSafeInteger(count) || count < 0 || typeof navigator === "undefined") return;
   try {
-    if (count === 0 && navigator.clearAppBadge) {
+    if (isIosApp()) {
+      setIosAppBadge(count);
+    } else if (count === 0 && navigator.clearAppBadge) {
       await navigator.clearAppBadge();
     } else {
       await navigator.setAppBadge?.(count);

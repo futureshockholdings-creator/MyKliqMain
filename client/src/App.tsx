@@ -79,6 +79,7 @@ import { Chatbot } from "@/components/Chatbot";
 import { LanguageSelector } from "@/components/LanguageSelector";
 import { PinVerificationModal } from "@/components/PinVerificationModal";
 import { InstallPWA } from "@/components/InstallPWA";
+import { useIosAppPush } from "@/hooks/useIosAppPush";
 import { IntroVideo } from "@/components/IntroVideo";
 import { markIntroSeenForMember } from "@/lib/introVideo";
 import { AuthenticatedPage } from "@/components/AuthenticatedPage";
@@ -516,6 +517,9 @@ function AppContent() {
   
   // Update PWA app icon badge with unread notification count
   useAppBadge();
+
+  // Apple notifications inside the iPhone app.
+  useIosAppPush(realtimeUserId);
   
   // Initialize Google Analytics ONLY if user has granted consent (GDPR compliance)
   // Users grant consent during sign-up (default true) but can revoke in Settings

@@ -1929,8 +1929,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: 'Token and platform are required' });
       }
 
-      if (!['web', 'ios'].includes(platform)) {
-        return res.status(400).json({ message: 'Platform must be web or ios' });
+      // 'ios' is Home Screen web push; 'ios-app' is the native iPhone app.
+      if (!['web', 'ios', 'ios-app'].includes(platform)) {
+        return res.status(400).json({ message: 'Platform must be web, ios or ios-app' });
       }
 
       const deviceToken = await storage.registerDeviceToken({

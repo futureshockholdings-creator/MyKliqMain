@@ -16,6 +16,7 @@ import { KoinWalletCard } from "@/components/KliqKoin/KoinWalletCard";
 import { BorderMarketplaceCard } from "@/components/KliqKoin/BorderMarketplaceCard";
 import { MyBordersCard } from "@/components/KliqKoin/MyBordersCard";
 import { NotificationSettings } from "@/components/NotificationSettings";
+import { disconnectIosAppPushForLogout } from "@/lib/iosAppPush";
 import { navigateWithoutStartupSplash } from "@/lib/startupNavigation";
 import { AnalyticsConsentSettings } from "@/components/AnalyticsConsentSettings";
 
@@ -997,6 +998,9 @@ export default function Settings() {
   const handleLogout = async () => {
     try {
       // 1. Clear JWT token first (for cross-domain auth with AWS Amplify)
+      // Needs the sign-in token, so this must run before it is cleared.
+      await disconnectIosAppPushForLogout();
+
       console.log('[Logout] Clearing JWT token...');
       await removeAuthToken();
       

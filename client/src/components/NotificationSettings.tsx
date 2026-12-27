@@ -4,6 +4,7 @@ import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Bell, BellOff, Check, Smartphone, AlertCircle, Loader2 } from "lucide-react";
 import { webPushService } from "@/services/webPushService";
+import { disableIosAppPush, enableIosAppPush, getIosAppPermission, isIosApp, isIosAppPushOn } from "@/lib/iosAppPush";
 import { useToast } from "@/hooks/use-toast";
 import { getMessaging, vapidKey, isMessagingSupported } from "@/lib/firebase";
 import { buildApiUrl } from "@/lib/apiConfig";
@@ -11,6 +12,92 @@ import { getAuthToken } from "@/lib/tokenStorage";
 import { uiText, useUiLanguage } from "@/i18n/interfaceText";
 
 export function NotificationSettings() {
+  // The iPhone app uses Apple notifications instead of browser ones.
+  return isIosApp() ? <IosAppNotificationSettings /> : <BrowserNotificationSettings />;
+}
+
+function IosAppNotificationSettings() {
+  useUiLanguage();
+  const [isEnabled, setIsEnabled] = useState(false);
+  const [isBlocked, setIsBlocked] = useState(false);
+  const [isBusy, setIsBusy] = useState(true);
+  const { toast } = useToast();
+
+  useEffect(() => {
+    getIosAppPermission()
+      .then((state) => {
+        setIsBlocked(state === "denied");
+        setIsEnabled(state === "authorized" && isIosAppPushOn());
+      })
+      .finally(() => setIsBusy(false));
+  }, []);
+
+  const handleToggle = async (checked: boolean) => {
+    setIsBusy(true);
+    try {
+      if (!checked) {
+        await disableIosAppPush();
+        setIsEnabled(false);
+        return;
+      }
+      const result = await enableIosAppPush();
+      setIsBlocked(result === "denied");
+      setIsEnabled(result === "enabled");
+      if (result === "failed") {
+        toast({ title: uiText("Registration Failed"), description: uiText("An error occurred while enabling notifications."), variant: "destructive" });
+      }
+    } catch (error) {
+      console.error("[NotificationSettings] iPhone app notifications:", error);
+      toast({ title: uiText("Error"), description: uiText(checked ? "An error occurred while enabling notifications." : "An error occurred while disabling notifications."), variant: "destructive" });
+    } finally {
+      setIsBusy(false);
+    }
+  };
+
+  return (
+    <Card className="bg-transparent border-0 shadow-none">
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2 text-white">
+          <Bell className="w-5 h-5" />
+          {uiText("Push Notifications")}
+        </CardTitle>
+        <CardDescription className="text-purple-200">
+          {uiText("Get notified about new posts, comments, likes, and more")}
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        <div className="flex items-center justify-between">
+          <Label htmlFor="push-notifications" className="flex flex-col space-y-1">
+            <span className="font-medium text-white">{uiText("Enable Push Notifications")}</span>
+            <span className="text-sm text-purple-300">
+              {isEnabled ? uiText("You're receiving push notifications") : uiText("Turn on to receive notifications")}
+            </span>
+          </Label>
+          {isBusy ? (
+            <Loader2 className="w-5 h-5 text-purple-300 animate-spin" />
+          ) : (
+            <Switch
+              id="push-notifications"
+              checked={isEnabled}
+              onCheckedChange={handleToggle}
+              className={isEnabled ? "data-[state=checked]:bg-green-500" : "data-[state=unchecked]:bg-gray-600"}
+              data-testid="switch-push-notifications"
+            />
+          )}
+        </div>
+        {isBlocked && (
+          <div className="p-3 bg-red-500/20 border border-red-500/30 rounded-lg">
+            <p className="text-sm text-red-200">
+              {uiText("Notifications are off for MyKliq. Turn them on in iPhone Settings, then try again.")}
+            </p>
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+function BrowserNotificationSettings() {
   useUiLanguage();
   const [permissionStatus, setPermissionStatus] = useState<NotificationPermission>('default');
   const [isEnabled, setIsEnabled] = useState(false);

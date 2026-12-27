@@ -191,6 +191,31 @@ export class FirebaseNotificationService {
     return { successCount, failureCount };
   }
 
+  /** Visible Apple notification, sound and icon count for the iPhone app. */
+  async sendToIosApp(tokens: string[], payload: NotificationPayload, badge: number) {
+    const expiredTokens: string[] = [];
+    if (!this.initialized) return { successCount: 0, failureCount: tokens.length, expiredTokens };
+    try {
+      const result = await getMessaging().sendEachForMulticast({
+        tokens: tokens.slice(0, 500),
+        notification: { title: payload.title, body: payload.body },
+        data: payload.data || {},
+        apns: { payload: { aps: { badge, sound: "default" } } },
+      });
+      result.responses.forEach((response, index) => {
+        if (response.error?.code === "messaging/registration-token-not-registered") {
+          expiredTokens.push(tokens[index]);
+        } else if (response.error) {
+          console.warn("[iPhone Push] Delivery failed:", response.error.code);
+        }
+      });
+      return { successCount: result.successCount, failureCount: result.failureCount, expiredTokens };
+    } catch (error) {
+      console.error("[iPhone Push] Firebase delivery failed:", error instanceof Error ? error.message : "unknown error");
+      return { successCount: 0, failureCount: tokens.length, expiredTokens };
+    }
+  }
+
   /**
    * Send data-only message (no notification UI)
    */

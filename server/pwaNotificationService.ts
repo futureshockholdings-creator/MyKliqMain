@@ -1,4 +1,4 @@
-import { and, count, eq, isNull, or, sql } from "drizzle-orm";
+import { and, count, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import { db } from "./db";
 import { deviceTokens, notificationPreferences, notifications, type Notification, type NotificationPreference } from "@shared/schema";
 import { webPushService } from "./webPushService";
@@ -24,7 +24,7 @@ export function allowsPwaPush(notification: Pick<Notification, "type" | "isRead"
 }
 
 /**
- * Only registered PWA subscriptions are used here. Native Expo/FCM delivery is
+ * PWA subscriptions and the native iPhone app are used here. Expo delivery is
  * deliberately unchanged. Counts include exactly the visible unread alerts
  * counted by the web bell (including other notification types).
  */
@@ -45,7 +45,10 @@ export async function sendPwaNotification(notification: Notification): Promise<v
     .filter(t => t.platform === "web" && !webPushService.isIOSWebPushToken(t.token)
       && !/^(ExponentPushToken|ExpoPushToken)\[/.test(t.token))
     .map(t => t.token)));
-  if (!iosTokens.length && !webTokens.length) return;
+  const iosAppTokens = Array.from(new Set(tokens
+    .filter(t => t.platform === "ios-app")
+    .map(t => t.token)));
+  if (!iosTokens.length && !webTokens.length && !iosAppTokens.length) return;
 
   const [badge] = await db.select({
     unreadCount: count(),
@@ -74,7 +77,13 @@ export async function sendPwaNotification(notification: Notification): Promise<v
   const results = await Promise.all([
     iosTokens.length ? webPushService.sendToMultipleDevices(iosTokens, payload) : null,
     webTokens.length ? firebaseNotificationService.sendPwaToMultipleDevices(webTokens, payload) : null,
+    iosAppTokens.length ? firebaseNotificationService.sendToIosApp(iosAppTokens, payload, badge.unreadCount) : null,
   ]);
+  const expired = results[2]?.expiredTokens;
+  if (expired?.length) {
+    await db.update(deviceTokens).set({ isActive: false, updatedAt: new Date() })
+      .where(inArray(deviceTokens.token, expired));
+  }
   for (const result of results) {
     if (result?.failureCount) {
       console.warn("[PWA Push] Some registered subscriptions could not receive the alert:", result.failureCount);
