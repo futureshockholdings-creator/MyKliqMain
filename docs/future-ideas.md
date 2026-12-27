@@ -4,7 +4,7 @@ A parking lot for MyKliq enhancement ideas to revisit later.
 
 ---
 
-## 1. First-Time Visitor Intro Video *(Implemented — December 27, 2026; awaiting publish and testing)*
+## 1. First-Time Visitor Intro Video *(Implemented — December 27, 2026; confirmed working by the owner)*
 - **As built:** Plays once per device (remembered locally, not by IP) for signed-out visitors on the main page: Google Play app, iPhone, iPad and desktop. Android browsers and signed-in members never see it.
 - **Added:** December 10, 2026
 - **Inspiration:** Frenzy's first-open intro video experience.
