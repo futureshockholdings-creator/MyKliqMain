@@ -28,3 +28,17 @@ mtime_ms = 1797046268295
 storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:c7dd138c-576d-4490-a426-c0be6e6124ca/75f2ad29-aafe-40d7-92a7-0ee17258af08/4bde49bd-7d30-4526-afb0-1e7ad7f83884"
 storage_version_token = "1797046278012624"
 content_type = "text/html"
+
+[[outputs]]
+id = "zLT_Tm-iIE-OwaGkfo_nj"
+uri = "file://exports/ios-splash-fix.zip"
+type = "unspecified"
+title = "iPhone app splash screen fix"
+description = "Three corrected Xcode files: ViewController.swift, Main.storyboard and LaunchScreen.storyboard"
+logical_id = "9134392f-5707-45d6-be3a-52f97eda3835"
+content_hash = "sha256:726a688670670dd5e64af4a218e65ab9b1f7aedeffed502d01216354aae2fa1b"
+size = 7045
+mtime_ms = 1798400705300
+storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:c7dd138c-576d-4490-a426-c0be6e6124ca/9134392f-5707-45d6-be3a-52f97eda3835/0a6f2782-5e26-4ca0-9326-ccb3e25cccfc"
+storage_version_token = "1798400712724280"
+content_type = "application/octet-stream"
