@@ -7,3 +7,5 @@ description: The PWABuilder iPhone wrapper uses its own push bridge and token pl
 
 **Why:** WKWebView has no browser Notification or Badging API, and the owner asked to leave Home Screen and Android alerts as they are.
 **How to apply:** Wrapper changes need a new TestFlight build; website and server changes need publishing. Swift cannot be compiled here.
+
+A crash on launch with an invalid Firebase API key error means the wrapper is still using a placeholder GoogleService-Info.plist. Replace it with the file downloaded for the iOS app.
