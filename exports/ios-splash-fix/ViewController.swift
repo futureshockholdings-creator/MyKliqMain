@@ -28,15 +28,9 @@ class ViewController: UIViewController, WKNavigationDelegate, UIDocumentInteract
     
     private var themeObservation: NSKeyValueObservation?
     var currentWebViewTheme: UIUserInterfaceStyle = .unspecified
+    // White clock and battery icons on the black strip at the top of the phone.
     override var preferredStatusBarStyle : UIStatusBarStyle {
-        if #available(iOS 13, *), overrideStatusBar{
-            if #available(iOS 15, *) {
-                return .default
-            } else {
-                return statusBarTheme == "dark" ? .lightContent : .darkContent
-            }
-        }
-        return .default
+        return .lightContent
     }
 
     override func viewDidLoad() {
@@ -63,7 +57,7 @@ class ViewController: UIViewController, WKNavigationDelegate, UIDocumentInteract
         webviewView.addSubview(MyKliq.webView);
 
         // Stay dark, not white, until the page has drawn itself.
-        view.backgroundColor = splashColor
+        view.backgroundColor = .black
         MyKliq.webView.isOpaque = false
         MyKliq.webView.backgroundColor = splashColor
         MyKliq.webView.scrollView.backgroundColor = splashColor
@@ -85,30 +79,6 @@ class ViewController: UIViewController, WKNavigationDelegate, UIDocumentInteract
                 let themeColor = MyKliq.webView.themeColor;
                 currentWebViewTheme = themeColor?.isLight() ?? backgroundColor?.isLight() ?? true ? .light : .dark
                 self.overrideUIStyle()
-                self.updateBackgroundColor()
-            }
-        }
-    }
-
-    // Keeps the area around the page dark while the website's splash is showing,
-    // then switches to the page's own theme color.
-    func updateBackgroundColor() {
-        let splashIsShowing = """
-        (function () {
-          var splash = document.getElementById('mykliq-startup');
-          if (!splash) return document.readyState === 'loading';
-          return splash.dataset.state !== 'ready' && getComputedStyle(splash).display !== 'none';
-        })()
-        """
-        MyKliq.webView.evaluateJavaScript(splashIsShowing) { [weak self] result, _ in
-            guard let self = self else { return }
-            if (result as? Bool) == true {
-                self.view.backgroundColor = splashColor
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { [weak self] in
-                    self?.updateBackgroundColor()
-                }
-            } else if #available(iOS 15.0, *), adaptiveUIStyle {
-                self.view.backgroundColor = MyKliq.webView.themeColor ?? MyKliq.webView.underPageBackgroundColor
             }
         }
     }
@@ -185,7 +155,6 @@ class ViewController: UIViewController, WKNavigationDelegate, UIDocumentInteract
         MyKliq.webView.isHidden = false
         loadingView.isHidden = true
         animateConnectionProblem(false)
-        updateBackgroundColor()
     }
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!){
