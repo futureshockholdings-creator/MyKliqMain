@@ -79,6 +79,8 @@ import { Chatbot } from "@/components/Chatbot";
 import { LanguageSelector } from "@/components/LanguageSelector";
 import { PinVerificationModal } from "@/components/PinVerificationModal";
 import { InstallPWA } from "@/components/InstallPWA";
+import { IntroVideo } from "@/components/IntroVideo";
+import { markIntroSeenForMember } from "@/lib/introVideo";
 import { AuthenticatedPage } from "@/components/AuthenticatedPage";
 import { RouteErrorBoundary } from "@/components/RouteErrorBoundary";
 import { OfflineBanner } from "@/components/OfflineBanner";
@@ -440,7 +442,7 @@ function Router() {
       {/* Always register member routes; auth state decides content, not whether
           the destination exists. Genuine unknown URLs still reach NotFound. */}
       <Route exact path="/">
-        <AuthenticatedPage signedOut={<Landing />}><Home /></AuthenticatedPage>
+        <AuthenticatedPage signedOut={<><Landing /><IntroVideo /></>}><Home /></AuthenticatedPage>
       </Route>
       <Route path="/kliq">
         <AuthenticatedPage><Kliq /></AuthenticatedPage>
@@ -486,6 +488,10 @@ function AppContent() {
   const { user, isAuthenticated, isLoading } = useAuth();
   const [currentPath] = useLocation();
   const realtimeUserId = (user as any)?.id as string | undefined;
+
+  useEffect(() => {
+    if (user) markIntroSeenForMember();
+  }, [user]);
 
   // Keep the shared live connection on every signed-in screen, not just Headlines.
   useEffect(() => {

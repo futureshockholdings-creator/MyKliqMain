@@ -1842,6 +1842,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // First-visit intro video. Served from the API because the main site's
+  // hosting rewrite returns the app page for .mp4 paths. Supports range requests.
+  app.get('/api/intro-video', (_req, res) => {
+    res.sendFile('server/assets/intro-video.mp4', { root: process.cwd(), maxAge: '7d' }, (error) => {
+      if (error && !res.headersSent) res.status(404).end();
+    });
+  });
+
   /**
    * GET /api/push/vapid-key - Get VAPID public key for iOS Web Push
    */

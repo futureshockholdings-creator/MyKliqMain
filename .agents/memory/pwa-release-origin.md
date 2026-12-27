@@ -32,3 +32,7 @@ within the original splash, and keep required privacy cleanup fail-closed.
 Allow only guarded startup recovery, not repeat reloads. After the app opens,
 offer an update action instead of navigation/foreground/idle forced refreshes.
 Never solve this by unregistering subscribed workers or wiping all site data.
+
+A request for a missing `.mp4` on the main site returned the app HTML, and the SPA
+rewrite does not exclude that extension. The intro video is therefore served by
+the API origin; do not move it to a main-site static path without verifying it.
