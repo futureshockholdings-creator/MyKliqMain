@@ -56,3 +56,17 @@ mtime_ms = 1798402946757
 storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:c7dd138c-576d-4490-a426-c0be6e6124ca/75ddb6f9-1ad0-434b-9c3f-98257df52389/224fe1ff-24dc-4eef-adb3-2a868bd79d6d"
 storage_version_token = "1798403090648980"
 content_type = "application/octet-stream"
+
+[[outputs]]
+id = "23e60uP-DqrKXbLR_acwp"
+uri = "file://exports/mykliq-come-back-research.md"
+type = "text"
+title = "What brings people back: comparison and recommendation"
+description = "About 40 apps compared, the come-back DNA, and the Kliq Clubhouse pet concept."
+logical_id = "d2155840-2c46-4b3c-a816-1ebdf2cc09d8"
+content_hash = "sha256:93c79ba441879d8a297502adfe3b1302a5b7091ac4ebed748be0b9f2a97862f9"
+size = 10446
+mtime_ms = 1798420149524
+storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:c7dd138c-576d-4490-a426-c0be6e6124ca/d2155840-2c46-4b3c-a816-1ebdf2cc09d8/a54bc9f6-3152-4239-bd50-1c3678561384"
+storage_version_token = "1798420151037404"
+content_type = "text/markdown"
