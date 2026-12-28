@@ -12,6 +12,7 @@ analytics.init({
   tracingHosts: ["api.mykliq.app"],
   // Private social app: never send on-screen text (posts, messages, names).
   maskAllText: true,
+  collectIp: false,
   maskAllElementAttributes: true,
   optOutCapturingByDefault: isHeyCatchOptedOut(),
 });

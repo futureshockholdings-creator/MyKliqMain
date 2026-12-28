@@ -13,9 +13,6 @@ export function isHeyCatchOptedOut(): boolean {
 
 export function syncHeyCatchMember(member: {
   id: string;
-  email?: string;
-  firstName?: string;
-  lastName?: string;
   createdAt?: string;
   analyticsConsent?: boolean;
 }): void {
@@ -32,10 +29,10 @@ export function syncHeyCatchMember(member: {
     return;
   }
   if (wasOptedOut) analytics.optInCapturing();
-  const name = [member.firstName, member.lastName].filter(Boolean).join(" ");
+  // Owner's choice: internal ID only. Never send names or emails.
   analytics.setIdentity(
     member.id,
-    { email: member.email, name: name || undefined },
+    {},
     member.createdAt ? { signup_date: member.createdAt } : undefined,
   );
 }
