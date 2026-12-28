@@ -1037,6 +1037,8 @@ export default function Settings() {
         // Server logout failure is not critical, continue with client-side logout
         console.warn('[Logout] Server logout failed, continuing with client logout:', serverLogoutError);
       }
+      // Anything that loaded while the server session was still open.
+      await offlineStore.clearAll();
       
       console.log('[Logout] All caches cleared successfully, redirecting...');
     } catch (error) {
@@ -1550,6 +1552,8 @@ export default function Settings() {
         // 3. Clear ALL enterprise caches
         console.log('[Delete Account] Cleaning up enterprise services...');
         await cleanupEnterpriseServices();
+        const { offlineStore } = await import('@/lib/offlineStore');
+        await offlineStore.clearAll();
         
         // 4. Remove all user-specific queries from TanStack Query
         console.log('[Delete Account] Removing TanStack Query cache...');

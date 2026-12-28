@@ -1,10 +1,17 @@
 import { useOfflineStatus } from '@/hooks/useOfflineStatus';
 import { WifiOff } from 'lucide-react';
+import { useSyncExternalStore } from 'react';
+import { offlineStore } from '@/lib/offlineStore';
 import { uiText, useUiLanguage } from "@/i18n/interfaceText";
 
 export function OfflineBanner() {
   useUiLanguage();
   const { isOffline } = useOfflineStatus();
+  const savedAt = useSyncExternalStore(
+    callback => offlineStore.subscribe(callback),
+    () => offlineStore.getSavedAt(),
+    () => null,
+  );
 
   if (!isOffline) return null;
 
@@ -32,7 +39,10 @@ export function OfflineBanner() {
       }}
     >
       <WifiOff size={16} />
-      <span>{uiText("You're offline — showing last saved data")}</span>
+      <span>
+        {uiText("You're offline — showing last saved data")}
+        {savedAt ? ` · ${new Date(savedAt).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}` : ""}
+      </span>
     </div>
   );
 }

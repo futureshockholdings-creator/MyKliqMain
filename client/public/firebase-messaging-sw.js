@@ -5,6 +5,9 @@
 
 importScripts('/assets/app-badge.js');
 
+// Offline support is optional: it must never stop alerts from installing.
+try { importScripts('/assets/offline-worker.js'); } catch (error) { console.warn('[SW] Offline support unavailable', error); }
+
 self.addEventListener('install', (event) => event.waitUntil(self.skipWaiting()));
 self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim()));
 

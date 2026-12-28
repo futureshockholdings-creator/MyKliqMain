@@ -54,7 +54,9 @@ async function bustCacheIfNeeded() {
 
 // Register Service Worker for PWA
 import { registerServiceWorker } from "./utils/registerServiceWorker";
+import { keepAppAvailableOffline } from "./lib/offlineShell";
 registerServiceWorker();
+keepAppAvailableOffline();
 
 // NOTE: Google Analytics is NOT initialized here for GDPR compliance
 // It will only be initialized for authenticated users in App.tsx

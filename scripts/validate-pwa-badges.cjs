@@ -71,6 +71,8 @@ function worker(file, { supported = true, denied = false, firebase = false, stor
     importScripts(name) {
       if (name === '/assets/app-badge.js') {
         vm.runInContext(fs.readFileSync('client/public/app-badge.js', 'utf8'), context);
+      } else if (name === '/assets/offline-worker.js') {
+        vm.runInContext(fs.readFileSync('client/public/assets/offline-worker.js', 'utf8'), context);
       } else if (firebase) {
         context.firebase = {
           initializeApp() {},

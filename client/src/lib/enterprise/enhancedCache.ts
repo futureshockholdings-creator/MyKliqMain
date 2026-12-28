@@ -7,6 +7,7 @@
  * - Automatic eviction with metrics
  */
 
+import { isSavedCopy } from '../offlineStore';
 import { SimpleLRUCache } from './SimpleLRUCache';
 import localforage from 'localforage';
 
@@ -180,6 +181,8 @@ class EnhancedCache {
     data: T,
     options: CacheOptions = {}
   ): Promise<void> {
+    if (isSavedCopy(data)) return;
+
     // Memory tier
     if (!options.skipMemory) {
       this.memoryCache.set(key, data);

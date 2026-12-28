@@ -93,14 +93,10 @@ export default function UserProfile() {
 
   const { data: userPosts = [] } = useQuery<Post[]>({
     queryKey: ["/api/posts/user", userId],
+    // Errors must reach React Query so posts already on screen are kept.
     queryFn: async () => {
-      try {
-        const result = await apiRequest("GET", `/api/posts/user/${userId}`);
-        return Array.isArray(result) ? result : [];
-      } catch (error) {
-        console.error("Failed to fetch user posts:", error);
-        return [];
-      }
+      const result = await apiRequest("GET", `/api/posts/user/${userId}`);
+      return Array.isArray(result) ? result : [];
     },
     enabled: !!userId,
   });

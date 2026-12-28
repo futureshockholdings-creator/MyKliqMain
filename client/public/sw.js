@@ -1,5 +1,7 @@
 importScripts('/assets/app-badge.js');
-const CACHE_NAME = 'mykliq-v29-favicon-fix';
+// Offline support is optional: it must never stop alerts from installing.
+try { importScripts('/assets/offline-worker.js'); } catch (error) { console.warn('[SW] Offline support unavailable', error); }
+const CACHE_NAME = 'mykliq-v30-offline';
 const LOCALE_CACHE = 'mykliq-notification-language-v1';
 const LOCALE_KEY = '/__mykliq_notification_language__';
 
@@ -149,7 +151,8 @@ self.addEventListener('fetch', (e) => {
           return response;
         } catch (_err) {
           const cache = await caches.open(CACHE_NAME);
-          return (await cache.match('/index.html'))
+          return (await self.mykliqOfflinePage?.())
+            || (await cache.match('/index.html', { ignoreVary: true }))
             || (await cache.match('/offline.html'))
             || Response.error();
         }
@@ -166,7 +169,8 @@ self.addEventListener('fetch', (e) => {
         !['/assets/startup-languages.js', '/assets/app-badge.js'].includes(url.pathname);
       const cacheFirst = hashed || /\.(?:png|jpe?g|gif|webp|svg|ico|woff2?|ttf|mp4|webm)$/i.test(url.pathname);
       const cache = await caches.open(CACHE_NAME);
-      const r = (await cache.match(e.request)) || (await caches.match(e.request));
+      const r = (await cache.match(e.request, { ignoreVary: true })) ||
+        (await caches.match(e.request, { ignoreVary: true }));
       if (cacheFirst && r) return r;
 
       // 2. Cache miss → fetch from network and cache for next time

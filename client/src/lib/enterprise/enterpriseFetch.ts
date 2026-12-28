@@ -10,7 +10,7 @@ import { circuitBreaker } from './circuitBreaker';
 import { performanceMonitor } from './performanceMonitor';
 import { buildApiUrl } from '../apiConfig';
 import { getAuthToken, removeAuthToken, isTokenExpired, getUserIdFromToken } from '../tokenStorage';
-import { offlineStore } from '../offlineStore';
+import { offlineStore, markSavedCopy } from '../offlineStore';
 import { isPostDataUrl } from '../postDataCache';
 import { isLiveMemberDataUrl } from '../liveMemberData';
 
@@ -128,7 +128,10 @@ export async function enterpriseFetch<T = any>(
 
             const jsonData = await res.json();
 
-            if (offlineStore.shouldCache(url)) {
+            if (res.headers.has('X-MyKliq-Saved')) {
+              // A saved copy is not live data: don't re-save it or go "online".
+              markSavedCopy(jsonData);
+            } else if (offlineStore.shouldCache(url)) {
               offlineStore.saveForOffline(url, jsonData).catch(() => {});
               // Restore online status if it was marked offline due to a previous flaky request
               if (!offlineStore.getOnlineStatus()) {

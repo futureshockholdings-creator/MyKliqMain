@@ -43,3 +43,4 @@
 - [Calendar reminders](calendar-reminders.md) — synced copies count as one entry: one post from the person who added it, one alert per member.
 - [Push alert triggers](push-triggers.md) — no message text in pushes, no new-post pushes, verify membership for call alerts.
 - [HeyCatch analytics](heycatch-analytics.md) — keep screen text masked and honor analytics opt-out; publish backend before frontend.
+- [Offline last-seen mode](offline-mode.md) — saved data only when unreachable; no message content or path-based photo caching.

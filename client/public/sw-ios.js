@@ -4,6 +4,8 @@
  */
 
 importScripts('/assets/app-badge.js');
+// Offline support is optional: it must never stop alerts from installing.
+try { importScripts('/assets/offline-worker.js'); } catch (error) { console.warn('[SW] Offline support unavailable', error); }
 const CACHE_NAME = 'mykliq-ios-v9';
 const STATIC_CACHE = 'mykliq-ios-static-v9';
 const DYNAMIC_CACHE = 'mykliq-ios-dynamic-v9';
@@ -105,6 +107,7 @@ self.addEventListener('fetch', (event) => {
       } catch {
         const cache = await caches.open(STATIC_CACHE);
         return (
+          (await self.mykliqOfflinePage?.()) ||
           (await cache.match('/index.html', { ignoreVary: true })) ||
           (await cache.match('/offline.html', { ignoreVary: true })) ||
           new Response('<html><body>Offline</body></html>', {

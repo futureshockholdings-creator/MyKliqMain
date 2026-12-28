@@ -23,12 +23,26 @@ const CACHEABLE_ENDPOINTS = [
   '/api/ads/targeted',
 ];
 
+export const OFFLINE_OWNER_KEY = 'mykliq_offline_owner';
+export const savedViewStore = localforage.createInstance({
+  name: OFFLINE_DB_NAME,
+  storeName: 'offline_data',
+  description: 'Offline data cache for MyKliq PWA',
+});
+
+/** Parsed saved copies, so no other cache stores them again as fresh data. */
+const savedCopies = new WeakSet<object>();
+export const markSavedCopy = (data: unknown) => {
+  if (data && typeof data === 'object') savedCopies.add(data);
+};
+export const isSavedCopy = (data: unknown) =>
+  !!data && typeof data === 'object' && savedCopies.has(data);
+
 class OfflineStore {
-  private store = localforage.createInstance({
-    name: OFFLINE_DB_NAME,
-    storeName: 'offline_data',
-    description: 'Offline data cache for MyKliq PWA',
-  });
+  /** Changes on every wipe, so requests started earlier cannot save afterwards. */
+  generation = 0;
+  private store = savedViewStore;
+  private savedAt: number | null = null;
 
   private isOnline = typeof navigator !== 'undefined' ? navigator.onLine : true;
   private listeners: Set<(online: boolean) => void> = new Set();
@@ -50,7 +64,18 @@ class OfflineStore {
   }
 
   markOnline() {
+    this.savedAt = null;
     this.setOnline(true);
+  }
+
+  /** A saved copy is on screen; remember how old it is for the banner. */
+  showingSaved(savedAt: number) {
+    this.savedAt = Math.max(savedAt, this.savedAt ?? 0);
+    this.setOnline(false);
+  }
+
+  getSavedAt(): number | null {
+    return this.savedAt;
   }
 
   getOnlineStatus(): boolean {
@@ -116,6 +141,10 @@ class OfflineStore {
   }
 
   async clearAll(): Promise<void> {
+    // Invalidate in-flight saves and forget the owner before deleting.
+    this.generation++;
+    try { localStorage.removeItem(OFFLINE_OWNER_KEY); } catch { /* ignore */ }
+    try { await caches.delete('mykliq-offline-images'); } catch { /* ignore */ }
     try {
       await this.store.clear();
     } catch (e) {

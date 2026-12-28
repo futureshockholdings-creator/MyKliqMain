@@ -2,6 +2,8 @@ import { QueryClient, QueryFunction } from "@tanstack/react-query";
 import { enterpriseFetch, enterpriseApiRequest } from "./enterprise/enterpriseFetch";
 import { performanceMonitor } from "./enterprise/performanceMonitor";
 import { offlineStore } from "./offlineStore";
+import { circuitBreaker } from "./enterprise/circuitBreaker";
+import { enhancedCache } from "./enterprise/enhancedCache";
 import { changesWallet, refreshWalletData, WALLET_URL } from "./walletData";
 import { applyScrapbookChange } from "./scrapbookData";
 
@@ -89,6 +91,8 @@ export const queryClient = new QueryClient({
       refetchOnWindowFocus: true,     // Refetch stale data when app comes back to foreground
       staleTime: 5 * 60 * 1000,      // 5 minutes — data older than this refetches on focus
       gcTime: 10 * 60 * 1000,        // Garbage collect after 10 minutes to prevent memory leaks
+      // Run while offline too, so saved views can be read.
+      networkMode: 'offlineFirst',
       retry: (failureCount, error: any) => {
         if (error?.message?.includes('401') || error?.message?.includes('403')) return false;
         if (error?.message?.includes('400')) return false;
@@ -105,6 +109,26 @@ export const queryClient = new QueryClient({
     },
   },
 });
+
+// Back online: replace anything saved or failed with current data.
+if (typeof window !== "undefined") {
+  window.addEventListener("online", () => {
+    circuitBreaker.resetAll();
+    offlineStore.markOnline();
+    void enhancedCache.clearAll()
+      .catch(() => {})
+      .then(() => queryClient.invalidateQueries());
+  });
+}
+
+// A saved copy was shown on a slow connection and live data has now arrived.
+if (typeof window !== "undefined") {
+  let pending: ReturnType<typeof setTimeout> | undefined;
+  window.addEventListener("mykliq:live-data", () => {
+    clearTimeout(pending);
+    pending = setTimeout(() => void queryClient.invalidateQueries(), 1000);
+  });
+}
 
 // The balance can change while Settings is closed or during an OAuth redirect.
 // Read it again when shown, without introducing a background polling timer.

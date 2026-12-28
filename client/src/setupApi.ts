@@ -8,6 +8,7 @@
 // stale cached [] response for /api/nearby-activities. Bumping the app SW
 // never affected that foreign origin, so the cache was permanent.
 import { getApiBaseUrl } from './lib/apiConfig';
+import { fetchWithSavedView, savedViewPath } from './lib/savedViews';
 
 const API_BASE = getApiBaseUrl();
 
@@ -53,6 +54,8 @@ window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
 
   const nextInit: RequestInit = { ...init, credentials: "include" };
   console.log("📡 Fetching:", url);
+  const viewPath = (init?.method ?? "GET").toUpperCase() === "GET" ? savedViewPath(url) : null;
+  if (viewPath) return fetchWithSavedView(viewPath, () => originalFetch(url, nextInit));
   return originalFetch(url, nextInit);
 };
 
