@@ -467,6 +467,44 @@ export class NotificationService {
     return notification;
   }
 
+  async notifyNewEvent(userId: string, creatorName: string, event: { id: string; title: string }) {
+    return this.createNotification({
+      userId,
+      type: "event_invite",
+      title: "New event",
+      message: `${creatorName} added "${event.title}"`,
+      actionUrl: "/events",
+      relatedId: event.id,
+      relatedType: "event",
+      priority: "normal",
+    });
+  }
+
+  async notifyMissedCall(call: { callId: string; callerId: string; userId: string; groupId?: string }, callerName: string) {
+    // Group calls started from the Kliq page use a "kliq_video_" ID, not a chat.
+    const actionUrl = !call.groupId
+      ? `/user/${encodeURIComponent(call.callerId)}`
+      : call.groupId.startsWith("kliq_video_") ? "/kliq" : `/group-chat/${encodeURIComponent(call.groupId)}`;
+    const [notification] = await db
+      .insert(notifications)
+      .values({
+        id: `missed-call:${call.callId}:${call.userId}`,
+        userId: call.userId,
+        type: "system",
+        title: call.groupId ? "Missed group call" : "Missed call",
+        message: call.groupId ? `You missed a group video call from ${callerName}` : `You missed a video call from ${callerName}`,
+        actionUrl,
+        relatedId: call.callerId,
+        relatedType: "missed_call",
+        priority: "high",
+      })
+      .onConflictDoNothing({ target: notifications.id })
+      .returning();
+    if (!notification) return null;
+    await this.deliverNotification(notification);
+    return notification;
+  }
+
   async notifyPostRemoved(userId: string, reason: string, actionTaken: string, adminNotes?: string, contentType: "post" | "comment" = "post") {
     const actionDescriptions: Record<string, string> = {
       "post_removed": "Your post has been removed for violating community guidelines.",

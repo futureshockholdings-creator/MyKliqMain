@@ -6,8 +6,7 @@ import { firebaseNotificationService } from "./firebase-notifications";
 import { getNotificationTarget } from "@shared/notificationTarget";
 
 export function allowsPwaPush(notification: Pick<Notification, "type" | "isRead" | "isVisible">, preferences?: NotificationPreference): boolean {
-  // Incognito messages intentionally have only their existing in-app alert.
-  if (!notification.isVisible || notification.isRead || notification.type === "incognito_message") return false;
+  if (!notification.isVisible || notification.isRead) return false;
   if (!preferences) return true;
   if (!preferences.pushEnabled || preferences.deliveryPreference !== "immediate") return false;
   if (preferences.snoozedUntil && preferences.snoozedUntil.getTime() > Date.now()) return false;
@@ -15,7 +14,8 @@ export function allowsPwaPush(notification: Pick<Notification, "type" | "isRead"
     case "post_like":
     case "comment_like": return preferences.likes;
     case "comment": return preferences.comments;
-    case "message": return preferences.messages;
+    case "message":
+    case "incognito_message": return preferences.messages;
     case "friend_request": return preferences.newFriends;
     case "event_invite":
     case "meetup_invite": return preferences.events;
@@ -29,7 +29,7 @@ export function allowsPwaPush(notification: Pick<Notification, "type" | "isRead"
  * counted by the web bell (including other notification types).
  */
 export async function sendPwaNotification(notification: Notification): Promise<void> {
-  if (!notification.isVisible || notification.isRead || notification.type === "incognito_message") return;
+  if (!notification.isVisible || notification.isRead) return;
   const [preferences] = await db.select().from(notificationPreferences)
     .where(eq(notificationPreferences.userId, notification.userId));
   if (!allowsPwaPush(notification, preferences)) return;
@@ -63,15 +63,20 @@ export async function sendPwaNotification(notification: Notification): Promise<v
   // The recipient may have read it while delivery was being prepared. Avoid a
   // silent zero-count push (Safari requires user-visible push notifications).
   if (badge.unreadCount === 0) return;
+  // Lock screens must never show what an incognito message says.
+  const isIncognito = notification.type === "incognito_message";
+  const url = isIncognito && notification.relatedType === "user" && notification.relatedId
+    ? `/messages/${encodeURIComponent(notification.relatedId)}`
+    : getNotificationTarget(notification);
   const payload = {
     title: notification.title,
-    body: notification.message,
+    body: isIncognito ? "Open MyKliq to read it." : notification.message,
     data: {
       unreadCount: String(badge.unreadCount),
       badgeUpdatedAt: String(badge.updatedAt),
       badgeUserId: notification.userId,
       notificationId: notification.id,
-      url: getNotificationTarget(notification),
+      url,
     },
   };
   const results = await Promise.all([

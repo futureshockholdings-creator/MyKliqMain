@@ -41,3 +41,4 @@
 - [iPhone app native push](iphone-app-push.md) — wrapper uses a separate ios-app token platform and bridge; Home Screen web push stays unchanged.
 - [New York calendar day](new-york-day.md) — date-based features roll over at midnight New York time, never on the UTC server date.
 - [Calendar reminders](calendar-reminders.md) — synced copies count as one entry: one post from the person who added it, one alert per member.
+- [Push alert triggers](push-triggers.md) — no message text in pushes, no new-post pushes, verify membership for call alerts.

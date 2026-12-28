@@ -10,7 +10,7 @@
   not increment the count; older push counts do not replace newer push counts.
 - PWA pushes use only the recipient's active web subscriptions. Native Expo/FCM
   mobile delivery is not changed. Push preferences, snooze, and digest selection
-  are respected. Incognito-message alerts remain in-app only.
+  are respected. Incognito-message alerts push the sender's name only, never the message text.
 - Reading all notifications clears the badge and dismisses managed system
   notifications on that device. Logout additionally persists a signed-out state
   in the worker and blocks late personalized pushes until the next authenticated

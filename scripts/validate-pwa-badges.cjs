@@ -321,7 +321,7 @@ test('new PWA alert carries authoritative count only to active PWA tokens of its
     assert.equal(payload.data.url, '/post/post-a');
   }
 });
-test('PWA pushes respect preference opt-outs, snooze, digest, and incognito-only rules', async () => {
+test('PWA pushes respect preference opt-outs, snooze, digest, and read or hidden rules', async () => {
   for (const preferences of [
     { pushEnabled: false }, { pushEnabled: true, deliveryPreference: 'daily_digest' },
     { pushEnabled: true, deliveryPreference: 'immediate', likes: false },
@@ -332,10 +332,13 @@ test('PWA pushes respect preference opt-outs, snooze, digest, and incognito-only
     assert.equal(service.delivered.length, 0);
   }
   const service = pwaService();
-  await service.sendPwaNotification({ ...alert, type: 'incognito_message' });
   await service.sendPwaNotification({ ...alert, isVisible: false });
   await service.sendPwaNotification({ ...alert, isRead: true });
   assert.equal(service.delivered.length, 0);
+  const incognito = pwaService();
+  await incognito.sendPwaNotification({ ...alert, type: 'incognito_message', message: 'secret text', relatedType: 'user', relatedId: 'sender' });
+  assert.ok(incognito.delivered.length > 0);
+  assert.ok(!JSON.stringify(incognito.delivered).includes('secret text'));
   const alreadyRead = pwaService({ unread: 0 });
   await alreadyRead.sendPwaNotification(alert);
   assert.equal(alreadyRead.delivered.length, 0);

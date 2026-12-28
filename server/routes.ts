@@ -1,3 +1,4 @@
+import { createMissedCallTracker } from "./missedCalls";
 import { newYorkDate } from "@shared/newYorkDate";
 import type { Express } from "express";
 import express from "express";
@@ -446,6 +447,25 @@ interface ExtendedWebSocket extends WebSocket {
 }
 
 export async function registerRoutes(app: Express): Promise<Server> {
+  // Everyone who can see the creator's events. A failed alert never fails the event.
+  const alertKliqOfNewEvent = async (event: { id: string; userId: string; title: string }) => {
+    try {
+      const [creator, followers] = await Promise.all([
+        storage.getUser(event.userId),
+        storage.getFollowers(event.userId),
+      ]);
+      const { NotificationService } = await import("./notificationService");
+      const service = new NotificationService();
+      const results = await Promise.allSettled(followers
+        .filter(f => f.status === "accepted" && f.follower.id !== event.userId)
+        .map(f => service.notifyNewEvent(f.follower.id, creator?.firstName || "Someone", event)));
+      const failed = results.filter(r => r.status === "rejected").length;
+      if (failed) console.error("New event alerts failed:", failed);
+    } catch (error) {
+      console.error("New event alerts failed:", error instanceof Error ? error.message : "unknown error");
+    }
+  };
+
   const isKliqMessageRecipient = async (userId: string, recipientId: unknown) => {
     if (typeof recipientId !== "string" || !recipientId || recipientId === userId) return false;
     // Allow two-way incognito messaging whenever either user is an accepted
@@ -3453,6 +3473,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       
       const event = await storage.createEvent(eventData);
+      await alertKliqOfNewEvent(event);
       
       // Award 0.50 Kliq Koins for creating an event
       try {
@@ -8253,6 +8274,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       
       const event = await storage.createEvent(eventData);
+      await alertKliqOfNewEvent(event);
       
       // Award 0.50 Kliq Koins for creating an event
       try {
@@ -12249,6 +12271,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   const activeGroupCalls = new Map<string, Set<string>>();
   
+  const missedCalls = createMissedCallTracker(async (call) => {
+    // Call signaling IDs come from the client, so only alert real kliq members.
+    if (!(await isKliqMessageRecipient(call.callerId, call.userId))) return;
+    const caller = await storage.getUser(call.callerId);
+    if (!caller) return;
+    const { NotificationService } = await import("./notificationService");
+    await new NotificationService().notifyMissedCall(call, caller.firstName || "Someone");
+    (app as any).broadcastNotification?.(call.userId);
+  });
+
   wss.on('connection', (ws: ExtendedWebSocket, req) => {
     console.log('New WebSocket connection');
     
@@ -12330,6 +12362,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             // Send call invite to specific users
             const { callId: inviteCallId, invitedUsers, callerName, callerAvatar } = data;
             console.log('📞 Processing video call invite:', { inviteCallId, invitedUsers, from: data.userId });
+            missedCalls.invited(inviteCallId, data.userId, invitedUsers);
             wss.clients.forEach((client: ExtendedWebSocket) => {
               if (client.readyState === WebSocket.OPEN && 
                   invitedUsers.includes(client.user_id)) {
@@ -12348,6 +12381,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           case 'video-call-response':
             // Handle call response (accept/decline) - send to the caller (targetUserId)
             console.log('📞 Processing video call response:', data);
+            missedCalls.answered(data.callId, data.userId);
             wss.clients.forEach((client: ExtendedWebSocket) => {
               if (client.readyState === WebSocket.OPEN && 
                   client.user_id === data.targetUserId) {
@@ -12365,6 +12399,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           case 'call-ended':
             // Forward call-ended to the other party
             console.log('📞 Processing call-ended:', data);
+            missedCalls.hungUp(data.callId, data.userId);
             wss.clients.forEach((client: ExtendedWebSocket) => {
               if (client.readyState === WebSocket.OPEN && 
                   client.user_id === data.targetUserId) {
@@ -12392,6 +12427,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             {
               const callParticipants = new Set<string>([String(data.userId), ...data.invitedUsers.map((id: any) => String(id))]);
               activeGroupCalls.set(data.callId, callParticipants);
+              missedCalls.invited(data.callId, String(data.userId), data.invitedUsers, data.groupId);
             }
             wss.clients.forEach((client: ExtendedWebSocket) => {
               const clientUserId = String(client.user_id);
@@ -12415,6 +12451,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           
           case 'group-video-call-response':
             console.log('📞 [Group] Processing group call response:', data);
+            missedCalls.answered(data.callId, data.userId);
             {
               const callParticipants = activeGroupCalls.get(data.callId);
               if (!callParticipants) {
@@ -12452,6 +12489,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           
           case 'group-call-leave':
             console.log('📞 [Group] User leaving group call:', data.userId);
+            missedCalls.hungUp(data.callId, data.userId);
             {
               const callParticipants = activeGroupCalls.get(data.callId);
               const leavingUserId = String(data.userId);
