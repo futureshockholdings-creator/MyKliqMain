@@ -1,3 +1,4 @@
+import { syncHeyCatchMember } from "@/lib/heycatch";
 import React, { useEffect } from "react";
 import { Switch, Route, Link, Redirect, useLocation } from "wouter";
 import { queryClient } from "./lib/queryClient";
@@ -521,6 +522,11 @@ function AppContent() {
   // Apple notifications inside the iPhone app.
   useIosAppPush(realtimeUserId);
   
+  // HeyCatch identity follows the signed-in member and their analytics choice.
+  useEffect(() => {
+    if (user) syncHeyCatchMember(user as any);
+  }, [(user as any)?.id, (user as any)?.analyticsConsent]);
+
   // Initialize Google Analytics ONLY if user has granted consent (GDPR compliance)
   // Users grant consent during sign-up (default true) but can revoke in Settings
   useEffect(() => {

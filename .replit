@@ -54,6 +54,10 @@ args = "cd mobile && npx expo start --tunnel"
 outputType = "console"
 
 [[ports]]
+localPort = 4173
+externalPort = 3003
+
+[[ports]]
 localPort = 5000
 externalPort = 80
 

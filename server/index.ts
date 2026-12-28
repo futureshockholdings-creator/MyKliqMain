@@ -1,3 +1,4 @@
+import { TRACING_HEADERS } from "@heycatch/sdk/server";
 import express, { type Request, Response, NextFunction } from "express";
 import path from "path";
 import http from "http";
@@ -79,7 +80,7 @@ app.use((req, res, next) => {
   );
   res.header(
     "Access-Control-Allow-Headers",
-    "Origin, X-Requested-With, Content-Type, Accept, Authorization, Cookie, x-admin-password, Cache-Control, Pragma",
+    ["Origin, X-Requested-With, Content-Type, Accept, Authorization, Cookie, x-admin-password, Cache-Control, Pragma", ...TRACING_HEADERS].join(", "),
   );
   res.header("Access-Control-Allow-Credentials", "true");
   res.header("Access-Control-Max-Age", "86400"); // 24 hours
@@ -92,6 +93,18 @@ app.use((req, res, next) => {
   }
 
   next();
+});
+
+// HeyCatch channel short links (/a-/z, /0-/9).
+const SHORT_LINK_PLATFORMS: Record<string, string> = {
+  x: "x", f: "facebook", i: "instagram", r: "reddit", l: "linkedin",
+  t: "tiktok", y: "youtube", h: "threads", p: "pinterest",
+};
+app.get(/^\/([a-z0-9])$/, (req, res) => {
+  const letter = req.params[0];
+  const platform = SHORT_LINK_PLATFORMS[letter];
+  const source = platform ? `utm_source=${platform}&` : "";
+  res.redirect(302, `/?${source}utm_campaign=heycatch&utm_content=${letter}`);
 });
 
 // Performance optimizations for 5000+ concurrent users

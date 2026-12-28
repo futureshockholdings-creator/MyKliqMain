@@ -3,6 +3,18 @@ import React from "react";
 import { createRoot } from "react-dom/client";
 import "./index.css";
 import { withDeadline } from "./lib/withDeadline";
+import { analytics } from "@heycatch/sdk";
+import { isHeyCatchOptedOut } from "./lib/heycatch";
+
+analytics.init({
+  projectKey: "hck_pk_cOMTQ2liyK1Tdf8mWCU5iqta-TH7efxr",
+  install: { framework: "vite-react", frameworkVersion: "18", agent: "replit" },
+  tracingHosts: ["api.mykliq.app"],
+  // Private social app: never send on-screen text (posts, messages, names).
+  maskAllText: true,
+  maskAllElementAttributes: true,
+  optOutCapturingByDefault: isHeyCatchOptedOut(),
+});
 
 // ── Version-keyed cache bust ──────────────────────────────────────────────
 // Bump CACHE_VERSION whenever a fix that requires clearing stale IndexedDB

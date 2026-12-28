@@ -61,6 +61,7 @@ import { enhancedCache } from "@/lib/enterprise/enhancedCache";
 import { enterpriseFetch } from "@/lib/enterprise/enterpriseFetch";
 import { cleanupEnterpriseServices } from "@/lib/enterprise/enterpriseInit";
 import { removeAuthToken } from "@/lib/tokenStorage";
+import { analytics } from "@heycatch/sdk";
 
 interface DiscordSharingStatus {
   configured: boolean;
@@ -1004,6 +1005,7 @@ export default function Settings() {
 
       console.log('[Logout] Clearing JWT token...');
       await removeAuthToken();
+      analytics.resetIdentity();
       
       // 2. Mark that we're logging out to prevent auto-redirect on login page
       sessionStorage.setItem('forceLogout', 'true');
@@ -1540,6 +1542,7 @@ export default function Settings() {
         // 1. Clear JWT token first
         console.log('[Delete Account] Clearing JWT token...');
       await removeAuthToken();
+        analytics.resetIdentity();
         
         // 2. Mark that we're logging out to prevent auto-redirect
         sessionStorage.setItem('forceLogout', 'true');

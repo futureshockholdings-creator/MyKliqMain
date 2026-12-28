@@ -1,3 +1,4 @@
+import { trackSignupCompleted } from "./heycatch";
 import { createMissedCallTracker } from "./missedCalls";
 import { newYorkDate } from "@shared/newYorkDate";
 import type { Express } from "express";
@@ -699,6 +700,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
           inviteCodeUsed: receivedInviteCode?.trim() || undefined,
           inviteCodeOwnerName
         }).catch(err => console.error('New user notification email failed:', err));
+
+        await trackSignupCompleted(userId, req);
 
         res.json({ 
           message: "Profile created successfully", 
