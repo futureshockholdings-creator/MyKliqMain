@@ -70,3 +70,17 @@ mtime_ms = 1798420149524
 storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:c7dd138c-576d-4490-a426-c0be6e6124ca/d2155840-2c46-4b3c-a816-1ebdf2cc09d8/a54bc9f6-3152-4239-bd50-1c3678561384"
 storage_version_token = "1798420151037404"
 content_type = "text/markdown"
+
+[[outputs]]
+id = "M0jFSqvkLRVwSWRBoyvt5"
+uri = "file://exports/ios-permissions.zip"
+type = "unspecified"
+title = "iPhone app permission pop-up fix"
+description = "Updated WebView.swift for Xcode"
+logical_id = "9cd89dcb-09ca-4272-beb4-8901bea9e941"
+content_hash = "sha256:00ad340092638d69784f0a84a85d92e725e540d1c173af44341739df56ecfdc2"
+size = 5808
+mtime_ms = 1798511479896
+storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:c7dd138c-576d-4490-a426-c0be6e6124ca/9cd89dcb-09ca-4272-beb4-8901bea9e941/edf50fce-d711-45de-a3dc-851a9d6629c3"
+storage_version_token = "1798511480769336"
+content_type = "application/octet-stream"
