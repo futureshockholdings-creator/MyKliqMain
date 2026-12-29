@@ -60,6 +60,26 @@ html, body {
   flex: 0 0 auto;
 }
 
+/* Spread the icons across the whole bar and size them to the screen. */
+.mobile-navigation-bar .mobile-navigation-row {
+  flex: 1 0 auto;
+  justify-content: space-evenly;
+  gap: 0;
+}
+
+.mobile-navigation-bar .mobile-navigation-item {
+  padding-inline: 2px;
+}
+
+.mobile-navigation-bar .mobile-navigation-item > svg {
+  width: clamp(1.5rem, 7vw, 1.75rem);
+  height: clamp(1.5rem, 7vw, 1.75rem);
+}
+
+.mobile-navigation-bar .main-navigation-caption {
+  font-size: clamp(0.625rem, 2.9vw, 0.75rem);
+}
+
 /* Narrow phones: set by fitNavigation() when the normal bar would not fit. */
 .mobile-navigation-bar.is-compact {
   width: calc(100% - 0.5rem);
@@ -83,17 +103,6 @@ html, body {
 
 .mobile-navigation-bar.is-compact .main-navigation-caption {
   font-size: 0.625rem;
-}
-
-.mobile-navigation-bar.is-compact [data-testid="button-language-selector"] {
-  min-width: 2rem;
-  padding-inline: 2px;
-  gap: 2px;
-}
-
-.mobile-navigation-bar.is-compact [data-testid="button-language-selector"] svg {
-  width: 0.75rem;
-  height: 0.75rem;
 }
 
 /* Desktop traditional left-side navigation rail */

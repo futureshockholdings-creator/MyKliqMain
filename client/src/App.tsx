@@ -301,11 +301,6 @@ function Navigation({ currentPath }: { currentPath: string }) {
                 </button>
               );
             })}
-
-            {/* Language Selector */}
-            <div className="mobile-navigation-item flex items-center flex-shrink-0">
-              <LanguageSelector variant="dropdown" compact />
-            </div>
           </div>
         </div>
       </div>
