@@ -60,6 +60,42 @@ html, body {
   flex: 0 0 auto;
 }
 
+/* Narrow phones: set by fitNavigation() when the normal bar would not fit. */
+.mobile-navigation-bar.is-compact {
+  width: calc(100% - 0.5rem);
+  padding-inline: 0.25rem;
+}
+
+.mobile-navigation-bar.is-compact .mobile-navigation-row {
+  flex: 1 0 auto;
+  justify-content: space-between;
+  gap: 0;
+}
+
+.mobile-navigation-bar.is-compact .mobile-navigation-item {
+  padding-inline: 1px;
+}
+
+.mobile-navigation-bar.is-compact .mobile-navigation-item svg {
+  width: 1.375rem;
+  height: 1.375rem;
+}
+
+.mobile-navigation-bar.is-compact .main-navigation-caption {
+  font-size: 0.625rem;
+}
+
+.mobile-navigation-bar.is-compact [data-testid="button-language-selector"] {
+  min-width: 2rem;
+  padding-inline: 2px;
+  gap: 2px;
+}
+
+.mobile-navigation-bar.is-compact [data-testid="button-language-selector"] svg {
+  width: 0.75rem;
+  height: 0.75rem;
+}
+
 /* Desktop traditional left-side navigation rail */
 .desktop-navigation-rail {
   display: none;

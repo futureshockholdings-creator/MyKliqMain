@@ -1,4 +1,5 @@
 import { syncHeyCatchMember } from "@/lib/heycatch";
+import { fitNavigation } from "@/lib/fitNavigation";
 import React, { useEffect } from "react";
 import { Switch, Route, Link, Redirect, useLocation } from "wouter";
 import { queryClient } from "./lib/queryClient";
@@ -170,6 +171,7 @@ function Navigation({ currentPath }: { currentPath: string }) {
     if (!mobileNavigation || !desktopNavigation) return;
 
     const updateNavigationSpace = () => {
+      fitNavigation(mobileNavigation);
       const mobileHeight = mobileNavigation.getBoundingClientRect().height;
       const desktopWidth = desktopNavigation.getBoundingClientRect().width;
       // Measure intrinsic navigation, not a size derived from these variables:
@@ -256,7 +258,7 @@ function Navigation({ currentPath }: { currentPath: string }) {
         className="mobile-navigation-bar fixed left-1/2 -translate-x-1/2 w-[calc(100%-1rem)] max-w-[540px] bg-card border-2 border-primary rounded-[2rem] shadow-xl z-50 px-2"
       >
         <div className="mobile-navigation-scroll flex items-center gap-0.5 w-full overflow-x-auto py-2">
-          <div className="flex items-center gap-0.5 mx-auto">
+          <div className="mobile-navigation-row flex items-center gap-0.5 mx-auto">
             {/* Notification Bell */}
             <button
               onClick={toggleNotificationPanel}
