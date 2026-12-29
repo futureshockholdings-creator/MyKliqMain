@@ -13,7 +13,6 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { Badge } from "@/components/ui/badge";
 import { X, Check, Trash2, Bell, MessageCircle, Users, Calendar, Heart, MessageSquare, Radio, MapPin, Cake } from "lucide-react";
 import { formatRelativeDate, formatDisplayNumber } from "@/i18n/formatting";
@@ -289,7 +288,7 @@ export function NotificationPanel({ isOpen, onClose }: NotificationPanelProps) {
             </div>
           </CardHeader>
 
-          <CardContent className="flex-1 p-0">
+          <CardContent className="flex-1 min-h-0 p-0">
             <div className="h-full flex flex-col">
               <div className="flex items-center justify-center gap-1 px-4 mb-2 text-xs font-medium" data-testid="notification-view-all">
                 <Bell className="h-3 w-3" />
@@ -298,7 +297,8 @@ export function NotificationPanel({ isOpen, onClose }: NotificationPanelProps) {
 
 
 
-              <ScrollArea className="flex-1 px-4">
+              {/* min-h-0 lets the list shrink to the panel and scroll inside it. */}
+              <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 pb-4" data-testid="notification-list">
                 <div className="space-y-2">
                   {isLoading ? (
                     <div className="flex items-center justify-center py-8">
@@ -371,7 +371,7 @@ export function NotificationPanel({ isOpen, onClose }: NotificationPanelProps) {
                     })
                   )}
                 </div>
-              </ScrollArea>
+              </div>
             </div>
           </CardContent>
         </Card>
